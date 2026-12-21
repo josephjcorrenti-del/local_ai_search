@@ -1,19 +1,23 @@
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 
-from local_search.paths import DB_PATH
+from local_search import storage
 
 
 @pytest.fixture(autouse=True)
-def clean_search_db() -> Iterator[None]:
-    if DB_PATH.exists():
-        DB_PATH.unlink()
+def clean_search_db(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> Iterator[Path]:
+    """Give every test its own empty search database.
 
-    yield
-
-    if DB_PATH.exists():
-        DB_PATH.unlink()
+    Tests must never touch the real index in data/local_search/search.db.
+    """
+    test_db = tmp_path / "search.db"
+    monkeypatch.setattr(storage, "DB_PATH", test_db)
+    yield test_db
 
 
 @pytest.fixture(autouse=True)

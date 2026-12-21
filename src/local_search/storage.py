@@ -45,10 +45,14 @@ def fts_query_escape(query: str) -> str:
     return " ".join(escaped_terms)
 
 
-def connection_get(db_path: Path = DB_PATH) -> sqlite3.Connection:
-    """Return a SQLite connection for the search database."""
+def connection_get(db_path: Path | None = None) -> sqlite3.Connection:
+    """Return a SQLite connection for the search database.
+
+    The default path is read from this module's ``DB_PATH`` at call time,
+    so tests can point every storage function at a temporary database.
+    """
     ensure_app_dirs()
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(db_path or DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -63,7 +67,7 @@ def fts5_available_check() -> bool:
             return False
 
 
-def schema_init(db_path: Path = DB_PATH) -> None:
+def schema_init(db_path: Path | None = None) -> None:
     """Initialize the local_search SQLite schema."""
     with connection_get(db_path) as conn:
         conn.executescript(
@@ -129,8 +133,10 @@ def schema_init(db_path: Path = DB_PATH) -> None:
             )
 
 
-def counts_get(db_path: Path = DB_PATH) -> dict[str, int]:
+def counts_get(db_path: Path | None = None) -> dict[str, int]:
     """Return basic database object counts."""
+    db_path = db_path or DB_PATH
+
     if not db_path.exists():
         return {
             "sources": 0,
@@ -146,8 +152,10 @@ def counts_get(db_path: Path = DB_PATH) -> dict[str, int]:
         }
 
 
-def schema_version_get(db_path: Path = DB_PATH) -> int | None:
+def schema_version_get(db_path: Path | None = None) -> int | None:
     """Return the current schema version, if initialized."""
+    db_path = db_path or DB_PATH
+
     if not db_path.exists():
         return None
 
