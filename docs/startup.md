@@ -36,14 +36,13 @@ local-search
 local-ai
 ```
 
-For local development, install dependencies into the `local_ai_search` virtual environment:
+All three packages live in this repository under `src/`. One editable install provides all three commands:
 
 ```bash
 cd ~/local_ai_search
 source .venv/bin/activate
 
-pip install -e ~/local_search
-pip install -e ~/ai/local_ai
+pip install -e .
 ```
 
 Verify command availability:

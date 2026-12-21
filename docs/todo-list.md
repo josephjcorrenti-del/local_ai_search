@@ -599,7 +599,8 @@ Evidence sufficiency, Source quality, Evidence for small models
 [ ] decide whether the local API needs authentication when bound beyond localhost
 
 ### Cleanup
-- [ ] update README for the monorepo layout and current install steps
+- [ ] detect a committed web/dist that is older than the frontend source (for example, a test or pre-commit check that rebuilds and compares)
+- [x] update README for the monorepo layout and current install steps
 - [ ] remove or verify the unused httpx2 dependency in pyproject.toml
 - [ ] add a dev/test optional dependency group (pytest, httpx for FastAPI TestClient)
 - [ ] remove or implement empty local_search stubs: documents.py, query.py, ranking.py

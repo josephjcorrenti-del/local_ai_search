@@ -15,9 +15,14 @@ local_ai_search
         local_ai
 ```
 
-The first integration boundary is command-based.
+All three packages live in this repository under `src/` and are installed
+together.
 
-No direct Python imports are required between projects.
+Cross-package calls from `local_ai_search` go through
+`local_ai_search/adapters/` (decision 2026-12-21 In-process adapter
+boundary). Some modules still import `local_ai` directly; moving them
+behind adapters is tracked in Phase 2.3.0.2. Evidence still crosses the
+boundary as versioned JSON from `local-search` commands.
 
 ## Required Commands
 
@@ -80,14 +85,13 @@ local-search evidence artifact.json
 
 ## Installation
 
-For development:
+From the repository root, in its virtual environment:
 
 ```bash
 cd ~/local_ai_search
 source .venv/bin/activate
 
-pip install -e ~/local_search
-pip install -e ~/ai/local_ai
+pip install -e .
 ```
 
 Verify:

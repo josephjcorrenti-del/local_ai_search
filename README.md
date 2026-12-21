@@ -100,8 +100,7 @@ Development setup:
 cd ~/local_ai_search
 source .venv/bin/activate
 
-pip install -e ~/local_search
-pip install -e ~/ai/local_ai
+pip install -e .
 ```
 
 Verify:
@@ -218,7 +217,7 @@ local_ai
 * bounded evidence only
 * logs are the source of truth
 * explicit integration boundaries
-* subprocess contracts before direct imports
+* cross-package calls through `local_ai_search/adapters/`
 * validation before orchestration
 
 ## Roadmap

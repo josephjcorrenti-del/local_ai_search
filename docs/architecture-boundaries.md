@@ -48,9 +48,10 @@ The middleware owns:
   `max_chars` use the configured evidence limits
 * validation: request schemas validate every request, whatever the
   frontend has already checked
-* resource rules: `local_ai` creates workspaces and normalizes session and
-  workspace names; the API returns its errors as HTTP 400 (invalid) or
-  409 (conflict)
+* resource rules: `local_ai` creates workspaces and validates workspace
+  names; the API returns its errors as HTTP 400 (invalid) or 409
+  (conflict). Session names are not validated yet (see Must fix in
+  `todo-list.md`)
 * stable API contracts
 
 See the 2026-07-15 and 2026-07-22 entries in `decisions.md`.
