@@ -94,7 +94,7 @@ def test_search_ignores_common_stop_words(tmp_path: Path) -> None:
     assert results[0]["index_path"] == str(sample.resolve())
 
 
-def test_search_command_reports_external_discovery_unavailable(
+def test_search_command_falls_back_to_web_retrieval(
     capsys,
 ) -> None:
     from local_search.cli import search_command
@@ -108,5 +108,19 @@ def test_search_command_reports_external_discovery_unavailable(
     output = capsys.readouterr().out
 
     assert "no cached results" in output
-    assert "external discovery is not configured" in output
-    assert "searching web" not in output
+    assert "web results for: query with no cached evidence" in output
+    # Tests run with LOCAL_SEARCH_DISABLE_NETWORK=1.
+    assert "skipped_network_disabled" in output
+
+
+def test_search_command_local_only_skips_web(capsys) -> None:
+    from local_search.cli import search_command
+
+    search_command(
+        "query with no cached evidence",
+        limit=10,
+        json_output=False,
+        local_only=True,
+    )
+
+    assert "web results" not in capsys.readouterr().out

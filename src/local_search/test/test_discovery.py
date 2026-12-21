@@ -550,3 +550,37 @@ def test_redirect_to_already_recorded_page_is_not_duplicated(make_provider) -> N
     urls = [r.url for r in response.results]
 
     assert len(urls) == len(set(urls))
+
+
+def test_pages_mentioning_too_few_query_words_are_not_results(make_provider) -> None:
+    site = default_site()
+    site["https://news.test/python/3-14-release"] = html(
+        "Python tips", "<p>Python packaging tips for beginners.</p>"
+    )
+
+    response = make_provider(site).search(QUERY, limit=10)
+
+    # "python" alone is 1 of 4 query words; at least 2 are required.
+    assert "https://news.test/python/3-14-release" not in {
+        r.url for r in response.results
+    }
+
+
+def test_same_page_under_two_urls_is_one_result(make_provider) -> None:
+    site = default_site()
+    site["https://news.test/python"] = (
+        NEWS_HOME.replace(
+            "</body>",
+            '<a href="/python/3-14-release?orderby=helpful">Python 3.14 release (sorted)</a></body>',
+        ),
+        "text/html",
+    )
+    site["https://news.test/python/3-14-release?orderby=helpful"] = site[
+        "https://news.test/python/3-14-release"
+    ]
+
+    response = make_provider(site).search(QUERY, limit=10)
+    urls = [r.url for r in response.results]
+
+    assert "https://news.test/python/3-14-release" in urls
+    assert "https://news.test/python/3-14-release?orderby=helpful" not in urls

@@ -244,7 +244,7 @@
 - [x] retain successfully fetched artifacts when later indexing fails
 - [x] use suitable older cached evidence with explicit freshness warnings when fresh retrieval fails
 - [x] fail safely when every discovery source is unavailable
-- [ ] connect the retrieval chain to `local-search search` and integrated queries, and show its status and freshness warnings to users
+- [x] connect the retrieval chain to `local-search search`, `local-search web-search`, and integrated CLI/API queries, and report its status and freshness warnings in the CLI, API, and answer prompt
 
 ##### Structured current information
 
@@ -443,6 +443,7 @@ Per Phase 2.3.0.2, this behavior will be implemented in `local_ai`.
 - [x] expose session selection/input in GUI
 - [ ] apply intent gate behavior to GUI queries
 - [ ] display when retrieval was skipped
+- [ ] show web retrieval status, coverage, and freshness warnings from the API `retrieval` field in the GUI
 - [ ] display insufficient conversational context clearly
 - [x] expose workspace selection/input in GUI
 - [ ] display workspace/session evidence in evidence summary

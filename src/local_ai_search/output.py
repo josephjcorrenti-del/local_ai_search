@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 
 
 ANSI_GREEN = "\033[32m"
@@ -34,6 +35,11 @@ def fail_print(message: str) -> None:
 
 def info_print(message: str) -> None:
     print(_color(f"[*] {message}", ANSI_BLUE))
+
+
+def warn_print(message: str) -> None:
+    """Print a warning to stderr so it never mixes into answer output."""
+    print(_color(f"[!] {message}", ANSI_YELLOW), file=sys.stderr)
 
 
 def debug_print(message: str) -> None:

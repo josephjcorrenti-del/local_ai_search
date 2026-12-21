@@ -20,7 +20,7 @@ from local_ai_search.evidence import (
 )
 from local_ai_search.intent_gate import decide_intent
 from local_ai_search.logging import elapsed_ms_get, log_event
-from local_ai_search.output import fail_print, info_print, pass_print
+from local_ai_search.output import fail_print, info_print, pass_print, warn_print
 from local_ai_search.paths import ensure_runtime_dirs
 from local_ai_search.session_evidence import build_session_evidence
 
@@ -300,6 +300,27 @@ def cmd_local_search(args: argparse.Namespace) -> int:
     return _external_command_run(["local-search", *args.args])
 
 
+def web_retrieval_report(evidence: dict) -> None:
+    """Tell the user how current the web evidence is, on stderr."""
+    info = evidence.get("web_retrieval")
+
+    if not isinstance(info, dict):
+        return
+
+    status = info.get("status")
+
+    if status == "stale":
+        warn_print(
+            "using older saved web results"
+            + (f" from {info['fetched_at']}" if info.get("fetched_at") else "")
+        )
+    elif status in {"unavailable", "zero_results"} and not evidence.get("results"):
+        warn_print("no web evidence found; answering from model knowledge")
+
+    for warning in info.get("warnings") or []:
+        warn_print(str(warning))
+
+
 def cmd_query(args: argparse.Namespace) -> int:
     if args.ai_only:
         answer = local_ai.chat(
@@ -335,6 +356,8 @@ def cmd_query(args: argparse.Namespace) -> int:
 
     if evidence is None:
         return 1
+
+    web_retrieval_report(evidence)
 
     print()
     answer = prompt_builder.run_query(

@@ -37,6 +37,14 @@ class RetrievalInfo(BaseModel):
     status: str
     reason: str | None = None
 
+    # Web retrieval details, present when web evidence was sought.
+    web_status: str | None = None
+    source: str | None = None
+    provider: str | None = None
+    coverage: str | None = None
+    fetched_at: str | None = None
+    warnings: list[str] = []
+
 
 class QueryResponse(BaseModel):
     ok: bool

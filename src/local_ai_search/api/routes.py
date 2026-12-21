@@ -23,6 +23,36 @@ from local_ai.workspace import workspace_create, workspace_session_add
 router = APIRouter()
 
 
+def retrieval_info_build(
+    evidence: dict | None,
+    *,
+    reason: str,
+) -> dict:
+    """Describe retrieval for the API response, including web warnings."""
+    if not evidence:
+        return {"status": "skipped", "reason": reason}
+
+    info: dict = {
+        "status": "used" if evidence.get("results") else "no_results",
+        "reason": reason,
+    }
+    web = evidence.get("web_retrieval")
+
+    if isinstance(web, dict):
+        info.update(
+            {
+                "web_status": web.get("status"),
+                "source": web.get("source"),
+                "provider": web.get("provider"),
+                "coverage": web.get("coverage"),
+                "fetched_at": web.get("fetched_at"),
+                "warnings": list(web.get("warnings") or []),
+            }
+        )
+
+    return info
+
+
 @router.get("/status")
 def status() -> dict:
     return {
@@ -135,10 +165,7 @@ def query(request: QueryRequest) -> QueryResponse:
             max_chars=request.max_chars,
         )
 
-        retrieval = {
-            "status": "used" if evidence else "skipped",
-            "reason": decision.reason,
-        }
+        retrieval = retrieval_info_build(evidence, reason=decision.reason)
 
         if request.mode == "integrated":
             answer = prompt_builder.run_query(

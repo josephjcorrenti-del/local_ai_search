@@ -67,6 +67,12 @@ export type IntentInfo = {
 export type RetrievalInfo = {
   status: string;
   reason: string | null;
+  web_status?: string | null;
+  source?: string | null;
+  provider?: string | null;
+  coverage?: string | null;
+  fetched_at?: string | null;
+  warnings?: string[];
 };
 
 export type QueryResponse = {

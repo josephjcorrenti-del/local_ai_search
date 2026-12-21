@@ -473,10 +473,16 @@ def retrieve(
         return result
 
     if saw_zero_results:
+        skipped = [
+            f"{attempt.provider} was skipped"
+            + (f": {attempt.detail}" if attempt.detail else "")
+            for attempt in attempts
+            if attempt.outcome.startswith("skipped_")
+        ]
         result = RetrievalResult(
             query=query,
             status="zero_results",
-            warnings=("no provider found results for this query",),
+            warnings=("no provider found results for this query", *skipped),
             attempts=tuple(attempts),
         )
         _retrieval_done_log(result, started)
@@ -530,3 +536,37 @@ def _retrieval_done_log(result: RetrievalResult, started: float) -> None:
         result_count=len(result.results),
         elapsed_ms=int((time.perf_counter() - started) * 1000),
     )
+
+
+def retrieval_result_dump(result: RetrievalResult) -> dict[str, Any]:
+    """Return a JSON-safe description of a retrieval result."""
+    return {
+        "query": result.query,
+        "status": result.status,
+        "provider": result.provider,
+        "coverage": result.coverage,
+        "fetched_at": (
+            result.fetched_at.isoformat() if result.fetched_at else None
+        ),
+        "artifact_path": (
+            str(result.artifact_path) if result.artifact_path else None
+        ),
+        "index_status": result.index_status,
+        "warnings": list(result.warnings),
+        "results": [
+            {
+                "title": item.title,
+                "url": item.url,
+                "snippet": item.snippet,
+            }
+            for item in result.results
+        ],
+        "attempts": [
+            {
+                "provider": attempt.provider,
+                "outcome": attempt.outcome,
+                "detail": attempt.detail,
+            }
+            for attempt in result.attempts
+        ],
+    }

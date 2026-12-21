@@ -8,6 +8,45 @@ from local_ai_search.adapters import local_ai
 from local_ai_search.config import EVIDENCE_LIMIT, EVIDENCE_MAX_CHARS
 from local_ai_search.evidence import load_evidence_from_local_search
 
+def evidence_freshness_notes(evidence: dict[str, Any]) -> list[str]:
+    """Instructions that tell the model how current its web evidence is."""
+    info = evidence.get("web_retrieval")
+
+    if not isinstance(info, dict):
+        return []
+
+    status = info.get("status")
+    has_results = bool(evidence.get("results"))
+    exception = (
+        " Say this briefly even though you otherwise do not describe "
+        "retrieval."
+    )
+
+    if status == "stale" and has_results:
+        fetched_at = info.get("fetched_at") or "an earlier date"
+        return [
+            f"- Fresh web retrieval failed. The evidence was retrieved "
+            f"{fetched_at} and may be out of date; tell the user that "
+            f"facts which change over time may have changed.{exception}"
+        ]
+
+    if not has_results and status == "zero_results":
+        return [
+            "- A web search found no relevant results for this question. "
+            "Answer from general knowledge and say that no current source "
+            f"confirmed the answer.{exception}"
+        ]
+
+    if not has_results and status == "unavailable":
+        return [
+            "- Current web sources could not be checked for this question. "
+            "Answer from general knowledge and say that the answer could "
+            f"not be checked against current sources.{exception}"
+        ]
+
+    return []
+
+
 def build_prompt(
     query: str,
     evidence: dict[str, Any],
@@ -59,9 +98,14 @@ def build_prompt(
         "- Include only the explanation necessary to understand it.",
         "- Do not attribute common programming constructs to individual sources.",
         "",
-        "Selected evidence:",
-        "",
     ]
+
+    freshness_notes = evidence_freshness_notes(evidence)
+
+    if freshness_notes:
+        parts.extend(["Evidence freshness:", *freshness_notes, ""])
+
+    parts.extend(["Selected evidence:", ""])
 
     for result in evidence.get("results", []):
         parts.append(f"[{result['rank']}] {result['title']}")

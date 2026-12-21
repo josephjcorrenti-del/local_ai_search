@@ -106,6 +106,89 @@ def format_evidence_preview(evidence: dict[str, Any]) -> str:
 
     return "\n".join(lines).rstrip()
 
+WEB_EVIDENCE_STATUSES = frozenset({"fresh", "cached", "stale"})
+
+
+def web_retrieval_info(
+    status: str,
+    *,
+    source: str,
+    provider: str | None = None,
+    coverage: str | None = None,
+    fetched_at: str | None = None,
+    warnings: list[str] | tuple[str, ...] = (),
+) -> dict[str, Any]:
+    """Describe where web evidence came from and how current it is."""
+    return {
+        "status": status,
+        "source": source,
+        "provider": provider,
+        "coverage": coverage,
+        "fetched_at": fetched_at,
+        "warnings": list(warnings),
+    }
+
+
+def _no_web_evidence(query: str, info: dict[str, Any]) -> dict[str, Any]:
+    """An empty evidence package that still says why retrieval found nothing."""
+    return {
+        "retrieval_version": SUPPORTED_RETRIEVAL_VERSION,
+        "artifact_type": "web_search_results",
+        "query": query,
+        "provider": None,
+        "fetched_at": None,
+        "results": [],
+        "web_retrieval": info,
+    }
+
+
+def _web_evidence_retrieve(
+    query: str,
+    *,
+    limit: int,
+    max_chars: int,
+) -> dict[str, Any]:
+    """Run web retrieval and load its saved results as evidence."""
+    try:
+        payload = local_search.web_retrieve(query, limit=limit)
+    except LocalSearchAdapterError as exc:
+        return _no_web_evidence(
+            query,
+            web_retrieval_info(
+                "unavailable",
+                source="web",
+                warnings=[f"web retrieval failed: {exc}"],
+            ),
+        )
+
+    warnings = [str(item) for item in payload.get("warnings") or []]
+    info = web_retrieval_info(
+        payload["status"],
+        source="web",
+        provider=payload.get("provider"),
+        coverage=payload.get("coverage"),
+        fetched_at=payload.get("fetched_at"),
+        warnings=warnings,
+    )
+    artifact_path = payload.get("artifact_path")
+
+    if payload["status"] not in WEB_EVIDENCE_STATUSES or not artifact_path:
+        return _no_web_evidence(query, info)
+
+    try:
+        evidence = load_evidence_from_local_search(
+            Path(artifact_path),
+            limit=limit,
+            max_chars=max_chars,
+        )
+    except EvidenceError as exc:
+        info["warnings"].append(f"saved web results could not be loaded: {exc}")
+        return _no_web_evidence(query, info)
+
+    evidence["web_retrieval"] = info
+    return evidence
+
+
 def resolve_evidence(
         query: str,
         *,
@@ -117,6 +200,12 @@ def resolve_evidence(
         limit: int | None = None,
         max_chars: int | None = None,
     ) -> dict[str, Any] | None:
+    """Return evidence for a query.
+
+    Web evidence carries a ``web_retrieval`` description. When web
+    retrieval finds nothing, an evidence package with no results is
+    returned so callers can still report why and answer without it.
+    """
     if decision.needs_retrieval:
         evidence_limit = limit or EVIDENCE_LIMIT
         evidence_max_chars = max_chars or EVIDENCE_MAX_CHARS
@@ -127,11 +216,18 @@ def resolve_evidence(
                 max_age_seconds=EVIDENCE_CACHE_MAX_AGE_SECONDS,
             )
 
-            return load_evidence_from_local_search(
+            evidence = load_evidence_from_local_search(
                 artifact_path,
                 limit=evidence_limit,
                 max_chars=evidence_max_chars,
             )
+            evidence["web_retrieval"] = web_retrieval_info(
+                "cached",
+                source="local_cache",
+                provider=evidence.get("provider"),
+                fetched_at=evidence.get("fetched_at"),
+            )
+            return evidence
         except (LocalSearchAdapterError, EvidenceError):
             pass
 
@@ -145,31 +241,26 @@ def resolve_evidence(
                 max_age_seconds=EVIDENCE_CACHE_MAX_AGE_SECONDS,
             )
 
-            return load_evidence_from_local_search(
+            evidence = load_evidence_from_local_search(
                 artifact_path,
                 limit=evidence_limit,
                 max_chars=evidence_max_chars,
             )
+            evidence["web_retrieval"] = web_retrieval_info(
+                "cached",
+                source="related_cache",
+                provider=evidence.get("provider"),
+                fetched_at=evidence.get("fetched_at"),
+            )
+            return evidence
         except (LocalSearchAdapterError, EvidenceError):
             pass
 
-        search_exit_code = local_search.search(query)
-        if search_exit_code != 0:
-            return None
-
-        try:
-            artifact_path = latest_fresh_web_artifact_for_query(
-                query,
-                max_age_seconds=EVIDENCE_CACHE_MAX_AGE_SECONDS,
-            )
-
-            return load_evidence_from_local_search(
-                artifact_path,
-                limit=evidence_limit,
-                max_chars=evidence_max_chars,
-            )
-        except (LocalSearchAdapterError, EvidenceError):
-            return None
+        return _web_evidence_retrieve(
+            query,
+            limit=evidence_limit,
+            max_chars=evidence_max_chars,
+        )
 
     if filesystem_root and filesystem_files:
         return build_filesystem_evidence(

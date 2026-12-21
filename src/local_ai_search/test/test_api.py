@@ -3,6 +3,18 @@ from fastapi.testclient import TestClient
 from local_ai_search.api.app import create_app
 
 
+# Web retrieval fields the API adds to every retrieval object; empty when
+# no web evidence was sought.
+NO_WEB_RETRIEVAL = {
+    "web_status": None,
+    "source": None,
+    "provider": None,
+    "coverage": None,
+    "fetched_at": None,
+    "warnings": [],
+}
+
+
 def assert_success(response):
     assert response.status_code < 400
 
@@ -820,6 +832,7 @@ def test_api_query_resolves_default_mode_without_client_help(monkeypatch):
         "reason": "default integrated mode retrieves evidence",
     }
     assert data["retrieval"] == {
+        **NO_WEB_RETRIEVAL,
         "status": "used",
         "reason": "default integrated mode retrieves evidence",
     }
@@ -946,6 +959,7 @@ def test_api_query_model_only_uses_session_context_without_web_retrieval(monkeyp
         "reason": "test session context",
     }
     assert data["retrieval"] == {
+        **NO_WEB_RETRIEVAL,
         "status": "used",
         "reason": "test session context",
     }
@@ -1011,6 +1025,7 @@ def test_api_query_insufficient_context_skips_evidence_and_model(monkeypatch):
         "reason": "conversation follow-up without available session context",
     }
     assert data["retrieval"] == {
+        **NO_WEB_RETRIEVAL,
         "status": "insufficient_context",
         "reason": "conversation follow-up without available session context",
     }

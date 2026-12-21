@@ -408,3 +408,15 @@ def test_largest_partial_result_wins(chain) -> None:
 def test_min_results_must_be_positive(chain) -> None:
     with pytest.raises(ValueError):
         chain([], min_results=0)
+
+
+def test_zero_results_names_skipped_providers(chain) -> None:
+    result = chain(
+        [
+            FakeProvider("discovery", "zero_results"),
+            BudgetedProvider("tavily", "results", reason="no API key"),
+        ]
+    )
+
+    assert result.status == "zero_results"
+    assert "tavily was skipped: no API key" in result.warnings

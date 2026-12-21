@@ -107,3 +107,58 @@ def search_results(
 
 def search(query: str) -> int:
     return run_external_command(["local-search", "search", query])
+
+
+def web_retrieve(
+    query: str,
+    *,
+    limit: int = 5,
+    freshness_critical: bool | None = None,
+) -> dict[str, Any]:
+    """Run local_search web retrieval and return its JSON result.
+
+    The result always has ``status`` (fresh, cached, stale, zero_results,
+    or unavailable), ``warnings``, and ``artifact_path`` when results were
+    saved.
+    """
+    command = [
+        "local-search",
+        "web-search",
+        query,
+        "--limit",
+        str(limit),
+        "--json",
+    ]
+
+    if freshness_critical:
+        command.append("--fresh")
+
+    try:
+        result = subprocess.run(
+            command,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+    except FileNotFoundError as exc:
+        raise LocalSearchAdapterError(
+            "local-search command not found; install local_search or "
+            "activate an environment where local-search is on PATH"
+        ) from exc
+
+    if result.returncode != 0:
+        raise LocalSearchAdapterError(
+            result.stderr.strip() or "local-search web-search failed"
+        )
+
+    try:
+        payload = json.loads(result.stdout)
+    except json.JSONDecodeError as exc:
+        raise LocalSearchAdapterError(
+            f"invalid web-search JSON: {exc}"
+        ) from exc
+
+    if not isinstance(payload, dict) or not isinstance(payload.get("status"), str):
+        raise LocalSearchAdapterError("web-search JSON must include a status")
+
+    return payload

@@ -142,6 +142,27 @@ def build_parser() -> argparse.ArgumentParser:
         )
     )
 
+    web_search_parser = subparsers.add_parser(
+        "web-search",
+        help="Search the web: discovery from known sources, then Tavily.",
+    )
+    web_search_parser.add_argument("query")
+    web_search_parser.add_argument("--limit", type=int, default=5)
+    web_search_parser.add_argument("--json", action="store_true")
+    web_search_parser.add_argument(
+        "--fresh",
+        action="store_true",
+        help="Treat the query as time-sensitive (may use the paid reserve).",
+    )
+    web_search_parser.set_defaults(
+        handler=lambda args: web_search_command(
+            args.query,
+            limit=args.limit,
+            json_output=args.json,
+            freshness_critical=True if args.fresh else None,
+        )
+    )
+
     evidence_parser = subparsers.add_parser(
         "evidence",
         help="Build an AI-ready evidence package from an artifact.",
@@ -318,7 +339,12 @@ def search_command(
         info_print("no cached results")
 
         if not local_only:
-            info_print("external discovery is not configured")
+            print()
+            return web_search_command(
+                query,
+                limit=min(limit, 5),
+                json_output=False,
+            )
 
         return 0
 
@@ -517,6 +543,66 @@ def evidence_command(
     return 0
 
 
+def web_search_command(
+    query: str,
+    *,
+    limit: int,
+    json_output: bool,
+    freshness_critical: bool | None = None,
+) -> int:
+    """Run web retrieval and print its results, status, and warnings.
+
+    Exits 0 for every retrieval outcome, including unavailable: the
+    status field says what happened. Only invalid input exits non-zero.
+    """
+    from local_search.retrieval_chain import retrieval_result_dump
+    from local_search.web_search import web_search_run
+
+    if not query.strip():
+        fail_print("query must not be empty")
+        return 2
+
+    result = web_search_run(
+        query,
+        limit=max(limit, 1),
+        freshness_critical=freshness_critical,
+    )
+
+    if json_output:
+        print(json.dumps(retrieval_result_dump(result), indent=2))
+        return 0
+
+    info_print(f"web results for: {query}")
+    label = result.status
+
+    if result.provider:
+        label += f" via {result.provider}"
+
+    if result.fetched_at:
+        label += f", retrieved {result.fetched_at.isoformat()}"
+
+    info_print(f"status: {label}")
+
+    for warning in result.warnings:
+        fail_print(warning)
+
+    print()
+
+    for index, item in enumerate(result.results, start=1):
+        print(f"{index}. {item.title}")
+        print(f"   url: {item.url}")
+
+        if item.snippet:
+            print(f"   snippet: {item.snippet}")
+
+        print()
+
+    if result.status == "stale" and result.artifact_path:
+        info_print(f"older results saved at: {result.artifact_path}")
+
+    return 0
+
+
 def main() -> int:
     known_commands = {
         "status",
@@ -529,6 +615,7 @@ def main() -> int:
         "purge-artifact",
         "purge-artifacts",
         "evidence",
+        "web-search",
     }
 
     argv = sys.argv[1:]

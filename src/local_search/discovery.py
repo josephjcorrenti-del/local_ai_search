@@ -125,6 +125,11 @@ def relevance_score(terms: frozenset[str], text: str) -> int:
     return len(terms & text_terms(text))
 
 
+def relevance_threshold(terms: frozenset[str]) -> int:
+    """Query words a page must mention to count as a result: half, rounded up."""
+    return max(1, (len(terms) + 1) // 2)
+
+
 def snippet_select(
     terms: frozenset[str],
     content_text: str,
@@ -243,7 +248,7 @@ def known_source_urls_from_index(query: str, limit: int) -> list[str]:
         )
         return []
 
-    required = max(1, (len(terms) + 1) // 2)
+    required = relevance_threshold(terms)
     ranked = sorted(
         (url for url, score in scores.items() if score >= required),
         key=lambda url: -scores[url],
@@ -312,6 +317,7 @@ class _DiscoveryRun:
         self.robots: dict[str, RobotsRules] = {}
         self.results: list[tuple[int, SearchProviderResult]] = []
         self.recorded_urls: set[str] = set()
+        self.recorded_content: set[str] = set()
         self.sequence = 0
 
     # -- bounds -----------------------------------------------------------
@@ -634,8 +640,19 @@ class _DiscoveryRun:
             f"{page.get('title') or ''}\n{page['content_text']}",
         )
 
-        if score == 0:
+        if score < relevance_threshold(self.terms):
             return
+
+        # The same page is often reachable under several URLs, such as
+        # ?orderby= or ?page= variants; keep only the first copy.
+        content_hash = hashlib.sha256(
+            page["content_text"].encode("utf-8")
+        ).hexdigest()
+
+        if content_hash in self.recorded_content:
+            return
+
+        self.recorded_content.add(content_hash)
 
         provenance = {
             "method": candidate.method,
