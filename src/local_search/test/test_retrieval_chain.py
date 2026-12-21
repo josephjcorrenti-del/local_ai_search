@@ -288,3 +288,123 @@ def test_network_providers_are_skipped_when_network_is_disabled(chain) -> None:
 def test_rejects_naive_now(chain) -> None:
     with pytest.raises(ValueError):
         chain([], now=datetime(2026, 12, 21))
+
+
+class BudgetedProvider(FakeProvider):
+    """Fake provider that can refuse calls without failing."""
+
+    def __init__(self, name: str, *outcomes, reason=None, **fields) -> None:
+        super().__init__(name, *outcomes, **fields)
+        self.reason = reason
+        self.freshness_seen: list[bool] = []
+
+    def skip_reason(self, *, freshness_critical: bool):
+        self.freshness_seen.append(freshness_critical)
+        return self.reason
+
+
+class CountedProvider(FakeProvider):
+    """Returns a fixed number of results."""
+
+    def __init__(self, name: str, count: int) -> None:
+        super().__init__(name, "results")
+        self.count = count
+
+    def search(self, query, *, limit):
+        self.calls += 1
+        return SearchProviderResponse(
+            provider=self.name,
+            query=query,
+            outcome="results",
+            results=tuple(
+                SearchProviderResult(
+                    title=f"{self.name} {n}",
+                    url=f"https://{self.name}.test/{n}",
+                    snippet="Python",
+                )
+                for n in range(self.count)
+            ),
+        )
+
+
+def test_provider_skip_is_not_a_failure(chain, tmp_path: Path) -> None:
+    budgeted = BudgetedProvider("paid", "results", reason="monthly budget spent")
+
+    result = chain([budgeted, FakeProvider("free", "results")])
+
+    assert result.provider == "free"
+    assert result.attempts[0].outcome == "skipped_by_provider"
+    assert result.attempts[0].detail == "monthly budget spent"
+    assert budgeted.calls == 0
+    assert ProviderStateStore(tmp_path / "state.json").load("paid").consecutive_failures == 0
+
+
+def test_cached_results_are_used_even_when_provider_would_skip(chain) -> None:
+    budgeted = BudgetedProvider("paid", "results")
+    chain([budgeted])
+    budgeted.reason = "monthly budget spent"
+
+    result = chain([budgeted], now=NOW + timedelta(minutes=5))
+
+    assert result.status == "cached"
+    assert budgeted.calls == 1
+
+
+def test_freshness_is_inferred_or_explicit(chain) -> None:
+    provider = BudgetedProvider("paid", "zero_results")
+
+    # "python release" has no freshness keywords, so it is inferred False.
+    chain([provider])
+    chain([provider], freshness_critical=True, now=NOW + timedelta(hours=1))
+
+    assert provider.freshness_seen == [False, True]
+
+
+def test_query_freshness_heuristic() -> None:
+    from local_search.retrieval_chain import query_is_freshness_critical
+
+    assert query_is_freshness_critical("weather in Boston today", now=NOW)
+    assert query_is_freshness_critical("latest python release", now=NOW)
+    assert query_is_freshness_critical("best laptops 2026", now=NOW)
+    assert not query_is_freshness_critical("how many legs does a cat have", now=NOW)
+    assert not query_is_freshness_critical("where do lions live", now=NOW)
+
+
+def test_too_few_results_falls_through_to_next_provider(chain) -> None:
+    thin = CountedProvider("discovery", 1)
+    general = CountedProvider("tavily", 3)
+
+    result = chain([thin, general], min_results=2)
+
+    assert result.provider == "tavily"
+    assert len(result.results) == 3
+    assert [a.outcome for a in result.attempts] == ["results", "results"]
+
+
+def test_partial_results_are_used_when_nothing_better_exists(chain) -> None:
+    thin = CountedProvider("discovery", 1)
+
+    result = chain(
+        [thin, FakeProvider("tavily", "unavailable")],
+        min_results=2,
+    )
+
+    assert result.provider == "discovery"
+    assert result.status == "fresh"
+    assert result.artifact_path is not None
+    assert "only 1 result found; 2 were wanted" in result.warnings
+    assert [a.outcome for a in result.attempts] == ["results", "unavailable"]
+
+
+def test_largest_partial_result_wins(chain) -> None:
+    result = chain(
+        [CountedProvider("a", 1), CountedProvider("b", 2)],
+        min_results=3,
+    )
+
+    assert result.provider == "b"
+
+
+def test_min_results_must_be_positive(chain) -> None:
+    with pytest.raises(ValueError):
+        chain([], min_results=0)

@@ -222,14 +222,14 @@
 ##### Optional authenticated discovery
 
 - [x] define the external provider result/error contract
-- [ ] call a general-web provider only when local and provider-independent discovery are insufficient
-- [ ] add Tavily as the first authenticated general-web search provider
-- [ ] track provider usage and enforce configurable request budgets
-- [ ] preserve configurable quota reserves for freshness-critical queries
-- [ ] keep API credentials outside config.ini and Git
-- [ ] verify Tavily query-retention controls and enable zero-data retention when available
-- [ ] convert successful provider results into existing web artifacts
-- [ ] index and cache successful provider results
+- [x] call a general-web provider only when local and provider-independent discovery are insufficient
+- [x] add Tavily as the first authenticated general-web search provider
+- [x] track provider usage and enforce configurable request budgets
+- [x] preserve configurable quota reserves for freshness-critical queries
+- [x] keep API credentials outside config.ini and Git
+- [ ] verify Tavily query-retention controls and enable zero-data retention when available (the search API docs do not document a retention setting; check the Tavily account dashboard or ask support)
+- [x] convert successful provider results into existing web artifacts
+- [x] index and cache successful provider results
 - [ ] evaluate Tavily result quality, privacy, quota use, and reliability
 - [ ] retain Exa as the next provider candidate if Tavily is unsuitable
 
@@ -475,6 +475,7 @@ Per Phase 2.3.0.2, this behavior will be implemented in `local_ai`.
 
 - [ ] decide --shell delegation
 - [x] clean up tests
+- [ ] decide whether search should match on artifact file paths: web search artifacts named `search_<query>_…` make every result in them match that query's words
 - [ ] logs timestamp a day ahead?
 - [ ] decide whether local_ai, local_search, and local_ai_search should expose package APIs for GUI/API use
 - [ ] create docker container
@@ -563,7 +564,6 @@ Per Phase 2.3.0.2, this behavior will be implemented in `local_ai`.
 - [ ] remove the legacy inline HTML page at /api/v1/
 - [ ] count title and URL against the evidence budget in artifact_evidence_get so evidence_max_chars is a hard cap
 - [x] block localhost and private-network addresses in web_page_fetch before exposing URL fetching through the API
-- [ ] decide whether search should match on artifact file paths: web search artifacts named `search_<query>_…` make every result in them match that query's words
 - [ ] add .idea/ to .gitignore and remove it from the repo
 - [ ] test_api.py has duplicate test_api_query_contract names
 - [ ] test_prompt_builder.py appears to have nested tests under test_run_query_uses_build_prompt

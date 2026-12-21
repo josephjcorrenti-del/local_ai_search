@@ -19,10 +19,11 @@ available, an ``unavailable`` result explains why.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 import os
 from pathlib import Path
+import re
 import time
 from typing import Any, Literal
 
@@ -92,6 +93,30 @@ class RetrievalResult:
     coverage: str | None = None
     warnings: tuple[str, ...] = ()
     attempts: tuple[ProviderAttempt, ...] = ()
+
+
+_FRESHNESS_PATTERNS = (
+    r"\b(today|tonight|tomorrow|yesterday|now|right now|currently|current|"
+    r"latest|newest|recent|recently|breaking|this (week|month|year)|"
+    r"price|prices|cost of|stock|stocks|exchange rate|weather|forecast|"
+    r"score|scores|standings|schedule|election|news|release date|"
+    r"released|outage|status of)\b",
+)
+
+
+def query_is_freshness_critical(query: str, *, now: datetime | None = None) -> bool:
+    """Return True when an answer likely depends on very recent facts.
+
+    This is a deterministic keyword rule. Callers that know better, such
+    as an intent gate, should pass ``freshness_critical`` explicitly.
+    """
+    text = query.lower()
+
+    if any(re.search(pattern, text) for pattern in _FRESHNESS_PATTERNS):
+        return True
+
+    year = (now or datetime.now(timezone.utc)).year
+    return str(year) in text
 
 
 def network_disabled() -> bool:
@@ -243,10 +268,22 @@ def retrieve(
     artifact_dir: Path | None = None,
     indexer: Indexer | None = None,
     stale_lookup: StaleLookup | None = None,
+    min_results: int = 1,
+    freshness_critical: bool | None = None,
 ) -> RetrievalResult:
-    """Retrieve web results for a query with automatic fallback."""
+    """Retrieve web results for a query with automatic fallback.
+
+    A provider that returns fewer than ``min_results`` results does not end
+    the search: later providers are tried, and the partial results are used
+    only when no later provider does better. ``freshness_critical`` lets
+    budgeted providers spend their reserve; when None it is inferred from
+    the query.
+    """
     if not query.strip():
         raise ValueError("query must be a non-empty string")
+
+    if min_results < 1:
+        raise ValueError("min_results must be at least 1")
 
     checked_at = _now_utc(now)
     state_store = state_store or ProviderStateStore(PROVIDER_STATE_PATH)
@@ -263,11 +300,29 @@ def retrieve(
                 directory=artifact_dir,
             )
 
+    if freshness_critical is None:
+        freshness_critical = query_is_freshness_critical(query, now=checked_at)
+
     started = time.perf_counter()
     log_event("retrieval.start", query=query)
 
     attempts: list[ProviderAttempt] = []
     saw_zero_results = False
+    best_partial: RetrievalResult | None = None
+
+    def sufficient(candidate: RetrievalResult) -> RetrievalResult | None:
+        """Return the result to use now, or hold it as a partial answer."""
+        nonlocal best_partial
+
+        if len(candidate.results) >= min_results:
+            return replace(candidate, attempts=tuple(attempts))
+
+        if best_partial is None or len(candidate.results) > len(
+            best_partial.results
+        ):
+            best_partial = candidate
+
+        return None
 
     for provider in providers:
         if provider.requires_network and network_disabled():
@@ -303,23 +358,39 @@ def retrieve(
 
             if outcome == "results":
                 coverage = provider_coverage_get(provider)
-                result = RetrievalResult(
-                    query=query,
-                    status="cached",
-                    provider=provider.name,
-                    results=cached.response.results,
-                    artifact_path=cached.artifact_path,
-                    fetched_at=cached.cached_at,
-                    coverage=coverage,
-                    warnings=coverage_warnings(coverage),
-                    attempts=tuple(attempts),
+                result = sufficient(
+                    RetrievalResult(
+                        query=query,
+                        status="cached",
+                        provider=provider.name,
+                        results=cached.response.results,
+                        artifact_path=cached.artifact_path,
+                        fetched_at=cached.cached_at,
+                        coverage=coverage,
+                        warnings=coverage_warnings(coverage),
+                    )
                 )
-                _retrieval_done_log(result, started)
-                return result
+
+                if result is not None:
+                    _retrieval_done_log(result, started)
+                    return result
 
             if outcome == "zero_results":
                 saw_zero_results = True
 
+            continue
+
+        skip_reason_get = getattr(provider, "skip_reason", None)
+        skip_reason = (
+            skip_reason_get(freshness_critical=freshness_critical)
+            if callable(skip_reason_get)
+            else None
+        )
+
+        if skip_reason is not None:
+            attempts.append(
+                ProviderAttempt(provider.name, "skipped_by_provider", skip_reason)
+            )
             continue
 
         response = _provider_call(provider, query, limit)
@@ -370,17 +441,33 @@ def retrieve(
         )
 
         coverage = provider_coverage_get(provider)
-        result = RetrievalResult(
-            query=query,
-            status="fresh",
-            provider=provider.name,
-            results=response.results,
-            artifact_path=artifact_path,
-            fetched_at=checked_at,
-            index_status=index_status,
-            coverage=coverage,
-            warnings=coverage_warnings(coverage) + tuple(warnings),
+        result = sufficient(
+            RetrievalResult(
+                query=query,
+                status="fresh",
+                provider=provider.name,
+                results=response.results,
+                artifact_path=artifact_path,
+                fetched_at=checked_at,
+                index_status=index_status,
+                coverage=coverage,
+                warnings=coverage_warnings(coverage) + tuple(warnings),
+            )
+        )
+
+        if result is not None:
+            _retrieval_done_log(result, started)
+            return result
+
+    if best_partial is not None:
+        count = len(best_partial.results)
+        result = replace(
+            best_partial,
             attempts=tuple(attempts),
+            warnings=best_partial.warnings + (
+                f"only {count} result{'s' if count != 1 else ''} found; "
+                f"{min_results} were wanted",
+            ),
         )
         _retrieval_done_log(result, started)
         return result

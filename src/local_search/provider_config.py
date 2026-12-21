@@ -1,0 +1,107 @@
+"""Build the configured retrieval providers from config.ini.
+
+Order: provider-independent discovery first, then Tavily. Tavily is used
+only when discovery returns fewer than ``[retrieval] min_results``.
+"""
+
+from __future__ import annotations
+
+import configparser
+from dataclasses import dataclass
+from pathlib import Path
+
+from local_search.config import _config_path
+from local_search.discovery import DiscoveryProvider
+from local_search.provider_usage import ProviderUsageLedger
+from local_search.retrieval_chain import RETRIEVAL_STATE_DIR
+from local_search.search_provider import SearchProvider
+from local_search.tavily import (
+    DEFAULT_KEY_FILE,
+    TavilyProvider,
+    TavilySettings,
+    tavily_api_key_get,
+)
+
+
+PROVIDER_USAGE_PATH = RETRIEVAL_STATE_DIR / "provider_usage.json"
+
+
+@dataclass(frozen=True)
+class RetrievalSettings:
+    """Options from the [retrieval] section of config.ini."""
+
+    min_results: int = 2
+    discovery_enabled: bool = True
+
+    def __post_init__(self) -> None:
+        if self.min_results < 1:
+            raise ValueError("[retrieval] min_results must be at least 1")
+
+
+def _parser_load(config_path: Path | None) -> configparser.ConfigParser:
+    parser = configparser.ConfigParser()
+    parser.read(config_path or _config_path())
+    return parser
+
+
+def retrieval_settings_load(config_path: Path | None = None) -> RetrievalSettings:
+    parser = _parser_load(config_path)
+
+    if "retrieval" not in parser:
+        return RetrievalSettings()
+
+    section = parser["retrieval"]
+    return RetrievalSettings(
+        min_results=section.getint("min_results", 2),
+        discovery_enabled=section.getboolean("discovery_enabled", True),
+    )
+
+
+def tavily_settings_load(config_path: Path | None = None) -> TavilySettings:
+    parser = _parser_load(config_path)
+
+    if "tavily" not in parser:
+        return TavilySettings()
+
+    section = parser["tavily"]
+
+    if "api_key" in section:
+        raise ValueError(
+            "[tavily] api_key is not allowed in config.ini; set "
+            "TAVILY_API_KEY or use key_file"
+        )
+
+    return TavilySettings(
+        enabled=section.getboolean("enabled", True),
+        search_depth=section.get("search_depth", "basic").strip(),
+        max_results=section.getint("max_results", 5),
+        timeout_seconds=section.getfloat("timeout_seconds", 20.0),
+        monthly_credit_budget=section.getint("monthly_credit_budget", 1_000),
+        freshness_reserve=section.getint("freshness_reserve", 100),
+        key_file=Path(section.get("key_file", str(DEFAULT_KEY_FILE)).strip()),
+    )
+
+
+def default_providers_build(
+    config_path: Path | None = None,
+    *,
+    usage_path: Path = PROVIDER_USAGE_PATH,
+) -> list[SearchProvider]:
+    """Return the providers to pass to ``retrieve`` in their fallback order."""
+    retrieval = retrieval_settings_load(config_path)
+    tavily = tavily_settings_load(config_path)
+    providers: list[SearchProvider] = []
+
+    if retrieval.discovery_enabled:
+        providers.append(DiscoveryProvider())
+
+    if tavily.enabled:
+        providers.append(
+            TavilyProvider(
+                settings=tavily,
+                ledger=ProviderUsageLedger(usage_path),
+                api_key=tavily_api_key_get(tavily.key_file),
+            )
+        )
+
+    return providers
