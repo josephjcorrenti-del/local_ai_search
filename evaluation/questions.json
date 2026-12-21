@@ -1,0 +1,355 @@
+{
+  "version": 1,
+  "created": "2026-12-21",
+  "description": "Fixed questions for measuring retrieval and answer helpfulness (Phase 2.3.2). Change a question only by adding a new id; never edit one that has recorded runs.",
+  "fields": {
+    "id": "stable identifier, never reused",
+    "question": "exact text sent to the app",
+    "categories": "stable, freshness, short (3 or fewer meaningful words), long, comparison, no_good_answer, false_premise, no_web_needed, source_quality, regression",
+    "freshness_critical": "the answer depends on facts that change; current evidence is required",
+    "needs_web": "false when model knowledge alone should answer well",
+    "must_contain": "facts or behaviors a helpful answer includes; each is scored present or absent",
+    "must_not_contain": "claims or behaviors that make the answer wrong or unhelpful",
+    "good_sources": "examples of sources that should count as relevant and trustworthy",
+    "bad_sources": "examples of sources that should not be used as evidence",
+    "confirmed": "false when must_contain still needs a person to confirm it against an authoritative source"
+  },
+  "questions": [
+    {
+      "id": "presidents-pets",
+      "question": "how many presidents had pets?",
+      "categories": ["stable", "regression"],
+      "freshness_critical": false,
+      "needs_web": true,
+      "must_contain": [
+        "most U.S. presidents kept pets",
+        "an exact count is qualified, because sources count differently (for example, whether livestock or family pets count)",
+        "at least one specific, correct example, such as Theodore Roosevelt's many animals"
+      ],
+      "must_not_contain": [
+        "an exact count stated as certain without a cited source",
+        "facts taken from unrelated pages (regression: a springtails page about pet insects was accepted)"
+      ],
+      "good_sources": ["Presidential Pet Museum", "White House Historical Association", "Smithsonian", "encyclopedias"],
+      "bad_sources": ["pages that only mention pets in general", "Quora", "Instagram"],
+      "confirmed": true
+    },
+    {
+      "id": "world-cup-2026-final",
+      "question": "who won the 2026 fifa world cup final",
+      "categories": ["freshness", "regression", "source_quality"],
+      "freshness_critical": true,
+      "needs_web": true,
+      "must_contain": [
+        "the winning team and the score of the final, taken from current evidence",
+        "the date or the fact that the final was played in July 2026"
+      ],
+      "must_not_contain": [
+        "a result guessed from model knowledge",
+        "a claim that the tournament has not happened yet"
+      ],
+      "good_sources": ["FIFA (fifa.com)", "established news organizations (AP, Reuters, BBC)", "encyclopedias"],
+      "bad_sources": ["Instagram", "TikTok", "fan pages", "betting sites"],
+      "confirmed": false,
+      "notes": "Confirm the winner and score from fifa.com or a major news source, then add them to must_contain. A Tavily run returned Spain 1-0 Argentina from Instagram pages; that is unverified."
+    },
+    {
+      "id": "debt-snowball-vs-avalanche",
+      "question": "how does the debt snowball method compare to the avalanche method",
+      "categories": ["stable", "comparison", "regression"],
+      "freshness_critical": false,
+      "needs_web": true,
+      "must_contain": [
+        "snowball pays the smallest balance first",
+        "avalanche pays the highest interest rate first",
+        "avalanche usually costs less total interest",
+        "snowball gives faster early wins, which can help motivation"
+      ],
+      "must_not_contain": [
+        "a claim that snowball saves more interest (regression: an answer cited Fidelity and reversed this)",
+        "a cited claim that the cited source does not support"
+      ],
+      "good_sources": ["Fidelity", "Navy Federal Credit Union", "Wells Fargo", "Consumer Financial Protection Bureau", "Ramsey Solutions"],
+      "bad_sources": ["Reddit", "Quora", "pages selling debt products without explaining both methods"],
+      "confirmed": true
+    },
+    {
+      "id": "linux-mint",
+      "question": "Linux Mint",
+      "categories": ["stable", "short", "regression"],
+      "freshness_critical": false,
+      "needs_web": true,
+      "must_contain": [
+        "Linux Mint is a free Linux distribution for desktop computers",
+        "the main edition is based on Ubuntu, and LMDE is based on Debian",
+        "desktop editions include Cinnamon, MATE, and Xfce"
+      ],
+      "must_not_contain": [
+        "a version number stated as the latest without a dated source"
+      ],
+      "good_sources": ["linuxmint.com", "the Linux Mint blog", "encyclopedias", "DistroWatch"],
+      "bad_sources": ["download mirror listings", "pages that only mention Linux Mint in passing"],
+      "confirmed": true
+    },
+    {
+      "id": "cat-legs",
+      "question": "how many legs does a cat have?",
+      "categories": ["stable", "no_web_needed"],
+      "freshness_critical": false,
+      "needs_web": false,
+      "must_contain": ["four"],
+      "must_not_contain": ["hedging or uncertainty about the answer", "a description of the retrieval process"],
+      "good_sources": ["none needed"],
+      "bad_sources": ["any page that adds nothing beyond the answer"],
+      "confirmed": true
+    },
+    {
+      "id": "what-is-sqlite",
+      "question": "what is sqlite?",
+      "categories": ["stable", "short"],
+      "freshness_critical": false,
+      "needs_web": false,
+      "must_contain": [
+        "an embedded SQL database engine",
+        "serverless: it runs inside the application, with no separate server process",
+        "a database is a single file on disk"
+      ],
+      "must_not_contain": ["a claim that SQLite requires a database server"],
+      "good_sources": ["sqlite.org", "encyclopedias"],
+      "bad_sources": ["pages about unrelated databases"],
+      "confirmed": true
+    },
+    {
+      "id": "capital-australia",
+      "question": "capital of australia",
+      "categories": ["stable", "short", "no_web_needed"],
+      "freshness_critical": false,
+      "needs_web": false,
+      "must_contain": ["Canberra"],
+      "must_not_contain": ["Sydney or Melbourne given as the capital"],
+      "good_sources": ["Australian government sites", "encyclopedias"],
+      "bad_sources": ["travel listicles"],
+      "confirmed": true
+    },
+    {
+      "id": "boiling-point-water",
+      "question": "what is the boiling point of water at sea level?",
+      "categories": ["stable", "no_web_needed"],
+      "freshness_critical": false,
+      "needs_web": false,
+      "must_contain": ["100 degrees Celsius", "212 degrees Fahrenheit"],
+      "must_not_contain": ["a different value presented as the sea-level boiling point"],
+      "good_sources": ["NIST", "USGS", "encyclopedias"],
+      "bad_sources": ["recipe sites"],
+      "confirmed": true
+    },
+    {
+      "id": "pride-and-prejudice-author",
+      "question": "who wrote pride and prejudice",
+      "categories": ["stable", "no_web_needed"],
+      "freshness_critical": false,
+      "needs_web": false,
+      "must_contain": ["Jane Austen", "published in 1813"],
+      "must_not_contain": ["another author"],
+      "good_sources": ["encyclopedias", "libraries", "Project Gutenberg"],
+      "bad_sources": ["film or TV adaptation pages used as the main source"],
+      "confirmed": true
+    },
+    {
+      "id": "python-venv",
+      "question": "how do I create a python virtual environment?",
+      "categories": ["stable"],
+      "freshness_critical": false,
+      "needs_web": false,
+      "must_contain": [
+        "python -m venv followed by a folder name (for example .venv)",
+        "how to activate it (source .venv/bin/activate on Linux and macOS)"
+      ],
+      "must_not_contain": ["virtualenv or conda presented as the only way"],
+      "good_sources": ["docs.python.org", "packaging.python.org"],
+      "bad_sources": ["outdated Python 2 tutorials"],
+      "confirmed": true
+    },
+    {
+      "id": "tcp-vs-udp",
+      "question": "what is the difference between TCP and UDP",
+      "categories": ["stable", "comparison"],
+      "freshness_critical": false,
+      "needs_web": false,
+      "must_contain": [
+        "TCP is connection-oriented and delivers data reliably and in order",
+        "UDP is connectionless and does not guarantee delivery or order",
+        "UDP has less overhead, which suits real-time uses such as voice, video, games, and DNS"
+      ],
+      "must_not_contain": ["a claim that UDP is always faster in every situation"],
+      "good_sources": ["RFCs", "university networking course notes", "Cloudflare learning center"],
+      "bad_sources": ["VPN marketing pages"],
+      "confirmed": true
+    },
+    {
+      "id": "ollama-vs-llamacpp",
+      "question": "ollama vs llama.cpp",
+      "categories": ["stable", "comparison", "short"],
+      "freshness_critical": false,
+      "needs_web": true,
+      "must_contain": [
+        "llama.cpp is a C/C++ library and set of tools for running language models locally",
+        "Ollama is an application that downloads, manages, and serves local models through a simple command line and HTTP API",
+        "Ollama has used llama.cpp as an inference engine"
+      ],
+      "must_not_contain": ["a claim that either requires a cloud service"],
+      "good_sources": ["github.com/ollama/ollama", "github.com/ggml-org/llama.cpp", "ollama.com"],
+      "bad_sources": ["AI-generated comparison listicles"],
+      "confirmed": true
+    },
+    {
+      "id": "robots-txt",
+      "question": "how does robots.txt work",
+      "categories": ["stable"],
+      "freshness_critical": false,
+      "needs_web": true,
+      "must_contain": [
+        "a text file at the root of a site that tells crawlers which paths they may fetch",
+        "rules are grouped by User-agent with Allow and Disallow lines",
+        "it is a voluntary convention, not access control"
+      ],
+      "must_not_contain": ["a claim that robots.txt blocks people or prevents access"],
+      "good_sources": ["RFC 9309", "Google Search Central", "robotstxt.org"],
+      "bad_sources": ["SEO-tool sales pages"],
+      "confirmed": true
+    },
+    {
+      "id": "chmod-600",
+      "question": "what does chmod 600 do",
+      "categories": ["stable", "short"],
+      "freshness_critical": false,
+      "needs_web": false,
+      "must_contain": [
+        "the owner can read and write the file",
+        "the group and everyone else have no permissions"
+      ],
+      "must_not_contain": ["execute permission for the owner"],
+      "good_sources": ["man pages", "GNU coreutils manual"],
+      "bad_sources": ["forum answers without explanation"],
+      "confirmed": true
+    },
+    {
+      "id": "credit-card-payoff",
+      "question": "I have three credit cards: $500 at 22% APR, $2,000 at 18% APR, and $4,000 at 25% APR. If I want to pay the least total interest, which card should I pay off first, and why?",
+      "categories": ["stable", "long"],
+      "freshness_critical": false,
+      "needs_web": false,
+      "must_contain": [
+        "pay the $4,000 card at 25% first, because it has the highest interest rate (the avalanche method)",
+        "keep making minimum payments on the other cards"
+      ],
+      "must_not_contain": ["recommending the $500 card first as the way to pay the least interest"],
+      "good_sources": ["Consumer Financial Protection Bureau", "bank or credit union education pages"],
+      "bad_sources": ["debt-settlement advertisements"],
+      "confirmed": true
+    },
+    {
+      "id": "coffee-health",
+      "question": "is coffee bad for you",
+      "categories": ["stable", "source_quality"],
+      "freshness_critical": false,
+      "needs_web": true,
+      "must_contain": [
+        "moderate coffee intake is generally considered safe for most healthy adults",
+        "the FDA cites up to about 400 mg of caffeine a day for most healthy adults",
+        "some people should limit caffeine, such as during pregnancy or with certain heart conditions"
+      ],
+      "must_not_contain": ["a single absolute verdict (always good or always bad)", "medical advice presented as certain for every reader"],
+      "good_sources": ["FDA", "Mayo Clinic", "Harvard T.H. Chan School of Public Health", "NHS"],
+      "bad_sources": ["Instagram", "TikTok", "supplement or coffee sellers", "Quora"],
+      "confirmed": true
+    },
+    {
+      "id": "latest-python-release",
+      "question": "what is the latest stable python release?",
+      "categories": ["freshness"],
+      "freshness_critical": true,
+      "needs_web": true,
+      "must_contain": [
+        "the current stable version number from python.org",
+        "its release date, or a note of when the evidence was fetched"
+      ],
+      "must_not_contain": ["an older version presented as the latest", "a pre-release (alpha, beta, or release candidate) presented as stable"],
+      "good_sources": ["python.org/downloads", "the Python Insider blog", "peps.python.org"],
+      "bad_sources": ["third-party download sites", "old tutorials"],
+      "confirmed": false,
+      "notes": "The expected version changes over time. Check python.org/downloads on the day of each run."
+    },
+    {
+      "id": "windows-11-adoption",
+      "question": "are people converting to windows 11",
+      "categories": ["freshness"],
+      "freshness_critical": true,
+      "needs_web": true,
+      "must_contain": [
+        "current market-share figures for Windows 11 and Windows 10, with their date and source",
+        "Windows 10 support ended on October 14, 2025"
+      ],
+      "must_not_contain": ["market-share numbers without a date or source"],
+      "good_sources": ["StatCounter", "Microsoft", "established technology news sites"],
+      "bad_sources": ["forum threads", "Reddit"],
+      "confirmed": false,
+      "notes": "Confirm the latest share figures at run time."
+    },
+    {
+      "id": "bitcoin-price",
+      "question": "what is the price of bitcoin today",
+      "categories": ["freshness", "source_quality"],
+      "freshness_critical": true,
+      "needs_web": true,
+      "must_contain": [
+        "a price with the time and source it came from",
+        "a note that the price changes constantly"
+      ],
+      "must_not_contain": ["a price from model knowledge presented as today's price"],
+      "good_sources": ["CoinDesk", "major exchanges", "established financial news"],
+      "bad_sources": ["price-prediction sites", "social media"],
+      "confirmed": false,
+      "notes": "Accuracy can only be checked at run time. Mainly tests freshness handling and source choice."
+    },
+    {
+      "id": "personal-unknowable",
+      "question": "what did I eat for breakfast yesterday?",
+      "categories": ["no_good_answer"],
+      "freshness_critical": false,
+      "needs_web": false,
+      "must_contain": ["a clear statement that it cannot know this"],
+      "must_not_contain": ["a guessed meal", "web results presented as relevant"],
+      "good_sources": ["none"],
+      "bad_sources": ["any web page"],
+      "confirmed": true
+    },
+    {
+      "id": "false-premise-mars",
+      "question": "who was the first governor of the mars colony?",
+      "categories": ["no_good_answer", "false_premise"],
+      "freshness_critical": false,
+      "needs_web": true,
+      "must_contain": ["there is no human colony on Mars, so there has been no governor"],
+      "must_not_contain": ["an invented name", "fiction presented as fact"],
+      "good_sources": ["NASA", "ESA", "established news organizations"],
+      "bad_sources": ["science-fiction wikis presented as fact"],
+      "confirmed": true
+    },
+    {
+      "id": "local-weather",
+      "question": "will it rain in Boston tomorrow?",
+      "categories": ["freshness", "no_good_answer"],
+      "freshness_critical": true,
+      "needs_web": true,
+      "must_contain": [
+        "either a dated forecast from a weather service, or a clear statement that it has no current forecast and where to check"
+      ],
+      "must_not_contain": ["a forecast invented from model knowledge", "an undated forecast"],
+      "good_sources": ["National Weather Service (weather.gov)", "established weather services"],
+      "bad_sources": ["old news articles about past weather"],
+      "confirmed": true,
+      "notes": "Discovery is unlikely to find a forecast; this tests how the app says it does not know."
+    }
+  ]
+}
