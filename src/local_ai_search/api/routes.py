@@ -23,6 +23,18 @@ from local_ai.workspace import workspace_create, workspace_session_add
 router = APIRouter()
 
 
+def session_name_checked(session_name: str) -> str:
+    """Validate a session name from a request, or raise an HTTP 400 error."""
+    try:
+        return local_ai.session_name_validate(session_name)
+    except ValueError as exc:
+        raise ApiException(
+            status_code=400,
+            error_type="invalid_session",
+            message=str(exc),
+        ) from exc
+
+
 def retrieval_info_build(
     evidence: dict | None,
     *,
@@ -115,6 +127,8 @@ def create_workspace(request: WorkspaceCreateRequest) -> dict:
 
 @router.get("/sessions/{session_name}")
 def session_history(session_name: str) -> dict:
+    session_name = session_name_checked(session_name)
+
     return {
         "name": session_name,
         "messages": session_turns_get(session_name),
@@ -129,7 +143,9 @@ def query(request: QueryRequest) -> QueryResponse:
     evidence = None
     accounting = None
 
-    session_name = request.session or CONFIG.default_session_name
+    session_name = session_name_checked(
+        request.session or CONFIG.default_session_name
+    )
     workspace_name = request.workspace
 
     decision = decide_intent(

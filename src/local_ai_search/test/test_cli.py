@@ -306,7 +306,63 @@ def test_serve_command(monkeypatch):
     monkeypatch.setattr("sys.argv", ["local-ai-search", "serve"])
 
     assert cli.main() == 0
-    assert calls == [("0.0.0.0", 8765)]
+    assert calls == [("127.0.0.1", 8765)]
+
+
+def test_serve_command_host_and_port_override_warns_off_loopback(
+    monkeypatch,
+    capsys,
+):
+    from local_ai_search import cli
+
+    calls = []
+
+    def fake_run(app, *, host, port):
+        calls.append((host, port))
+
+    monkeypatch.setattr("uvicorn.run", fake_run)
+    monkeypatch.setattr(
+        "sys.argv",
+        ["local-ai-search", "serve", "--host", "0.0.0.0", "--port", "9000"],
+    )
+
+    assert cli.main() == 0
+    assert calls == [("0.0.0.0", 9000)]
+    assert "no login" in capsys.readouterr().err
+
+
+def test_serve_command_loopback_does_not_warn(monkeypatch, capsys):
+    from local_ai_search import cli
+
+    monkeypatch.setattr("uvicorn.run", lambda app, *, host, port: None)
+    monkeypatch.setattr("sys.argv", ["local-ai-search", "serve"])
+
+    assert cli.main() == 0
+    assert "no login" not in capsys.readouterr().err
+
+
+def test_query_rejects_unsafe_session_name(monkeypatch, capsys):
+    from local_ai_search import cli
+
+    calls = []
+    monkeypatch.setattr(
+        cli,
+        "decide_intent",
+        lambda *args, **kwargs: calls.append("decide_intent"),
+    )
+    monkeypatch.setattr(
+        cli.local_ai,
+        "chat",
+        lambda *args, **kwargs: calls.append("chat"),
+    )
+    monkeypatch.setattr(
+        "sys.argv",
+        ["local-ai-search", "hello", "--ai-only", "--session", "../escape"],
+    )
+
+    assert cli.main() == 2
+    assert calls == []
+    assert "invalid session name" in capsys.readouterr().out
 
 
 def test_top_level_session_followup_skips_retrieval(monkeypatch, capsys):

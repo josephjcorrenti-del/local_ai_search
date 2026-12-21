@@ -155,3 +155,48 @@ def test_reject_nonpositive_evidence_cache_age():
         match="evidence_cache_max_age_seconds must be greater than zero",
     ):
         validate_config(config)
+
+
+def test_api_config_defaults_to_loopback_when_section_missing(tmp_path):
+    path = tmp_path / "config.ini"
+    write_config(path)
+
+    config = load_config(path)
+
+    assert config.api.host == "127.0.0.1"
+    assert config.api.port == 8765
+
+
+def test_api_config_reads_host_and_port(tmp_path):
+    path = tmp_path / "config.ini"
+    write_config(path)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write("\n\n[api]\nhost = 0.0.0.0\nport = 9000\n")
+
+    config = load_config(path)
+
+    assert config.api.host == "0.0.0.0"
+    assert config.api.port == 9000
+
+
+@pytest.mark.parametrize("port", ["0", "70000"])
+def test_api_config_rejects_invalid_port(tmp_path, port):
+    path = tmp_path / "config.ini"
+    write_config(path)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(f"\n\n[api]\nhost = 127.0.0.1\nport = {port}\n")
+
+    with pytest.raises(ConfigError):
+        load_config(path)
+
+
+def test_repository_config_serves_loopback_only():
+    assert load_config().api.host == "127.0.0.1"
+
+
+def test_default_config_text_includes_loopback_api():
+    parser = configparser.ConfigParser()
+    parser.read_string(default_config_text())
+
+    assert parser.get("api", "host") == "127.0.0.1"
+

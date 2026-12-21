@@ -49,9 +49,9 @@ The middleware owns:
 * validation: request schemas validate every request, whatever the
   frontend has already checked
 * resource rules: `local_ai` creates workspaces and validates workspace
-  names; the API returns its errors as HTTP 400 (invalid) or 409
-  (conflict). Session names are not validated yet (see Must fix in
-  `todo-list.md`)
+  and session names (no path separators, `..`, leading `.`, or control
+  characters; spaces are allowed). The API returns its errors as HTTP 400
+  (`invalid_workspace`, `invalid_session`) or 409 (`workspace_conflict`)
 * stable API contracts
 
 See the 2026-07-15 and 2026-07-22 entries in `decisions.md`.
@@ -123,6 +123,20 @@ git add -A dist
 
 `test_web_dist.py` fails if `web/dist` is missing or `index.html` points to
 assets that do not exist.
+
+## Network access
+
+`local-ai-search serve` listens on `127.0.0.1:8765` by default, so only
+this machine can use it. The API has no login.
+
+To reach it from another machine on a trusted network:
+
+```bash
+local-ai-search serve --host 0.0.0.0 --port 8765
+```
+
+or set `[api] host` and `port` in `config.ini`. `serve` prints a warning
+whenever the host is not a loopback address.
 
 ## Principles
 

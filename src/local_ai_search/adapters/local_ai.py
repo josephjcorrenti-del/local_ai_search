@@ -5,6 +5,16 @@ import subprocess
 from local_ai_search.adapters.subprocesses import run_external_command
 
 
+def session_name_validate(name: str) -> str:
+    """Return the trimmed session name, or raise ValueError if it is unsafe.
+
+    Session validation is owned by local_ai (Session lifecycle ownership).
+    """
+    from local_ai.memory import session_name_validate as validate
+
+    return validate(name)
+
+
 def run_status() -> int:
     return run_external_command(["local-ai", "status"])
 

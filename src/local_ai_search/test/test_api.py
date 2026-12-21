@@ -1147,3 +1147,53 @@ def test_api_query_ai_only_resolves_default_session(monkeypatch):
             routes.CONFIG.default_session_name,
         )
     ]
+
+def test_api_session_history_rejects_unsafe_session_name(monkeypatch):
+    from local_ai_search.api import routes
+
+    calls = []
+    monkeypatch.setattr(
+        routes,
+        "session_turns_get",
+        lambda session_name: calls.append(session_name) or [],
+    )
+
+    client = TestClient(create_app())
+
+    response = client.get("/api/v1/sessions/..secret")
+
+    assert response.status_code == 400
+    assert response.json()["error"]["type"] == "invalid_session"
+    assert calls == []
+
+
+def test_api_query_rejects_unsafe_session_name(monkeypatch):
+    from local_ai_search.api import routes
+
+    calls = []
+    monkeypatch.setattr(
+        routes,
+        "decide_intent",
+        lambda *args, **kwargs: calls.append("decide_intent"),
+    )
+    monkeypatch.setattr(
+        routes.local_ai,
+        "chat",
+        lambda *args, **kwargs: calls.append("chat"),
+    )
+
+    client = TestClient(create_app())
+
+    response = client.post(
+        "/api/v1/query",
+        json={
+            "query": "hello",
+            "mode": "ai_only",
+            "session": "../../data/local_search/retrieval/provider_usage",
+        },
+    )
+
+    assert response.status_code == 400
+    assert response.json()["ok"] is False
+    assert response.json()["error"]["type"] == "invalid_session"
+    assert calls == []

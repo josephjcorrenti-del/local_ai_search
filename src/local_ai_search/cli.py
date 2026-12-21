@@ -25,11 +25,29 @@ from local_ai_search.paths import ensure_runtime_dirs
 from local_ai_search.session_evidence import build_session_evidence
 
 
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
 def serve_command(args):
     import uvicorn
     from local_ai_search.api.app import create_app
 
-    uvicorn.run(create_app(), host="0.0.0.0", port=8765)
+    try:
+        api_config = load_config().api
+    except ConfigError as exc:
+        fail_print(f"config error: {exc}")
+        return 1
+
+    host = args.host or api_config.host
+    port = args.port or api_config.port
+
+    if host not in LOOPBACK_HOSTS:
+        warn_print(
+            f"serving on {host}: other machines on the network can use this "
+            "API, and it has no login"
+        )
+
+    uvicorn.run(create_app(), host=host, port=port)
     return 0
 
 def cmd_status(args: argparse.Namespace) -> int:
@@ -322,6 +340,13 @@ def web_retrieval_report(evidence: dict) -> None:
 
 
 def cmd_query(args: argparse.Namespace) -> int:
+    if args.session is not None:
+        try:
+            args.session = local_ai.session_name_validate(args.session)
+        except ValueError as exc:
+            fail_print(str(exc))
+            return 2
+
     if args.ai_only:
         answer = local_ai.chat(
             args.query,
@@ -374,6 +399,17 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     serve_parser = subparsers.add_parser("serve")
+    serve_parser.add_argument(
+        "--host",
+        default=None,
+        help="Address to listen on (default: [api] host, 127.0.0.1)",
+    )
+    serve_parser.add_argument(
+        "--port",
+        type=int,
+        default=None,
+        help="Port to listen on (default: [api] port, 8765)",
+    )
     serve_parser.set_defaults(func=serve_command)
 
     status_parser = subparsers.add_parser("status")

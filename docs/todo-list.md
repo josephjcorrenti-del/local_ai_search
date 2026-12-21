@@ -593,9 +593,9 @@ Evidence sufficiency, Source quality, Evidence for small models
 ### Must fix
 [x] decide whether web/dist is committed or built: committed, and included in the Python package, so a fresh clone serves without Node (see decision 2026-12-21 Commit the built frontend)
 [x] if not committed: serve the frontend only when web/dist exists and print a build hint otherwise (not needed: web/dist is committed; test_web_dist.py fails if it is missing)
-[ ] validate session names in local_ai (per Session lifecycle ownership) so /api/v1/sessions/{session_name} and session file paths cannot traverse outside the sessions directory
+[x] validate session names in local_ai (per Session lifecycle ownership) so /api/v1/sessions/{session_name} and session file paths cannot traverse outside the sessions directory
 [ ] populate accounting in API query responses (the frontend renders it; the API always returns None)
-[ ] bind `local-ai-search serve` to 127.0.0.1 by default and make host configurable
+[x] bind `local-ai-search serve` to 127.0.0.1 by default and make host configurable (`[api] host`/`port`, `serve --host/--port`; warns when not loopback)
 [ ] decide whether the local API needs authentication when bound beyond localhost
 
 ### Cleanup

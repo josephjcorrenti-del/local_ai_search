@@ -27,10 +27,17 @@ class IntegrationConfig:
 
 
 @dataclass(frozen=True)
+class ApiConfig:
+    host: str = "127.0.0.1"
+    port: int = 8765
+
+
+@dataclass(frozen=True)
 class AppConfig:
     search: SearchConfig
     integration: IntegrationConfig
     filesystem: FilesystemConfig
+    api: ApiConfig = ApiConfig()
 
     @property
     def search_provider(self) -> str:
@@ -108,6 +115,12 @@ def default_config_text() -> str:
             "ignored_filenames = .DS_Store",
             "ignored_extensions = .pyc,.so,.dll,.exe,.png,.jpg,.jpeg,.gif,.webp,.svg,.pdf,.zip,.tar,.gz",
             "",
+            "[api]",
+            "# 127.0.0.1 serves this machine only. The API has no login, so",
+            "# use 0.0.0.0 only on a trusted network.",
+            "host = 127.0.0.1",
+            "port = 8765",
+            "",
         ]
     )
 
@@ -179,6 +192,10 @@ def load_config(path: Path | None = None) -> AppConfig:
                     "ignored_extensions",
                 ),
             ),
+            api=ApiConfig(
+                host=parser.get("api", "host", fallback="127.0.0.1").strip(),
+                port=parser.getint("api", "port", fallback=8765),
+            ),
         )
     except (configparser.Error, ValueError) as exc:
         raise ConfigError(str(exc)) from exc
@@ -193,6 +210,12 @@ def validate_config(config: AppConfig) -> AppConfig:
             f"unsupported search provider: {config.search.provider} "
             f"(supported: {supported})"
         )
+
+    if not config.api.host:
+        raise ConfigError("[api] host cannot be empty")
+
+    if not 1 <= config.api.port <= 65535:
+        raise ConfigError("[api] port must be between 1 and 65535")
 
     if config.integration.evidence_cache_max_age_seconds <= 0:
         raise ConfigError(

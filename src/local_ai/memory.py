@@ -39,12 +39,49 @@ def timestamp_now_get() -> str:
     return datetime.now(UTC).isoformat()
 
 
+def session_name_validate(name: str) -> str:
+    """Return a trimmed session name, or raise ValueError if it is unsafe.
+
+    Session names become file names, so they must not contain path
+    separators, parent references, or control characters. Spaces are
+    allowed.
+    """
+    if not isinstance(name, str):
+        raise ValueError("session name must be text")
+
+    value = name.strip()
+
+    if not value:
+        raise ValueError("session name cannot be empty")
+
+    if "/" in value or "\\" in value or ".." in value:
+        raise ValueError("invalid session name: path characters are not allowed")
+
+    if value.startswith("."):
+        raise ValueError("invalid session name: cannot start with '.'")
+
+    if any(ord(char) < 32 or ord(char) == 127 for char in value):
+        raise ValueError("invalid session name: control characters are not allowed")
+
+    return value
+
+
 def session_path_get(session_name: str | None = None) -> Path:
-    """Return the filesystem path for the given session."""
-    name = session_name or CONFIG.default_session_name
+    """Return the filesystem path for the given session.
+
+    Raises ValueError for an unsafe session name.
+    """
+    name = session_name_validate(session_name or CONFIG.default_session_name)
     sessions_dir = paths_get().sessions_dir
     sessions_dir.mkdir(parents=True, exist_ok=True)
-    return sessions_dir / f"{name}.json"
+    path = sessions_dir / f"{name}.json"
+
+    # Defense in depth: the validated name must still resolve inside
+    # sessions_dir (for example, not through a symlinked session file).
+    if not path.resolve().is_relative_to(sessions_dir.resolve()):
+        raise ValueError("invalid session name: resolves outside the sessions directory")
+
+    return path
 
 
 def session_empty_get(session_name: str | None = None) -> dict[str, Any]:

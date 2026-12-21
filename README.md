@@ -157,6 +157,16 @@ Check only local_ai_search:
 local-ai-search doctor --self
 ```
 
+### Serve the API and GUI
+
+```bash
+local-ai-search serve
+```
+
+Opens the GUI at http://127.0.0.1:8765/search/ for this machine only. See
+[docs/architecture-boundaries.md](docs/architecture-boundaries.md) to serve
+other machines.
+
 ### Configuration
 
 ```bash

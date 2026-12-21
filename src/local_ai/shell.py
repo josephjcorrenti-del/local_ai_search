@@ -8,6 +8,7 @@ from typing import Callable
 
 from local_ai.config import CONFIG
 from local_ai.log import log_event
+from local_ai.memory import session_name_validate
 from local_ai.output import fail, info, ok
 from local_ai.profile import profile_load
 from local_ai.runtime import ollama_chat, ollama_ensure_running
@@ -137,7 +138,13 @@ def shell_line_run(
         return
 
     if stripped.startswith("session "):
-        state["session"] = stripped.split(" ", 1)[1].strip()
+        try:
+            name = session_name_validate(stripped.split(" ", 1)[1])
+        except ValueError as exc:
+            fail(f"error: {exc}")
+            return
+
+        state["session"] = name
         ok(f"Session set ({state['session']})")
         _workspace_session_link_if_active(state)
         return
