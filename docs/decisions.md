@@ -82,6 +82,8 @@ Reason:
 
 ## 2026-06-04 - Search provider configuration
 
+> Superseded by 2026-06-08 Config ownership: the setting is now `provider` under `[search]`.
+
 Search provider configuration should look like:
 
 ```ini
@@ -108,7 +110,7 @@ Direct Python imports are not the first boundary.
 
 Subprocess and JSON contracts are preferred first because they preserve project independence and make behavior inspectable.
 
-
+> Superseded by 2026-12-21 In-process adapter boundary. Versioned evidence contracts remain.
 
 ## 2026-06-04 - Runtime data
 
@@ -125,6 +127,10 @@ Logs should live under:
 ```
 
 This mirrors the layout used by `local_ai` and `local_search`.
+
+> Superseded by 2026-06-15 Monorepo runtime layout: logs now live under `data/logs/<package>/run.log`.
+
+## 2026-06-04 - Ecosystem status and doctor
 
 
 local_ai_search status and doctor should default to checking the full AI/search ecosystem.
@@ -171,6 +177,7 @@ local-ai "when should i move out of my parents house?"
 local-ai-search "how many legs do a cat have?"
 local-ai-search "how many legs do a cat have?" --web-only
 local-ai-search "how many legs do a cat have?" --ai-only
+```
 
 ## 2026-06-08 - Config ownership
  2026-10-23 - updated for SearXNG removal 
@@ -182,7 +189,7 @@ Target shape:
 ```ini
 [search]
 provider = local_search
-fallback_provider = duckduckgo
+# fallback provider role: undecided (see todo "decide DuckDuckGo/fallback role")
 
 [ai]
 chat_model = qwen2.5-coder:3b
@@ -237,6 +244,8 @@ Future search-aware shell behavior should extend the existing `local_ai` shell o
 ---
 
 ## 2026-06-08 - Subprocess vs import boundary
+
+> Superseded by 2026-12-21 In-process adapter boundary.
 
 Decision:
 
@@ -405,6 +414,8 @@ The API is versioned under `/api/v1`.
 
 The API must bind to localhost by default.
 
+> Known deviation (2026-12-21): `local-ai-search serve` currently binds `0.0.0.0` so the GUI is reachable on the LAN. Tracked in the todo list under Must fix: default to 127.0.0.1 with a configurable host.
+
 The frontend is replaceable and should only depend on the API contract.
 
 The CLI remains first-class and must not depend on the GUI.
@@ -420,10 +431,15 @@ Responses use a stable JSON envelope:
 - ok
 - mode
 - query
+- session
+- workspace
 - answer
 - evidence
+- accounting
 - elapsed_ms
 - error
+- intent
+- retrieval
 
 ## 2026-06-22 - GUI/API boundary
 
@@ -441,7 +457,7 @@ Reason:
 * avoids frontend lock-in
 * preserves inspectable behavior
 * enables future clients
-* 
+
 ## 2026-06-29 - Session ownership
 
 `local_ai` owns session storage.
@@ -452,7 +468,7 @@ Both `local_ai` and `local_ai_search` can have complete conversations using the 
 
 The difference is capability: `local_ai_search` can augment a session-backed conversation with retrieved evidence or web search when needed, while `local_ai` answers from the model/session context alone.
 
-## 2026-06-30 Resource selection rule
+## 2026-06-30 - Resource selection rule
 
 If a flag points to an existing resource, `local_ai_search` should reuse the owning system rather than duplicate storage or parsing.
 
@@ -533,13 +549,15 @@ The frontend may prompt for names and present choices, but it must use API behav
 
 All frontend-only validation must also be validated by the API.
 
-2026-07-22 - The owning backend is responsible for canonical normalization of resource
+## 2026-07-22 - Resource identifier normalization
+
+The owning backend is responsible for canonical normalization of resource
 identifiers before validation.
 
 Examples include trimming session names and applying configured default
 resource names.
 
-### 2026-07-16 - API logging and diagnostics
+## 2026-07-16 - API logging and diagnostics
 
 The API should reuse the existing structured NDJSON logging infrastructure.
 
@@ -695,3 +713,52 @@ may be supplied when the provider exposes them.
 Provider-specific payloads and relevance scores must not cross the common
 provider boundary. Provider results will later be converted into the existing
 web artifact contract before being exposed to `local_ai_search`.
+
+## 2026-12-21 - In-process adapter boundary
+
+Inside the monorepo, `local_ai_search` may call `local_ai` and `local_search`
+in-process instead of through subprocesses.
+
+Cross-package calls must go through `local_ai_search/adapters/`. Other modules
+must not import `local_ai` or `local_search` internals directly.
+
+Versioned evidence contracts remain the data boundary. Subprocess execution
+remains available where process isolation is useful.
+
+Reason:
+
+* the monorepo removed the packaging reasons for subprocess-only calls
+* adapters keep the boundary in one inspectable place
+* direct imports scattered across modules are already the current state and
+  are tracked for cleanup in Phase 2.3.0.2
+
+## 2026-12-21 - Package responsibility split
+
+* `local_ai` owns all model-facing AI logic: evidence-aware prompt construction,
+  uncertainty and competing-evidence instructions, inline references and their
+  validation and repair, session and workspace context composition, and
+  follow-up interpretation.
+* `local_search` owns retrieval and evidence production, including evidence
+  bounding and shaping, web artifacts, and filesystem evidence.
+* `local_ai_search` owns orchestration, mode selection, evidence contract
+  validation at the boundary, evidence accounting, and the client/API boundary.
+
+This supersedes the earlier choice to keep evidence-aware prompt policy and
+evidence bounding in `local_ai_search`.
+
+## 2026-10-23 - SearXNG removal
+
+SearXNG is removed from the retrieval path, configuration, documentation, and
+health checks. The web-provider boundary is kept for future optional providers.
+
+## 2026-12-21 - Retrieval order and external providers
+
+Retrieval prefers, in order:
+
+1. fresh or relevant cached evidence
+2. provider-independent discovery (known URLs, sitemaps, feeds, robots.txt-respecting fetches)
+3. an authenticated general-web provider, only when the earlier steps are insufficient
+
+Tavily is the first authenticated provider. Exa is the next candidate if Tavily
+is unsuitable. Provider credentials stay outside `config.ini` and Git.
+Historical corpora such as Common Crawl are discovery inputs, never current evidence.

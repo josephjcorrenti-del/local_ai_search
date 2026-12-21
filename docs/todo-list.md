@@ -2,502 +2,495 @@
 
 ## Bootstrap
 
-[x] create `~/local_ai_search` repo
-[x] add `pyproject.toml`
-[x] add package directory `src/local_ai_search`
-[x] add command entry point `local-ai-search`
-[x] add `.gitignore`
-[x] add `README.md`
-[x] add `docs/decisions.md`
-[x] add `docs/todo-list.md`
+- [x] create `~/local_ai_search` repo
+- [x] add `pyproject.toml`
+- [x] add package directory `src/local_ai_search`
+- [x] add command entry point `local-ai-search`
+- [x] add `.gitignore`
+- [x] add `README.md`
+- [x] add `docs/decisions.md`
+- [x] add `docs/todo-list.md`
 
 ## Paths and runtime layout
 
-[x] add `paths.py`
-[x] define app data root
-[x] define logs directory
-[x] define run log path
-[x] define evidence directory
-[x] define exports directory
-[x] ensure directories are created safely
-[x] add path tests
+- [x] add `paths.py`
+- [x] define app data root
+- [x] define logs directory
+- [x] define run log path
+- [x] define evidence directory
+- [x] define exports directory
+- [x] ensure directories are created safely
+- [x] add path tests
 
 ## Logging
 
-[x] add structured NDJSON logging
-[x] write logs to `run.log`
-[x] support verbose stdout logging
-[x] include event names, timestamps, command, outcome, elapsed_ms, and errors
-[x] preserve ELK-friendly event shape
-[x] verify `local-ai-search` logs appear in ELK
+- [x] add structured NDJSON logging
+- [x] write logs to `run.log`
+- [x] support verbose stdout logging
+- [x] include event names, timestamps, command, outcome, elapsed_ms, and errors
+- [x] preserve ELK-friendly event shape
+- [x] verify `local-ai-search` logs appear in ELK
 
 ## CLI foundation
 
-[x] add `status` command
-[x] add `doctor` command
-[x] add `config-show` command
-[x] add basic CLI tests
-[x] add shell-safe human-readable output
-[x] add no-dependency CLI color helpers
-[x] color success markers
-[x] color failure markers
-[x] keep logs uncolored
+- [x] add `status` command
+- [x] add `doctor` command
+- [x] add `config-show` command
+- [x] add basic CLI tests
+- [x] add shell-safe human-readable output
+- [x] add no-dependency CLI color helpers
+- [x] color success markers
+- [x] color failure markers
+- [x] keep logs uncolored
 
 ## Configuration
 
-[x] add config model
-[x] default `search_provider = local_search`
-[x] document supported providers
-[x] keep DuckDuckGo supported but non-default
-[x] reject unsupported providers
-[x] add config tests
+- [x] add config model
+- [x] default `search_provider = local_search`
+- [x] document supported providers
+- [x] keep DuckDuckGo supported but non-default
+- [x] reject unsupported providers
+- [x] add config tests
 
 ## Evidence contract
 
-[x] add sample local_search evidence fixture
-[x] add evidence loader
-[x] validate `retrieval_version`
-[x] validate required fields
-[x] enforce bounded evidence chars
-[x] add evidence formatter
-[x] add malformed evidence tests
-[x] add unsupported version test
+- [x] add sample local_search evidence fixture
+- [x] add evidence loader
+- [x] validate `retrieval_version`
+- [x] validate required fields
+- [x] enforce bounded evidence chars
+- [x] add evidence formatter
+- [x] add malformed evidence tests
+- [x] add unsupported version test
 
 ## First integration
 
-[x] add `inspect-evidence PATH`
-[x] add explicit evidence consumption logging
-[x] decide first AI handoff command
-[x] avoid hidden retrieval
-[x] avoid hidden prompt injection
-[x] document evidence flow
+- [x] add `inspect-evidence PATH`
+- [x] add explicit evidence consumption logging
+- [x] decide first AI handoff command
+- [x] avoid hidden retrieval
+- [x] avoid hidden prompt injection
+- [x] document evidence flow
 
 ## Startup and availability
 
-[x] verify `local-ai-search` works from any directory
-[x] document post-reboot startup steps
-[x] document dependency expectations for `local-ai`
-[x] document dependency expectations for `local-search`
-[x] document status checks for all three tools
-[x] make `status` check full ecosystem by default
-[x] make `doctor` check full ecosystem by default
-[x] add `--self` flag to `status`
-[x] add `--self` flag to `doctor`
-[x] check `local-ai status`
-[x] check `local-search status`
-[x] check `local-ai-search status --self`
-[x] check `local-ai-search doctor --self`
-[x] document that full ecosystem checks are the default
-[x] add tests for `--self`
-[x] add tests for ecosystem status/doctor behavior
-[x] add `--help` coverage later
+- [x] verify `local-ai-search` works from any directory
+- [x] document post-reboot startup steps
+- [x] document dependency expectations for `local-ai`
+- [x] document dependency expectations for `local-search`
+- [x] document status checks for all three tools
+- [x] make `status` check full ecosystem by default
+- [x] make `doctor` check full ecosystem by default
+- [x] add `--self` flag to `status`
+- [x] add `--self` flag to `doctor`
+- [x] check `local-ai status`
+- [x] check `local-search status`
+- [x] check `local-ai-search status --self`
+- [x] check `local-ai-search doctor --self`
+- [x] document that full ecosystem checks are the default
+- [x] add tests for `--self`
+- [x] add tests for ecosystem status/doctor behavior
+- [x] add `--help` coverage later
 
 ## Tests and CI
 
-[x] add pytest tests
-[x] add `scripts/tests/run_all.sh`
-[x] add GitHub Actions workflow
-[x] verify tests pass locally
-[x] verify GitHub Actions pass
+- [x] add pytest tests
+- [x] add `scripts/tests/run_all.sh`
+- [x] add GitHub Actions workflow
+- [x] verify tests pass locally
+- [x] verify GitHub Actions pass
 
 ## Git
 
-[x] initialize git repo
-[x] make first commit
-[x] create GitHub repo
-[x] push main branch
-[x] verify clean `git status`
+- [x] initialize git repo
+- [x] make first commit
+- [x] create GitHub repo
+- [x] push main branch
+- [x] verify clean `git status`
 
 ## Phase 2 – Integration Strategy
 
-[x] define first integrated query path
-[x] define config ownership
-[x] define shell ownership
-[x] evaluate effort to combine `local_ai`, `local_search`, and `local_ai_search`
-[x] decide subprocess vs import boundary
-[x] decide repository ownership model
+- [x] define first integrated query path
+- [x] define config ownership
+- [x] define shell ownership
+- [x] evaluate effort to combine `local_ai`, `local_search`, and `local_ai_search`
+- [x] decide subprocess vs import boundary
+- [x] decide repository ownership model
 
 ## Phase 2 – Implementation Candidates
 
-[x] add subprocess adapter module for local-search
-[x] add subprocess adapter module for local-ai
-[x] implement pipeline.py query pipeline
-[x] implement local-ai-search "QUERY"
-[x] implement local-ai-search "QUERY" --ai-only
-[x] implement local-ai-search "QUERY" --web-only
-[x] defer runtime data migration plan
+- [x] add subprocess adapter module for local-search
+- [x] add subprocess adapter module for local-ai
+- [x] implement pipeline.py query pipeline
+- [x] implement local-ai-search "QUERY"
+- [x] implement local-ai-search "QUERY" --ai-only
+- [x] implement local-ai-search "QUERY" --web-only
+- [x] defer runtime data migration plan
 
 ### Phase 2.1 – Monorepo
 
-[x] draft monorepo migration plan
-[x] design one user-facing monorepo config file
-[x] combine repos into one monorepo
-[x] combine config in monorepo
-[x] move logs to centralized `data/logs/<package>/run.log`
-[x] inventory package metadata and entry points
-[x] draft combined pyproject.toml
-[x] preserve package names
-[x] preserve commands
-[x] preserve runtime data
-[x] consolidate test execution
-[x] consolidate CI workflow
-[x] remove duplicated test helpers
-[x] document package test ownership
+- [x] draft monorepo migration plan
+- [x] design one user-facing monorepo config file
+- [x] combine repos into one monorepo
+- [x] combine config in monorepo
+- [x] move logs to centralized `data/logs/<package>/run.log`
+- [x] inventory package metadata and entry points
+- [x] draft combined pyproject.toml
+- [x] preserve package names
+- [x] preserve commands
+- [x] preserve runtime data
+- [x] consolidate test execution
+- [x] consolidate CI workflow
+- [x] remove duplicated test helpers
+- [x] document package test ownership
 
 ### Phase 2.2 – GUI / Local API
 
-[x] decide local API stack
-[x] define API contract before frontend
-[x] expose status endpoint
-[x] expose config endpoint
-[x] expose query endpoint
-[x] expose ai-only mode
-[x] expose web-only mode
-[x] open from browser
-[x] ai_only works
-[x] web_only works
-[x] access FE on local network
-[x] integrated works
-[x] test CLI usability
-[x] create minimal TypeScript frontend
-[x] render web_only as search
-[x] render ai_only/integrated as conversation
-[x] make raw response optional
-[x] remove old inline HTML
-[x] remove results
-[x] add minimal styling
-[x] document GUI/API boundary
+- [x] decide local API stack
+- [x] define API contract before frontend
+- [ ] expose status endpoint (currently hardcoded; see Cleanup)
+- [ ] expose config endpoint (currently returns {}; see Cleanup)
+- [x] expose query endpoint
+- [x] expose ai-only mode
+- [x] expose web-only mode
+- [x] open from browser
+- [x] ai_only works
+- [x] web_only works
+- [x] access FE on local network (deviates from localhost decision; see Must fix)
+- [x] integrated works
+- [x] test CLI usability
+- [x] create minimal TypeScript frontend
+- [x] render web_only as search
+- [x] render ai_only/integrated as conversation
+- [x] make raw response optional
+- [ ] remove old inline HTML (still served at /api/v1/; see Cleanup)
+- [x] remove results
+- [x] add minimal styling
+- [x] document GUI/API boundary
 
 ### Phase 2.3 – Results quality
 
-[x] add answer quality rubric
-[x] improve evidence prompt
-[x] unify CLI and API integrated pipeline
-[x] define evidence source types
-[x] expose retrieved/used/displayed counts
-[x] inspect local_ai workspace contract
+- [x] add answer quality rubric
+- [x] improve evidence prompt
+- [x] unify CLI and API integrated pipeline
+- [x] define evidence source types
+- [ ] expose retrieved/used/displayed counts (API always returns accounting = None)
+- [x] inspect local_ai workspace contract
 
 #### Session and intent foundation
 
-[x] support local_ai sessions in integrated queries
-[x] add deterministic intent gate before retrieval
-[x] support session evidence source
-[x] classify insufficient conversational context
+- [x] support local_ai sessions in integrated queries
+- [x] add deterministic intent gate before retrieval
+- [x] support session evidence source
+- [x] classify insufficient conversational context
 
 #### Workspace and filesystem evidence
 
-[x] support workspace evidence source
-[x] support explicit filesystem evidence roots
-[x] support automatic filesystem traversal for approved project roots
-[x] use r/o filesystem for evidence
+- [x] support workspace evidence source
+- [x] support explicit filesystem evidence roots
+- [x] support automatic filesystem traversal for approved project roots
+- [x] use r/o filesystem for evidence
 
 #### Update Front end to use new evidence source types
 
-[x] add session to FE
-[x] order sessions by last message date
-[x] add workspace to FE
-[ ] add filesystem to FE
-[ ] verify the all results quality results are available in FE
-[ ] workspace first screen needs to be able to access files and sessions
+- [x] add session to FE
+- [x] order sessions by last message date
+- [x] add workspace to FE
+- [ ] add filesystem to FE
+- [ ] verify the all results quality results are available in FE
+- [ ] workspace first screen needs to be able to access files and sessions
 
 #### Search independence
 
-[x] guarantee deterministic pytest does not call live web providers
-[x] search fresh cached evidence before external retrieval
-[x] reuse relevant cached evidence across differently worded queries
+- [x] guarantee deterministic pytest does not call live web providers
+- [x] search fresh cached evidence before external retrieval
+- [x] reuse relevant cached evidence across differently worded queries
 
 ##### Provider-independent discovery
 
-[ ] refresh relevant known source URLs before general web search
-[ ] discover sitemaps and feeds through known pages and robots.txt
-[ ] respect robots.txt, crawl delays, request rates, and bounded fetch limits
-[ ] use sitemaps and feeds to expand independently discovered sources
-[ ] follow relevant links with bounded same-site and cross-site expansion
-[ ] fetch current live pages from discovered URLs before using them as evidence
-[ ] use Common Crawl and other open corpora as discovery inputs
-[ ] avoid treating Common Crawl or other historical corpora as current evidence
-[ ] preserve discovery provenance for every fetched and indexed source
-[ ] expose when coverage comes only from cached, familiar, or historical sources
+- [ ] refresh relevant known source URLs before general web search
+- [ ] discover sitemaps and feeds through known pages and robots.txt
+- [ ] respect robots.txt, crawl delays, request rates, and bounded fetch limits
+- [ ] use sitemaps and feeds to expand independently discovered sources
+- [ ] follow relevant links with bounded same-site and cross-site expansion
+- [ ] fetch current live pages from discovered URLs before using them as evidence
+- [ ] use Common Crawl and other open corpora as discovery inputs
+- [ ] avoid treating Common Crawl or other historical corpora as current evidence
+- [ ] preserve discovery provenance for every fetched and indexed source
+- [ ] expose when coverage comes only from cached, familiar, or historical sources
 
 ##### Optional authenticated discovery
 
-[x] define the external provider result/error contract
-[ ] call a general-web provider only when local and provider-independent discovery are insufficient
-[ ] add Tavily as the first authenticated general-web search provider
-[ ] track provider usage and enforce configurable request budgets
-[ ] preserve configurable quota reserves for freshness-critical queries
-[ ] keep API credentials outside config.ini and Git
-[ ] verify Tavily query-retention controls and enable zero-data retention when available
-[ ] convert successful provider results into existing web artifacts
-[ ] index and cache successful provider results
-[ ] evaluate Tavily result quality, privacy, quota use, and reliability
-[ ] retain Exa as the next provider candidate if Tavily is unsuitable
+- [x] define the external provider result/error contract
+- [ ] call a general-web provider only when local and provider-independent discovery are insufficient
+- [ ] add Tavily as the first authenticated general-web search provider
+- [ ] track provider usage and enforce configurable request budgets
+- [ ] preserve configurable quota reserves for freshness-critical queries
+- [ ] keep API credentials outside config.ini and Git
+- [ ] verify Tavily query-retention controls and enable zero-data retention when available
+- [ ] convert successful provider results into existing web artifacts
+- [ ] index and cache successful provider results
+- [ ] evaluate Tavily result quality, privacy, quota use, and reliability
+- [ ] retain Exa as the next provider candidate if Tavily is unsuitable
 
 ##### Retrieval resilience
 
-[ ] distinguish results, genuine zero results, rate limiting, quota exhaustion, provider failure, and unavailable provider
-[ ] cache successful results and temporarily cache zero-result and failure outcomes
-[ ] add provider cooldown, retry backoff, and circuit-breaker behavior
-[ ] automatically fall back from retrieval failures without interactive user intervention
-[ ] stop contacting quota-exhausted providers until their reset or cooldown expires
-[ ] automatically retry suspended providers after their reset or cooldown expires
-[ ] retain successfully fetched artifacts when later indexing fails
-[ ] use suitable older cached evidence with explicit freshness warnings when fresh retrieval fails
-[ ] fail safely when every discovery source is unavailable
+- [ ] distinguish results, genuine zero results, rate limiting, quota exhaustion, provider failure, and unavailable provider
+- [ ] cache successful results and temporarily cache zero-result and failure outcomes
+- [ ] add provider cooldown, retry backoff, and circuit-breaker behavior
+- [ ] automatically fall back from retrieval failures without interactive user intervention
+- [ ] stop contacting quota-exhausted providers until their reset or cooldown expires
+- [ ] automatically retry suspended providers after their reset or cooldown expires
+- [ ] retain successfully fetched artifacts when later indexing fails
+- [ ] use suitable older cached evidence with explicit freshness warnings when fresh retrieval fails
+- [ ] fail safely when every discovery source is unavailable
 
 ##### Structured current information
 
-[ ] identify current-data queries that are better served by direct authoritative sources
-[ ] prefer specialized sources for structured data such as weather before consuming general-search quota
+- [ ] identify current-data queries that are better served by direct authoritative sources
+- [ ] prefer specialized sources for structured data such as weather before consuming general-search quota
 
 ##### Removed provider
 
-[x] remove SearXNG from the application retrieval path
-[x] remove SearXNG configuration, documentation, and health assumptions
-[x] preserve the web-provider boundary for optional future providers
+- [x] remove SearXNG from the application retrieval path
+- [x] remove SearXNG configuration, documentation, and health assumptions
+- [x] preserve the web-provider boundary for optional future providers
 
 #### Answer quality behavior
 
-[x] make default query mode evidence-aware
-[x] support uncertainty/competing-evidence language
-[x] verify local_ai uses the current monorepo runtime data directory
-[x] render evidence references as clickable source links
-[ ] render deterministic evidence summary after answer
+- [x] make default query mode evidence-aware
+- [x] support uncertainty/competing-evidence language
+- [x] verify local_ai uses the current monorepo runtime data directory
+- [x] render evidence references as clickable source links
+- [ ] render deterministic evidence summary after answer
 
 #### Inline evidence references
 
-[x] update the evidence prompt to require exact references such as `[1]` and `[1][3]`
-[x] fixed bug where bold was not displaying correctly
-[x] add a concise citation example to the prompt
-[x] validate citations against the supplied evidence ranks
-[x] detect evidence-backed answers with missing or invalid citations
-[x] make one bounded citation-repair attempt when validation fails
-[x] add tests for single, multiple, missing, malformed, and nonexistent references
+- [x] update the evidence prompt to require exact references such as `[1]` and `[1][3]`
+- [x] fixed bug where bold was not displaying correctly
+- [x] add a concise citation example to the prompt
+- [x] validate citations against the supplied evidence ranks
+- [x] detect evidence-backed answers with missing or invalid citations
+- [x] make one bounded citation-repair attempt when validation fails
+- [x] add tests for single, multiple, missing, malformed, and nonexistent references
+- [ ] add an integrated regression test proving Qwen produces valid inline references
+- [ ] measure citation-repair frequency and added latency
 
 #### Quality validation
 
-[x] add deterministic integrated prompt_builder quality tests
-[ ] compare local/search/AI output quality
-[ ] prevent duplicate query submission
-[ ] detect standalone topic changes and exclude unrelated session context
-[ ] add an integrated regression test proving Python/Go context does not contaminate a new art question
-[ ] separate session persistence from session-context inclusion
-[ ] add regression coverage proving excluded session context does not prevent the current turn from being persisted
-[ ] define precedence between selected workspace/filesystem context and automatic retrieval
-[ ] evaluate citation-to-claim alignment and uncited evidence-backed claims
-[ ] fail safely when required freshness retrieval returns no usable evidence
-[ ] distinguish genuine zero-result searches from upstream web-provider failure
+- [x] add deterministic integrated prompt_builder quality tests
+- [ ] compare local/search/AI output quality
+- [ ] prevent duplicate query submission
+- [ ] detect standalone topic changes and exclude unrelated session context
+- [ ] add an integrated regression test proving Python/Go context does not contaminate a new art question
+- [ ] separate session persistence from session-context inclusion
+- [ ] add regression coverage proving excluded session context does not prevent the current turn from being persisted
+- [ ] define precedence between selected workspace/filesystem context and automatic retrieval
+- [ ] evaluate citation-to-claim alignment and uncited evidence-backed claims
 
 #### Conversational context and retrieval
 
-[ ] load the selected session's recent history before interpreting each query
-[ ] use session history to resolve corrections, refinements, and referential follow-ups
-[ ] build a temporary context-resolved retrieval query when a follow-up needs search
-[ ] decide whether retrieval is needed after resolving the follow-up's meaning
-[ ] give the answer model both session context and any retrieved evidence
-[ ] persist only the original user message and final answer in session history
-[ ] avoid attaching short follow-ups to stale or unrelated session context
-[ ] add integrated regression tests for multi-turn conversational queries
+Per Phase 2.3.0.2, this behavior will be implemented in `local_ai`.
+
+- [ ] load the selected session's recent history before interpreting each query
+- [ ] use session history to resolve corrections, refinements, and referential follow-ups
+- [ ] build a temporary context-resolved retrieval query when a follow-up needs search
+- [ ] decide whether retrieval is needed after resolving the follow-up's meaning
+- [ ] give the answer model both session context and any retrieved evidence
+- [ ] persist only the original user message and final answer in session history
+- [ ] avoid attaching short follow-ups to stale or unrelated session context
+(multi-turn regression tests tracked in Phase 2.3.0.2 – Validate the boundary)
 
 ### Phase 2.3.0.1 – Frontend and Client Boundary Refactor
 
 #### Documentation
 
-[x] document frontend, middleware, and backend ownership
-[x] document API consistency philosophy
-[x] document frontend interaction-state ownership
-[x] document backend ownership of defaults and validation
-[x] document client-independent behavior
-[x] document planning roles (Decisions / Phases / TBP)
+- [x] document frontend, middleware, and backend ownership
+- [x] document API consistency philosophy
+- [x] document frontend interaction-state ownership
+- [x] document backend ownership of defaults and validation
+- [x] document client-independent behavior
+- [x] document planning roles (Decisions / Phases / TBP)
 
 #### API consistency
 
-[x] inventory all /api/v1 endpoint contracts
-[x] normalize HTTP status behavior
-[x] define one structured API error contract
-[x] make frontend API request handling consistent
-[x] prepare API routes for shared request logging
-[ ] define bounded API request logging
-[ ] reuse structured backend logging for API requests
-[x] add API consistency contract tests
+- [x] inventory all /api/v1 endpoint contracts
+- [x] normalize HTTP status behavior
+- [x] define one structured API error contract
+- [x] make frontend API request handling consistent
+- [x] prepare API routes for shared request logging
+- [ ] define bounded API request logging
+- [ ] reuse structured backend logging for API requests
+- [x] add API consistency contract tests
 
 #### Backend / middleware ownership
 
-[x] remove duplicated backend defaults from frontend requests
-[x] define canonical session/workspace query behavior
-[x] define canonical default-session behavior
-[x] verify browser behavior is client-independent
-[x] move session creation policy into the backend
-[x] verify browser behavior is client-independent
+- [x] remove duplicated backend defaults from frontend requests
+- [x] define canonical session/workspace query behavior
+- [x] define canonical default-session behavior
+- [x] verify browser behavior is client-independent
+- [x] move session creation policy into the backend
 
 #### Frontend state
 
-[x] introduce explicit resource-selection model
-[x] stop using hidden DOM inputs as application state
-[x] define application state ownership
-[x] prepare state model for future filesystem integration
+- [x] introduce explicit resource-selection model
+- [x] stop using hidden DOM inputs as application state
+- [x] define application state ownership
+- [x] prepare state model for future filesystem integration
 
 #### Duplication review
 
-[x] inventory duplicated frontend behavior
-[x] consolidate shared rendering primitives
-[x] consolidate evidence rendering
-[x] consolidate HTML escaping
-[x] consolidate debug/status rendering
+- [x] inventory duplicated frontend behavior
+- [x] consolidate shared rendering primitives
+- [x] consolidate evidence rendering
+- [x] consolidate HTML escaping
+- [x] consolidate debug/status rendering
 
 #### Responsibility extraction
 
-[x] extract rendering ownership from app.ts
-[x] extract navigation ownership from app.ts
-[x] extract session ownership from app.ts
-[x] extract workspace ownership from app.ts
-[x] extract query lifecycle from app.ts
-[x] reduce app.ts to application composition
+- [x] extract rendering ownership from app.ts
+- [x] extract navigation ownership from app.ts
+- [x] extract session ownership from app.ts
+- [x] extract workspace ownership from app.ts
+- [x] extract query lifecycle from app.ts
+- [x] reduce app.ts to application composition
 
 #### local_ai_search should not be doing local_ai's job
 
-[x] review local_ai_search session, workspace, prompt, CLI, and API ownership
-[x] verify local_ai owns canonical session and workspace persistence
-[x] verify local_ai owns session normalization, timestamps, bounded history, and summarization policy
-[x] verify local_ai_search does not read or write session/workspace files directly
-[x] keep retrieval, intent routing, evidence shaping, and evidence-aware prompt policy in local_ai_search
-[x] keep navigation ordering and API response shaping in local_ai_search
-[x] define one reusable local_ai chat operation that returns an answer without printing
-[x] allow the local_ai chat operation to accept orchestrator-supplied instructions or evidence context
-[x] keep session-history loading inside the canonical local_ai chat operation
-[x] keep user and assistant message persistence inside the canonical local_ai operation
-[x] expose usable session context through local_ai without requiring local_ai_search to interpret stored summary shape
-[x] bug: session_summarize() returns before saving its generated summary, making the persistence block unreachable
-[x] route integrated CLI and API queries through the canonical local_ai chat operation
-[x] route ai_only CLI and API queries through the same canonical local_ai chat operation
-[x] remove direct session_append ownership from local_ai_search
-[x] remove direct session_turns_get use from local_ai_search prompt execution
-[x] treat current local_ai_search query behavior as authoritative when package behavior conflicts
-[x] preserve current integrated, ai_only, web_only, and insufficient-context behavior during ownership changes
-[x] preserve current workspace/session association behavior during ownership changes
-[x] verify default and named sessions behave identically through CLI and API
-[x] add boundary tests proving local_ai_search delegates session lifecycle to local_ai
-[x] audit local_ai_search AI model configuration for duplicated or unused local_ai runtime settings
-[x] verify local_ai is the canonical owner of session lifecycle
+- [x] review local_ai_search session, workspace, prompt, CLI, and API ownership
+- [x] verify local_ai owns canonical session and workspace persistence
+- [x] verify local_ai owns session normalization, timestamps, bounded history, and summarization policy
+- [x] verify local_ai_search does not read or write session/workspace files directly
+- [x] keep retrieval, intent routing, evidence shaping, and evidence-aware prompt policy in local_ai_search
+- [x] keep navigation ordering and API response shaping in local_ai_search
+- [x] define one reusable local_ai chat operation that returns an answer without printing
+- [x] allow the local_ai chat operation to accept orchestrator-supplied instructions or evidence context
+- [x] keep session-history loading inside the canonical local_ai chat operation
+- [x] keep user and assistant message persistence inside the canonical local_ai operation
+- [x] expose usable session context through local_ai without requiring local_ai_search to interpret stored summary shape
+- [x] bug: session_summarize() returns before saving its generated summary, making the persistence block unreachable
+- [x] route integrated CLI and API queries through the canonical local_ai chat operation
+- [x] route ai_only CLI and API queries through the same canonical local_ai chat operation
+- [x] remove direct session_append ownership from local_ai_search
+- [x] remove direct session_turns_get use from local_ai_search prompt execution
+- [x] treat current local_ai_search query behavior as authoritative when package behavior conflicts
+- [x] preserve current integrated, ai_only, web_only, and insufficient-context behavior during ownership changes
+- [x] preserve current workspace/session association behavior during ownership changes
+- [x] verify default and named sessions behave identically through CLI and API
+- [x] add boundary tests proving local_ai_search delegates session lifecycle to local_ai
+- [x] audit local_ai_search AI model configuration for duplicated or unused local_ai runtime settings
+- [x] verify local_ai is the canonical owner of session lifecycle
 
 #### Validation
 
-[ ] verify CLI behavior remains unchanged
-[ ] verify API contracts remain stable
-[ ] verify frontend behavior is unchanged
-[ ] verify future clients can rely solely on the API
+- [ ] verify CLI behavior remains unchanged
+- [ ] verify API contracts remain stable
+- [ ] verify frontend behavior is unchanged
+- [ ] verify future clients can rely solely on the API
 
 ### Phase 2.3.0.2 – Backend Package Ownership Refactor
 
 #### Confirm ownership
 
-[ ] update decisions to state that `local_ai` owns all model-facing AI logic
-[ ] update decisions to state that `local_search` owns retrieval and evidence production
-[ ] update decisions to limit `local_ai_search` to orchestration and the client/API boundary
+- [x] update decisions to state that `local_ai` owns all model-facing AI logic
+- [x] update decisions to state that `local_search` owns retrieval and evidence production
+- [x] update decisions to limit `local_ai_search` to orchestration and the client/API boundary
 
 
 #### Move AI responsibilities to local_ai
 
-[ ] define a structured evidence input accepted by the canonical `local_ai` chat operation
-[ ] move evidence-aware prompt construction from `local_ai_search` to `local_ai`
-[ ] move uncertainty and competing-evidence instructions to `local_ai`
-[ ] move inline-reference generation, validation, and bounded repair to `local_ai`
-[ ] move session-context and workspace-context composition to `local_ai`
-[ ] move conversational follow-up interpretation and temporary query resolution to `local_ai`
-[ ] ensure `local_ai` persists only the original user message and final answer
-[ ] remove obsolete session, workspace, and prompt builders from `local_ai_search`
+- [ ] define a structured evidence input accepted by the canonical `local_ai` chat operation
+- [ ] move evidence-aware prompt construction from `local_ai_search` to `local_ai`
+- [ ] move uncertainty and competing-evidence instructions to `local_ai`
+- [ ] move inline-reference generation, validation, and bounded repair to `local_ai`
+- [ ] move session-context and workspace-context composition to `local_ai`
+- [ ] move conversational follow-up interpretation and temporary query resolution to `local_ai`
+- [ ] ensure `local_ai` persists only the original user message and final answer
+- [ ] remove obsolete session, workspace, and prompt builders from `local_ai_search`
 
 #### Move retrieval responsibilities to local_search
 
-[ ] make `local_search` return evidence without `local_ai_search` inspecting artifact directories
-[ ] move web-artifact discovery and query-slug handling to `local_search`
-[ ] move filesystem traversal, inclusion policy, and filesystem evidence construction to `local_search`
-[ ] move filesystem retrieval configuration to the search-owned config section
-[ ] keep evidence bounding and shaping owned by `local_search`
+- [ ] make `local_search` return evidence without `local_ai_search` inspecting artifact directories
+- [ ] move web-artifact discovery and query-slug handling to `local_search`
+- [ ] move filesystem traversal, inclusion policy, and filesystem evidence construction to `local_search`
+- [ ] move filesystem retrieval configuration to the search-owned config section
+- [ ] keep evidence bounding and shaping owned by `local_search`
 
 #### Reduce local_ai_search to orchestration
 
-[ ] keep mode selection and package-call sequencing in `local_ai_search`
-[ ] keep evidence contract validation at the integration boundary
-[ ] keep evidence accounting and API response shaping in `local_ai_search`
-[ ] replace direct `local_ai` and `local_search` internal imports with adapter operations
-[ ] remove duplicate or obsolete intent and evidence paths
-[ ] ensure selected session, workspace, filesystem, and web inputs reach the correct owner
-[ ] preserve the existing public CLI, API, and frontend contracts
+- [ ] keep mode selection and package-call sequencing in `local_ai_search`
+- [ ] keep evidence contract validation at the integration boundary
+- [ ] keep evidence accounting and API response shaping in `local_ai_search`
+- [ ] replace direct `local_ai` and `local_search` internal imports with adapter operations
+- [ ] remove duplicate or obsolete intent and evidence paths
+- [ ] ensure selected session, workspace, filesystem, and web inputs reach the correct owner
+- [ ] preserve the existing public CLI, API, and frontend contracts
 
 #### Validate the boundary
 
-[ ] add tests proving `local_ai_search` delegates AI behavior to `local_ai`
-[ ] add tests proving `local_ai_search` delegates retrieval behavior to `local_search`
-[ ] add tests proving `local_ai_search` does not read package-owned runtime storage directly
-[ ] add multi-turn regression tests for corrections and referential follow-ups
-[ ] add integrated tests for evidence, uncertainty, and inline references
-[ ] verify integrated, `ai_only`, and `web_only` behavior through CLI and API
-[ ] verify session, workspace, filesystem, and frontend behavior remain stable
-[ ] run all Python tests and the frontend production build
+- [ ] add tests proving `local_ai_search` delegates AI behavior to `local_ai`
+- [ ] add tests proving `local_ai_search` delegates retrieval behavior to `local_search`
+- [ ] add tests proving `local_ai_search` does not read package-owned runtime storage directly
+- [ ] add multi-turn regression tests for corrections and referential follow-ups
+- [ ] add integrated tests for evidence, uncertainty, and inline references
+- [ ] verify integrated, `ai_only`, and `web_only` behavior through CLI and API
+- [ ] verify session, workspace, filesystem, and frontend behavior remain stable
+- [ ] run all Python tests and the frontend production build
 
 ### Phase 2.3.1 – Results quality in GUI
 
-[x] expose session selection/input in GUI
-[ ] apply intent gate behavior to GUI queries
-[ ] display when retrieval was skipped
-[ ] display insufficient conversational context clearly
-[x] expose workspace selection/input in GUI
-[ ] display workspace/session evidence in evidence summary
-[ ] display more search results
-[x] keep full search/debug evidence available behind verbose/raw/details
+- [x] expose session selection/input in GUI
+- [ ] apply intent gate behavior to GUI queries
+- [ ] display when retrieval was skipped
+- [ ] display insufficient conversational context clearly
+- [x] expose workspace selection/input in GUI
+- [ ] display workspace/session evidence in evidence summary
+- [ ] display more search results
+- [x] keep full search/debug evidence available behind verbose/raw/details
 
-### Phase 2.4 geek tabs
-[ ] adjustable config
-[ ] logs
-[ ] status
-[ ] doctor
-[ ] evidence/artifacts
-[ ] ollama serve output
-[ ] web gui serve output
-[ ] toggle on and off in settings
-
-#### 2.4.1 Inline evidence references
-[ ] add an integrated regression test proving Qwen produces valid inline references
-[ ] measure citation-repair frequency and added latency
+### Phase 2.4 – Geek tabs
+- [ ] adjustable config
+- [ ] logs
+- [ ] status
+- [ ] doctor
+- [ ] evidence/artifacts
+- [ ] ollama serve output
+- [ ] web gui serve output
+- [ ] toggle on and off in settings
 
 ### Phase 2.5 Easy start update
-[ ] start tools
-[ ] upgrade tools
-[ ] see status of tools
+- [ ] start tools
+- [ ] upgrade tools
+- [ ] see status of tools
 
 ### Other enhancements
-[ ] make code copyable
-[ ] add a viewable history
-[ ] delete history
-[ ] decide DuckDuckGo/fallback role
-[ ] add intent gate before retrieval
-[ ] change http://192.168.1.60:8765/search/ to something that can be remembered
-[ ] test_api.py has duplicate test_api_query_contract names
-[ ] test_prompt_builder.py appears to have nested tests under test_run_query_uses_build_prompt
+- [ ] make code copyable
+- [ ] add a viewable history
+- [ ] delete history
+- [ ] decide DuckDuckGo/fallback role
+- [ ] change http://192.168.1.60:8765/search/ to something that can be remembered
 
 ## TBP / Later
 
-[ ] decide --shell delegation
-[x] clean up tests
-[ ] logs timestamp a day ahead?
-[ ] decide whether local_ai, local_search, and local_ai_search should expose package APIs for GUI/API use
-[ ] create docker container
-[ ] make sure ELK still works correctly.
-[ ] create/use chat summary for performance
-[x] verify local_ai uses the current monorepo runtime data directory
-[ ] verify local ai search uses default session
-[ ] verify local ai acts like local ai search 
-[ ] improve frontend navigation editing and resource organization
-[ ] support assigning or moving sessions into workspaces through an intuitive UI
-[ ] define initial chat behavior when the app opens without a selected session
-[ ] decide whether the first message uses the default session, creates a new session, or prompts for a session
-[ ] improve session and workspace creation UX
-[ ] make it clear where a newly created session or workspace appears
-[ ] replace bulky prompt-based creation flows with an integrated frontend interaction
-[ ] need to be able to stop an ai search 
-[ ] add easy startup and installation for Ollama, and the web server
-[ ] get Hermes working with config-backed partial GPU offload
+- [ ] decide --shell delegation
+- [x] clean up tests
+- [ ] logs timestamp a day ahead?
+- [ ] decide whether local_ai, local_search, and local_ai_search should expose package APIs for GUI/API use
+- [ ] create docker container
+- [ ] make sure ELK still works correctly.
+- [ ] create/use chat summary for performance
+- [ ] verify local ai search uses default session
+- [ ] verify local ai acts like local ai search 
+- [ ] improve frontend navigation editing and resource organization
+- [ ] support assigning or moving sessions into workspaces through an intuitive UI
+- [ ] define initial chat behavior when the app opens without a selected session
+- [ ] decide whether the first message uses the default session, creates a new session, or prompts for a session
+- [ ] improve session and workspace creation UX
+- [ ] make it clear where a newly created session or workspace appears
+- [ ] replace bulky prompt-based creation flows with an integrated frontend interaction
+- [ ] need to be able to stop an ai search 
+- [ ] add easy startup and installation for Ollama, and the web server
+- [ ] get Hermes working with config-backed partial GPU offload
 
 ### Session lifecycle and explicit creation
 
@@ -516,36 +509,59 @@
 - [ ] define recoverable behavior when session creation succeeds but workspace association fails
 - [ ] add lifecycle tests in `local_ai` and API contract tests in `local_ai_search`
 
-#### Runtime performance and troubleshooting
+### Runtime performance and troubleshooting
 
-[ ] define a system-agnostic runtime diagnostics contract
-[ ] report the effective AI-runtime configuration using supported platform mechanisms
-[ ] detect settings that disable or restrict available hardware acceleration
-[ ] detect whether the configured acceleration backend is available and healthy
-[ ] report model placement, context size, loaded-model count, memory use, and accelerator utilization when available
-[ ] report CPU and system-memory utilization when accelerator metrics are unavailable
-[ ] warn when model loading, concurrency, context, or batch settings exceed detected system capacity
-[ ] diagnose model-runner failures and identify the relevant application, runtime, or service logs
-[ ] distinguish retrieval, model load, prompt evaluation, and response generation time
-[ ] add a repeatable representative model benchmark that records accuracy, citation behavior, and timing
-[ ] verify configured models can start using their effective placement, context, batch, and parallelism settings
-[ ] make unsupported diagnostic capabilities explicit rather than treating them as failures
-[ ] isolate platform-specific inspection behind replaceable diagnostic adapters
-[ ] expose diagnostics through CLI first and make the results available to future status and doctor interfaces
-[ ] add deterministic tests using platform-independent fixtures and mocked diagnostic adapters
+- [ ] define a system-agnostic runtime diagnostics contract
+- [ ] report the effective AI-runtime configuration using supported platform mechanisms
+- [ ] detect settings that disable or restrict available hardware acceleration
+- [ ] detect whether the configured acceleration backend is available and healthy
+- [ ] report model placement, context size, loaded-model count, memory use, and accelerator utilization when available
+- [ ] report CPU and system-memory utilization when accelerator metrics are unavailable
+- [ ] warn when model loading, concurrency, context, or batch settings exceed detected system capacity
+- [ ] diagnose model-runner failures and identify the relevant application, runtime, or service logs
+- [ ] distinguish retrieval, model load, prompt evaluation, and response generation time
+- [ ] add a repeatable representative model benchmark that records accuracy, citation behavior, and timing
+- [ ] verify configured models can start using their effective placement, context, batch, and parallelism settings
+- [ ] make unsupported diagnostic capabilities explicit rather than treating them as failures
+- [ ] isolate platform-specific inspection behind replaceable diagnostic adapters
+- [ ] expose diagnostics through CLI first and make the results available to future status and doctor interfaces
+- [ ] add deterministic tests using platform-independent fixtures and mocked diagnostic adapters
 
-#### Deterministic context composition
+### Deterministic context composition
 
-[ ] implement the context-source priority and conflict-resolution decision
-[ ] include active project decisions as relevant model context
-[ ] include session-associated files separately from session message history
-[ ] consider selected workspace files and linked sessions when composing context
-[ ] select relevant local/filesystem and web evidence according to the resolved question
-[ ] preserve the current message and recent ordinary turns verbatim
-[ ] summarize oversized or older terminal output and conversation history
-[ ] retain original session messages and files so omitted details remain retrievable
-[ ] allocate context by measured size or tokens instead of message count alone
-[ ] keep the configured 4,000-character retrieved-evidence budget separate from conversation-history limits
-[ ] reserve context capacity for the current question and generated answer
-[ ] report which sources were included verbatim, summarized, retrieved, or omitted
-[ ] add deterministic tests for priority, budgeting, conflict resolution, and oversized session content
+- [ ] implement the context-source priority and conflict-resolution decision
+- [ ] include active project decisions as relevant model context
+- [ ] include session-associated files separately from session message history
+- [ ] consider selected workspace files and linked sessions when composing context
+- [ ] select relevant local/filesystem and web evidence according to the resolved question
+- [ ] preserve the current message and recent ordinary turns verbatim
+- [ ] summarize oversized or older terminal output and conversation history
+- [ ] retain original session messages and files so omitted details remain retrievable
+- [ ] allocate context by measured size or tokens instead of message count alone
+- [ ] keep the configured 4,000-character retrieved-evidence budget separate from conversation-history limits
+- [ ] reserve context capacity for the current question and generated answer
+- [ ] report which sources were included verbatim, summarized, retrieved, or omitted
+- [ ] add deterministic tests for priority, budgeting, conflict resolution, and oversized session content
+
+### Must fix
+[ ] decide whether web/dist is committed or built; make a fresh clone serve and pass tests either way, and update architecture-boundaries.md ("Built assets are committed")
+[ ] if not committed: serve the frontend only when web/dist exists and print a build hint otherwise
+[ ] validate session names in local_ai (per Session lifecycle ownership) so /api/v1/sessions/{session_name} and session file paths cannot traverse outside the sessions directory
+[ ] populate accounting in API query responses (the frontend renders it; the API always returns None)
+[ ] bind `local-ai-search serve` to 127.0.0.1 by default and make host configurable
+[ ] decide whether the local API needs authentication when bound beyond localhost
+
+### Cleanup
+- [ ] update README for the monorepo layout and current install steps
+- [ ] remove or verify the unused httpx2 dependency in pyproject.toml
+- [ ] add a dev/test optional dependency group (pytest, httpx for FastAPI TestClient)
+- [ ] remove or implement empty local_search stubs: documents.py, query.py, ranking.py
+- [ ] implement real /api/v1/status checks instead of hardcoded values
+- [ ] implement /api/v1/config or remove it
+- [ ] remove the no-op API middleware or give it a purpose
+- [ ] remove the legacy inline HTML page at /api/v1/
+- [ ] count title and URL against the evidence budget in artifact_evidence_get so evidence_max_chars is a hard cap
+- [ ] block localhost and private-network addresses in web_page_fetch before exposing URL fetching through the API
+- [ ] add .idea/ to .gitignore and remove it from the repo
+- [ ] test_api.py has duplicate test_api_query_contract names
+- [ ] test_prompt_builder.py appears to have nested tests under test_run_query_uses_build_prompt
