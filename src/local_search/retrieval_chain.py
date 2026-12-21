@@ -1,0 +1,416 @@
+"""Resilient external retrieval across an ordered list of providers.
+
+The chain never asks the user what to do and never raises for provider
+conditions. For each provider, in order, it:
+
+1. skips the provider when the network is disabled or the provider is
+   suspended (cooldown, backoff, open circuit, or exhausted quota)
+2. reuses a cached outcome for the same query when one is still valid
+3. otherwise calls the provider and records the outcome in provider
+   health state and the outcome cache
+
+The first provider that returns results wins. Its results are saved as a
+web search artifact and then indexed; an indexing failure keeps the
+artifact. When no provider succeeds, the newest older artifact for the
+query is returned with a freshness warning. When nothing at all is
+available, an ``unavailable`` result explains why.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+import time
+from typing import Any, Literal
+
+from local_search.log import log_event
+from local_search.outcome_cache import (
+    CachedOutcome,
+    OutcomeCache,
+    OutcomeCachePolicy,
+)
+from local_search.paths import DATA_ROOT, WEB_ARTIFACTS_DIR
+from local_search.provider_contract import (
+    SearchProviderResponse,
+    SearchProviderResult,
+)
+from local_search.provider_state import (
+    ProviderHealthPolicy,
+    ProviderStateStore,
+    provider_state_update,
+    provider_suspension_get,
+)
+from local_search.search_artifacts import (
+    StoredSearchArtifact,
+    latest_search_artifact_get,
+    search_artifact_save,
+)
+from local_search.search_provider import SearchProvider
+
+
+RETRIEVAL_STATE_DIR = DATA_ROOT / "retrieval"
+PROVIDER_STATE_PATH = RETRIEVAL_STATE_DIR / "provider_state.json"
+OUTCOME_CACHE_PATH = RETRIEVAL_STATE_DIR / "outcome_cache.json"
+
+NETWORK_DISABLED_ENV = "LOCAL_SEARCH_DISABLE_NETWORK"
+
+RetrievalStatus = Literal[
+    "fresh",
+    "cached",
+    "stale",
+    "zero_results",
+    "unavailable",
+]
+
+Indexer = Callable[[Path], dict[str, Any]]
+StaleLookup = Callable[[str], StoredSearchArtifact | None]
+
+
+@dataclass(frozen=True)
+class ProviderAttempt:
+    """What happened with one provider during one retrieval."""
+
+    provider: str
+    outcome: str
+    detail: str | None = None
+
+
+@dataclass(frozen=True)
+class RetrievalResult:
+    """Outcome of one retrieval across every configured provider."""
+
+    query: str
+    status: RetrievalStatus
+    provider: str | None = None
+    results: tuple[SearchProviderResult, ...] = ()
+    artifact_path: Path | None = None
+    fetched_at: datetime | None = None
+    index_status: str | None = None
+    warnings: tuple[str, ...] = ()
+    attempts: tuple[ProviderAttempt, ...] = ()
+
+
+def network_disabled() -> bool:
+    """Return True when live network providers must not be called."""
+    return os.environ.get(NETWORK_DISABLED_ENV) == "1"
+
+
+def _now_utc(now: datetime | None) -> datetime:
+    checked_at = now or datetime.now(timezone.utc)
+
+    if checked_at.tzinfo is None or checked_at.utcoffset() is None:
+        raise ValueError("now must include timezone information")
+
+    return checked_at.astimezone(timezone.utc)
+
+
+def _provider_call(
+    provider: SearchProvider,
+    query: str,
+    limit: int,
+) -> SearchProviderResponse:
+    """Call a provider, turning unexpected errors into provider_failure."""
+    try:
+        response = provider.search(query, limit=limit)
+    except Exception as exc:  # noqa: BLE001 - provider bugs must not break retrieval
+        return SearchProviderResponse(
+            provider=provider.name,
+            query=query,
+            outcome="provider_failure",
+            error_code="exception",
+            message=f"{type(exc).__name__}: {exc}",
+        )
+
+    if not isinstance(response, SearchProviderResponse):
+        return SearchProviderResponse(
+            provider=provider.name,
+            query=query,
+            outcome="provider_failure",
+            error_code="invalid_response",
+            message="provider did not return a SearchProviderResponse",
+        )
+
+    return response
+
+
+def _failure_detail(response: SearchProviderResponse) -> str | None:
+    return response.message or response.error_code
+
+
+def _age_text(seconds: float) -> str:
+    if seconds < 3_600:
+        return f"{max(int(seconds // 60), 1)} minutes"
+
+    if seconds < 172_800:
+        return f"{int(seconds // 3_600)} hours"
+
+    return f"{int(seconds // 86_400)} days"
+
+
+def _results_persist(
+    response: SearchProviderResponse,
+    *,
+    fetched_at: datetime,
+    artifact_dir: Path,
+    indexer: Indexer,
+) -> tuple[Path | None, str | None, list[str]]:
+    """Save then index results; keep the artifact when indexing fails."""
+    warnings: list[str] = []
+
+    try:
+        artifact_path = search_artifact_save(
+            response,
+            directory=artifact_dir,
+            fetched_at=fetched_at,
+        )
+    except OSError as exc:
+        log_event(
+            "retrieval.artifact.save_error",
+            level="WARNING",
+            query=response.query,
+            event_outcome="failure",
+            error_message=str(exc),
+            error_type=type(exc).__name__,
+        )
+        warnings.append(f"search results could not be saved: {exc}")
+        return None, None, warnings
+
+    try:
+        index_result = indexer(artifact_path)
+        index_status = str(index_result.get("status", "unknown"))
+    except Exception as exc:  # noqa: BLE001 - keep the artifact on any indexing error
+        log_event(
+            "retrieval.artifact.index_error",
+            level="WARNING",
+            path=str(artifact_path),
+            event_outcome="failure",
+            error_message=str(exc),
+            error_type=type(exc).__name__,
+        )
+        warnings.append(
+            "search results were saved but could not be indexed; "
+            "the artifact was kept"
+        )
+        index_status = "failed"
+
+    return artifact_path, index_status, warnings
+
+
+def _default_indexer(path: Path) -> dict[str, Any]:
+    from local_search.ingest import web_artifact_index
+    from local_search.storage import schema_init
+
+    schema_init()
+    return web_artifact_index(path)
+
+
+def retrieve(
+    query: str,
+    providers: Sequence[SearchProvider],
+    *,
+    limit: int = 5,
+    now: datetime | None = None,
+    state_store: ProviderStateStore | None = None,
+    cache: OutcomeCache | None = None,
+    health_policy: ProviderHealthPolicy | None = None,
+    cache_policy: OutcomeCachePolicy | None = None,
+    artifact_dir: Path | None = None,
+    indexer: Indexer | None = None,
+    stale_lookup: StaleLookup | None = None,
+) -> RetrievalResult:
+    """Retrieve web results for a query with automatic fallback."""
+    if not query.strip():
+        raise ValueError("query must be a non-empty string")
+
+    checked_at = _now_utc(now)
+    state_store = state_store or ProviderStateStore(PROVIDER_STATE_PATH)
+    cache = cache or OutcomeCache(OUTCOME_CACHE_PATH)
+    health_policy = health_policy or ProviderHealthPolicy()
+    cache_policy = cache_policy or OutcomeCachePolicy()
+    artifact_dir = artifact_dir or WEB_ARTIFACTS_DIR
+    indexer = indexer or _default_indexer
+
+    if stale_lookup is None:
+        def stale_lookup(lookup_query: str) -> StoredSearchArtifact | None:
+            return latest_search_artifact_get(
+                lookup_query,
+                directory=artifact_dir,
+            )
+
+    started = time.perf_counter()
+    log_event("retrieval.start", query=query)
+
+    attempts: list[ProviderAttempt] = []
+    saw_zero_results = False
+
+    for provider in providers:
+        if provider.requires_network and network_disabled():
+            attempts.append(
+                ProviderAttempt(provider.name, "skipped_network_disabled")
+            )
+            continue
+
+        state = state_store.load(provider.name)
+        suspension = provider_suspension_get(state, checked_at)
+
+        if suspension is not None:
+            attempts.append(
+                ProviderAttempt(
+                    provider.name,
+                    "skipped_suspended",
+                    f"{suspension} until {state.suspended_until.isoformat()}",
+                )
+            )
+            continue
+
+        cached: CachedOutcome | None = cache.get(
+            provider.name,
+            query,
+            checked_at,
+        )
+
+        if cached is not None:
+            outcome = cached.response.outcome
+            attempts.append(
+                ProviderAttempt(provider.name, f"cached_{outcome}")
+            )
+
+            if outcome == "results":
+                result = RetrievalResult(
+                    query=query,
+                    status="cached",
+                    provider=provider.name,
+                    results=cached.response.results,
+                    artifact_path=cached.artifact_path,
+                    fetched_at=cached.cached_at,
+                    attempts=tuple(attempts),
+                )
+                _retrieval_done_log(result, started)
+                return result
+
+            if outcome == "zero_results":
+                saw_zero_results = True
+
+            continue
+
+        response = _provider_call(provider, query, limit)
+        state_store.save(
+            provider_state_update(
+                state,
+                response,
+                checked_at,
+                health_policy,
+            )
+        )
+
+        attempts.append(
+            ProviderAttempt(
+                provider.name,
+                response.outcome,
+                None if response.outcome == "results"
+                else _failure_detail(response),
+            )
+        )
+
+        log_event(
+            "retrieval.provider.done",
+            query=query,
+            event_outcome=response.outcome,
+            result_count=len(response.results),
+        )
+
+        if response.outcome != "results":
+            cache.put(response, checked_at, cache_policy)
+
+            if response.outcome == "zero_results":
+                saw_zero_results = True
+
+            continue
+
+        artifact_path, index_status, warnings = _results_persist(
+            response,
+            fetched_at=checked_at,
+            artifact_dir=artifact_dir,
+            indexer=indexer,
+        )
+        cache.put(
+            response,
+            checked_at,
+            cache_policy,
+            artifact_path=artifact_path,
+        )
+
+        result = RetrievalResult(
+            query=query,
+            status="fresh",
+            provider=provider.name,
+            results=response.results,
+            artifact_path=artifact_path,
+            fetched_at=checked_at,
+            index_status=index_status,
+            warnings=tuple(warnings),
+            attempts=tuple(attempts),
+        )
+        _retrieval_done_log(result, started)
+        return result
+
+    if saw_zero_results:
+        result = RetrievalResult(
+            query=query,
+            status="zero_results",
+            warnings=("no provider found results for this query",),
+            attempts=tuple(attempts),
+        )
+        _retrieval_done_log(result, started)
+        return result
+
+    stale = stale_lookup(query)
+
+    if stale is not None:
+        age_seconds = (checked_at - stale.fetched_at).total_seconds()
+        result = RetrievalResult(
+            query=query,
+            status="stale",
+            artifact_path=stale.path,
+            fetched_at=stale.fetched_at,
+            warnings=(
+                "fresh retrieval failed; using cached results from "
+                f"{_age_text(max(age_seconds, 0))} ago "
+                f"({stale.fetched_at.isoformat()})",
+            ),
+            attempts=tuple(attempts),
+        )
+        _retrieval_done_log(result, started)
+        return result
+
+    if attempts:
+        reasons = "; ".join(
+            f"{attempt.provider}: {attempt.outcome}"
+            + (f" ({attempt.detail})" if attempt.detail else "")
+            for attempt in attempts
+        )
+        warning = f"no retrieval source is available: {reasons}"
+    else:
+        warning = "no retrieval source is configured"
+
+    result = RetrievalResult(
+        query=query,
+        status="unavailable",
+        warnings=(warning,),
+        attempts=tuple(attempts),
+    )
+    _retrieval_done_log(result, started)
+    return result
+
+
+def _retrieval_done_log(result: RetrievalResult, started: float) -> None:
+    log_event(
+        "retrieval.done",
+        query=result.query,
+        event_outcome=result.status,
+        result_count=len(result.results),
+        elapsed_ms=int((time.perf_counter() - started) * 1000),
+    )

@@ -235,15 +235,16 @@
 
 ##### Retrieval resilience
 
-- [ ] distinguish results, genuine zero results, rate limiting, quota exhaustion, provider failure, and unavailable provider
-- [ ] cache successful results and temporarily cache zero-result and failure outcomes
-- [ ] add provider cooldown, retry backoff, and circuit-breaker behavior
-- [ ] automatically fall back from retrieval failures without interactive user intervention
-- [ ] stop contacting quota-exhausted providers until their reset or cooldown expires
-- [ ] automatically retry suspended providers after their reset or cooldown expires
-- [ ] retain successfully fetched artifacts when later indexing fails
-- [ ] use suitable older cached evidence with explicit freshness warnings when fresh retrieval fails
-- [ ] fail safely when every discovery source is unavailable
+- [x] distinguish results, genuine zero results, rate limiting, quota exhaustion, provider failure, and unavailable provider
+- [x] cache successful results and temporarily cache zero-result and failure outcomes
+- [x] add provider cooldown, retry backoff, and circuit-breaker behavior
+- [x] automatically fall back from retrieval failures without interactive user intervention
+- [x] stop contacting quota-exhausted providers until their reset or cooldown expires
+- [x] automatically retry suspended providers after their reset or cooldown expires
+- [x] retain successfully fetched artifacts when later indexing fails
+- [x] use suitable older cached evidence with explicit freshness warnings when fresh retrieval fails
+- [x] fail safely when every discovery source is unavailable
+- [ ] connect the retrieval chain to `local-search search` and integrated queries, and show its status and freshness warnings to users
 
 ##### Structured current information
 

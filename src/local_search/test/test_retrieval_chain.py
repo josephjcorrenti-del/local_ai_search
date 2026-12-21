@@ -1,0 +1,290 @@
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+
+from local_search.outcome_cache import OutcomeCache, OutcomeCachePolicy
+from local_search.provider_contract import (
+    SearchProviderResponse,
+    SearchProviderResult,
+)
+from local_search.provider_state import (
+    ProviderHealthPolicy,
+    ProviderStateStore,
+)
+from local_search.retrieval_chain import retrieve
+from local_search.search_artifacts import search_artifact_save
+
+
+NOW = datetime(2026, 12, 21, 12, 0, tzinfo=timezone.utc)
+QUERY = "python release"
+
+
+class FakeProvider:
+    """Returns scripted outcomes and counts calls."""
+
+    def __init__(
+        self,
+        name: str,
+        *outcomes: str | Exception,
+        requires_network: bool = False,
+        **fields,
+    ) -> None:
+        self.name = name
+        self.requires_network = requires_network
+        self.outcomes = list(outcomes)
+        self.fields = fields
+        self.calls = 0
+
+    def search(self, query: str, *, limit: int) -> SearchProviderResponse:
+        self.calls += 1
+        outcome = self.outcomes.pop(0) if len(self.outcomes) > 1 else self.outcomes[0]
+
+        if isinstance(outcome, Exception):
+            raise outcome
+
+        if outcome == "results":
+            return SearchProviderResponse(
+                provider=self.name,
+                query=query,
+                outcome="results",
+                results=(
+                    SearchProviderResult(
+                        title=f"{self.name} result",
+                        url=f"https://{self.name}.test/",
+                        snippet="Python 3.14 was released.",
+                    ),
+                ),
+            )
+
+        if outcome == "zero_results":
+            return SearchProviderResponse(self.name, query, "zero_results")
+
+        return SearchProviderResponse(
+            provider=self.name,
+            query=query,
+            outcome=outcome,
+            error_code=outcome,
+            message=f"{self.name} {outcome}",
+            **self.fields,
+        )
+
+
+@pytest.fixture
+def chain(tmp_path: Path):
+    """Run retrieve() with isolated state, cache, and artifact directory."""
+    indexed: list[Path] = []
+
+    def indexer(path: Path) -> dict:
+        indexed.append(path)
+        return {"status": "indexed"}
+
+    def run(providers, *, now: datetime = NOW, **overrides):
+        options = {
+            "now": now,
+            "state_store": ProviderStateStore(tmp_path / "state.json"),
+            "cache": OutcomeCache(tmp_path / "cache.json"),
+            "health_policy": ProviderHealthPolicy(
+                failure_threshold=2,
+                circuit_open_seconds=600,
+                backoff_base_seconds=30,
+                backoff_max_seconds=60,
+                quota_cooldown_seconds=3_600,
+            ),
+            "cache_policy": OutcomeCachePolicy(
+                results_seconds=3_600,
+                zero_results_seconds=300,
+                failure_seconds=10,
+            ),
+            "artifact_dir": tmp_path / "web",
+            "indexer": indexer,
+        }
+        options.update(overrides)
+        return retrieve(QUERY, providers, **options)
+
+    run.indexed = indexed
+    run.artifact_dir = tmp_path / "web"
+    return run
+
+
+def test_first_provider_with_results_wins_and_is_saved_and_indexed(chain) -> None:
+    first = FakeProvider("first", "results")
+    second = FakeProvider("second", "results")
+
+    result = chain([first, second])
+
+    assert result.status == "fresh"
+    assert result.provider == "first"
+    assert result.results[0].url == "https://first.test/"
+    assert result.artifact_path is not None and result.artifact_path.exists()
+    assert result.index_status == "indexed"
+    assert chain.indexed == [result.artifact_path]
+    assert second.calls == 0
+
+
+def test_falls_back_automatically_through_each_failure_kind(chain) -> None:
+    providers = [
+        FakeProvider("rate", "rate_limited"),
+        FakeProvider("quota", "quota_exhausted"),
+        FakeProvider("broken", "provider_failure"),
+        FakeProvider("down", "unavailable"),
+        FakeProvider("crashes", RuntimeError("bug")),
+        FakeProvider("good", "results"),
+    ]
+
+    result = chain(providers)
+
+    assert result.status == "fresh"
+    assert result.provider == "good"
+    assert [attempt.outcome for attempt in result.attempts] == [
+        "rate_limited",
+        "quota_exhausted",
+        "provider_failure",
+        "unavailable",
+        "provider_failure",
+        "results",
+    ]
+    assert "RuntimeError: bug" in result.attempts[4].detail
+
+
+def test_zero_results_is_distinct_from_failure(chain) -> None:
+    result = chain([FakeProvider("empty", "zero_results")])
+
+    assert result.status == "zero_results"
+    assert result.results == ()
+    assert result.attempts[0].outcome == "zero_results"
+
+
+def test_zero_results_tries_next_provider(chain) -> None:
+    result = chain(
+        [FakeProvider("empty", "zero_results"), FakeProvider("good", "results")]
+    )
+
+    assert result.status == "fresh"
+    assert result.provider == "good"
+
+
+def test_successful_results_are_reused_from_cache(chain) -> None:
+    provider = FakeProvider("good", "results")
+    first = chain([provider])
+
+    second = chain([provider], now=NOW + timedelta(minutes=30))
+
+    assert provider.calls == 1
+    assert second.status == "cached"
+    assert second.artifact_path == first.artifact_path
+    assert second.results == first.results
+
+
+def test_zero_results_are_cached_temporarily(chain) -> None:
+    provider = FakeProvider("empty", "zero_results")
+    chain([provider])
+
+    cached = chain([provider], now=NOW + timedelta(minutes=4))
+    expired = chain([provider], now=NOW + timedelta(minutes=6))
+
+    assert cached.attempts[0].outcome == "cached_zero_results"
+    assert expired.attempts[0].outcome == "zero_results"
+    assert provider.calls == 2
+
+
+def test_failures_suspend_provider_then_retry_after_backoff(chain) -> None:
+    provider = FakeProvider("flaky", "provider_failure", "results")
+    chain([provider])
+
+    during_backoff = chain([provider], now=NOW + timedelta(seconds=20))
+    after_backoff = chain([provider], now=NOW + timedelta(seconds=31))
+
+    assert during_backoff.attempts[0].outcome == "skipped_suspended"
+    assert after_backoff.status == "fresh"
+    assert provider.calls == 2
+
+
+def test_circuit_opens_after_repeated_failures(chain) -> None:
+    provider = FakeProvider("down", "unavailable")
+    chain([provider])
+    chain([provider], now=NOW + timedelta(seconds=31))
+
+    blocked = chain([provider], now=NOW + timedelta(seconds=300))
+    retried = chain([provider], now=NOW + timedelta(seconds=31 + 601))
+
+    assert "circuit_open" in blocked.attempts[0].detail
+    assert retried.attempts[0].outcome == "unavailable"
+    assert provider.calls == 3
+
+
+def test_quota_exhausted_provider_is_not_contacted_until_reset(chain) -> None:
+    reset_at = NOW + timedelta(days=2)
+    provider = FakeProvider(
+        "paid", "quota_exhausted", "results", quota_reset_at=reset_at
+    )
+    chain([provider])
+
+    before_reset = chain([provider], now=reset_at - timedelta(minutes=1))
+    after_reset = chain([provider], now=reset_at)
+
+    assert before_reset.attempts[0].outcome == "skipped_suspended"
+    assert "quota_exhausted" in before_reset.attempts[0].detail
+    assert after_reset.status == "fresh"
+    assert provider.calls == 2
+
+
+def test_artifact_is_kept_when_indexing_fails(chain) -> None:
+    def failing_indexer(path: Path) -> dict:
+        raise RuntimeError("database locked")
+
+    result = chain([FakeProvider("good", "results")], indexer=failing_indexer)
+
+    assert result.status == "fresh"
+    assert result.index_status == "failed"
+    assert result.artifact_path.exists()
+    assert any("could not be indexed" in warning for warning in result.warnings)
+
+
+def test_uses_older_cached_evidence_with_freshness_warning(chain) -> None:
+    stale_path = search_artifact_save(
+        FakeProvider("old", "results").search(QUERY, limit=1),
+        directory=chain.artifact_dir,
+        fetched_at=NOW - timedelta(days=3),
+    )
+
+    result = chain([FakeProvider("down", "unavailable")])
+
+    assert result.status == "stale"
+    assert result.artifact_path == stale_path
+    assert result.fetched_at == NOW - timedelta(days=3)
+    assert "3 days ago" in result.warnings[0]
+
+
+def test_fails_safely_when_every_source_is_unavailable(chain) -> None:
+    result = chain(
+        [FakeProvider("a", "unavailable"), FakeProvider("b", "rate_limited")]
+    )
+
+    assert result.status == "unavailable"
+    assert result.results == ()
+    assert result.artifact_path is None
+    assert "a: unavailable" in result.warnings[0]
+    assert "b: rate_limited" in result.warnings[0]
+
+
+def test_no_providers_reports_unconfigured(chain) -> None:
+    result = chain([])
+
+    assert result.status == "unavailable"
+    assert result.warnings == ("no retrieval source is configured",)
+
+
+def test_network_providers_are_skipped_when_network_is_disabled(chain) -> None:
+    live = FakeProvider("live", "results", requires_network=True)
+
+    result = chain([live])
+
+    assert live.calls == 0
+    assert result.attempts[0].outcome == "skipped_network_disabled"
+    assert result.status == "unavailable"
+
+
+def test_rejects_naive_now(chain) -> None:
+    with pytest.raises(ValueError):
+        chain([], now=datetime(2026, 12, 21))
