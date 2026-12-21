@@ -89,6 +89,7 @@ class RetrievalResult:
     artifact_path: Path | None = None
     fetched_at: datetime | None = None
     index_status: str | None = None
+    coverage: str | None = None
     warnings: tuple[str, ...] = ()
     attempts: tuple[ProviderAttempt, ...] = ()
 
@@ -134,6 +135,28 @@ def _provider_call(
         )
 
     return response
+
+
+def provider_coverage_get(provider: SearchProvider) -> str:
+    """Return what a provider can reach; general when it does not say."""
+    coverage = getattr(provider, "coverage", "general")
+    return coverage if isinstance(coverage, str) and coverage else "general"
+
+
+def coverage_warnings(coverage: str) -> tuple[str, ...]:
+    """Warnings that tell the user results may be incomplete."""
+    if coverage == "familiar":
+        return (
+            "results come only from sites already known to local_search; "
+            "general web search was not used",
+        )
+
+    if coverage == "historical":
+        return (
+            "results come from a historical web archive and may be outdated",
+        )
+
+    return ()
 
 
 def _failure_detail(response: SearchProviderResponse) -> str | None:
@@ -279,6 +302,7 @@ def retrieve(
             )
 
             if outcome == "results":
+                coverage = provider_coverage_get(provider)
                 result = RetrievalResult(
                     query=query,
                     status="cached",
@@ -286,6 +310,8 @@ def retrieve(
                     results=cached.response.results,
                     artifact_path=cached.artifact_path,
                     fetched_at=cached.cached_at,
+                    coverage=coverage,
+                    warnings=coverage_warnings(coverage),
                     attempts=tuple(attempts),
                 )
                 _retrieval_done_log(result, started)
@@ -343,6 +369,7 @@ def retrieve(
             artifact_path=artifact_path,
         )
 
+        coverage = provider_coverage_get(provider)
         result = RetrievalResult(
             query=query,
             status="fresh",
@@ -351,7 +378,8 @@ def retrieve(
             artifact_path=artifact_path,
             fetched_at=checked_at,
             index_status=index_status,
-            warnings=tuple(warnings),
+            coverage=coverage,
+            warnings=coverage_warnings(coverage) + tuple(warnings),
             attempts=tuple(attempts),
         )
         _retrieval_done_log(result, started)
@@ -376,6 +404,7 @@ def retrieve(
             status="stale",
             artifact_path=stale.path,
             fetched_at=stale.fetched_at,
+            coverage="cached",
             warnings=(
                 "fresh retrieval failed; using cached results from "
                 f"{_age_text(max(age_seconds, 0))} ago "

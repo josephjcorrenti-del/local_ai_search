@@ -1,0 +1,790 @@
+"""Provider-independent discovery: find current pages without a search API.
+
+Discovery starts from sources the index already knows are relevant to the
+query, refreshes them, and expands outward through each site's sitemaps
+and feeds and through links, all within fixed bounds. Every page is fetched
+live before it is used, robots.txt is honored, requests to one site are
+spaced out, and every saved page records how it was discovered.
+
+Because it can only reach sites linked from what is already known, its
+coverage is reported as ``familiar``. A general-web provider such as
+Tavily is the fallback when discovery finds nothing.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime
+from functools import partial
+import hashlib
+import heapq
+import json
+from pathlib import Path
+import re
+import time
+from typing import Any
+
+from local_search.discovery_parse import (
+    FEED_MEDIA_TYPES,
+    LinkCandidate,
+    feed_parse,
+    html_feed_links_extract,
+    html_links_extract,
+    sitemap_parse,
+    url_normalize,
+)
+from local_search.log import log_event
+from local_search.paths import WEB_ARTIFACTS_DIR
+from local_search.provider_contract import (
+    SearchProviderResponse,
+    SearchProviderResult,
+)
+from local_search.robots import (
+    RobotsRules,
+    robots_rules_for_status,
+    robots_rules_parse,
+    robots_url,
+    url_origin,
+)
+from local_search.url_safety import UnsafeUrlError
+from local_search.web_page import (
+    PAGE_MEDIA_TYPES,
+    FetchedResource,
+    WebFetchError,
+    web_page_from_resource,
+    web_resource_fetch,
+)
+
+
+DISCOVERY_PROVIDER_NAME = "discovery"
+USER_AGENT_TOKEN = "local_search"
+USER_AGENT = f"{USER_AGENT_TOKEN}/0.1 (personal research crawler)"
+
+Fetcher = Callable[..., FetchedResource]
+KnownSources = Callable[[str, int], list[str]]
+Indexer = Callable[[Path], dict[str, Any]]
+
+_STOPWORDS = frozenset(
+    {
+        "the", "and", "for", "are", "but", "not", "you", "all", "any",
+        "can", "had", "her", "was", "one", "our", "out", "has", "have",
+        "how", "what", "when", "where", "which", "who", "why", "with",
+        "this", "that", "from", "they", "will", "would", "there", "their",
+        "about", "into", "does", "did", "is", "of", "to", "in", "on", "a",
+        "an", "it", "be", "as", "at", "by", "or", "do", "my", "me", "much",
+        "many", "some", "than", "then", "them", "these", "those", "your",
+        "best", "latest", "current", "today", "now",
+    }
+)
+
+
+@dataclass(frozen=True)
+class DiscoveryPolicy:
+    """Bounds that keep one discovery run small and polite."""
+
+    max_known_sources: int = 5
+    max_pages: int = 12
+    max_pages_per_host: int = 5
+    max_cross_site_pages: int = 4
+    max_depth: int = 2
+    max_sitemap_fetches_per_host: int = 2
+    max_sitemap_urls: int = 500
+    max_feed_fetches_per_host: int = 1
+    max_feed_entries: int = 50
+    max_links_per_page: int = 100
+    min_request_interval_seconds: float = 1.0
+    max_crawl_delay_seconds: float = 10.0
+    max_run_seconds: float = 30.0
+    request_timeout_seconds: float = 10.0
+    page_max_bytes: int = 1_000_000
+    xml_max_bytes: int = 2_000_000
+    robots_max_bytes: int = 500_000
+    snippet_max_chars: int = 400
+
+
+def query_terms(query: str) -> frozenset[str]:
+    """Return the meaningful lowercase words of a query."""
+    words = re.findall(r"[a-z0-9]+", query.lower())
+    return frozenset(
+        word
+        for word in words
+        if word not in _STOPWORDS and (len(word) >= 3 or word.isdigit())
+    )
+
+
+def text_terms(text: str) -> frozenset[str]:
+    return frozenset(re.findall(r"[a-z0-9]+", text.lower()))
+
+
+def relevance_score(terms: frozenset[str], text: str) -> int:
+    """Number of query terms that appear in the text."""
+    if not terms:
+        return 0
+
+    return len(terms & text_terms(text))
+
+
+def snippet_select(
+    terms: frozenset[str],
+    content_text: str,
+    max_chars: int,
+    *,
+    title: str | None = None,
+) -> str:
+    """Return the passage that mentions the most query terms.
+
+    Lines that only repeat the page title (or part of it, such as a
+    heading) are skipped when the page has any other text, because the
+    title is already shown separately.
+    """
+    best_line = ""
+    best_score = -1
+    title_text = (title or "").strip()
+    lines = [line.strip() for line in content_text.split("\n")]
+    lines = [line for line in lines if line]
+
+    if title_text:
+        body_lines = [line for line in lines if line not in title_text]
+
+        if body_lines:
+            lines = body_lines
+
+    for line in lines:
+
+        score = relevance_score(terms, line)
+
+        if score > best_score:
+            best_line = line
+            best_score = score
+
+    if len(best_line) <= max_chars:
+        return best_line
+
+    return best_line[: max_chars - 3].rstrip() + "..."
+
+
+@dataclass(order=True)
+class _Candidate:
+    priority: tuple[int, int]
+    url: str = field(compare=False)
+    depth: int = field(compare=False)
+    method: str = field(compare=False)
+    via: str | None = field(compare=False)
+
+
+@dataclass
+class HostThrottle:
+    """Space out requests to the same origin."""
+
+    min_interval_seconds: float
+    clock: Callable[[], float] = time.monotonic
+    sleep: Callable[[float], None] = time.sleep
+    _last_request: dict[str, float] = field(default_factory=dict)
+
+    def wait(self, origin: str, crawl_delay: float | None = None) -> None:
+        interval = max(self.min_interval_seconds, crawl_delay or 0.0)
+        last = self._last_request.get(origin)
+
+        if last is not None:
+            remaining = last + interval - self.clock()
+
+            if remaining > 0:
+                self.sleep(remaining)
+
+        self._last_request[origin] = self.clock()
+
+
+def known_source_urls_from_index(query: str, limit: int) -> list[str]:
+    """Return URLs of indexed web sources relevant to the query.
+
+    The index is searched for the whole query and for each meaningful word,
+    because it requires every word of a search to match. Each URL is then
+    scored by how many query words its own title, URL, and snippet contain.
+    The index also matches artifact file paths, so a source is kept only
+    when its own text mentions at least half of the query's words.
+    """
+    import sqlite3
+
+    from local_search.storage import schema_init, search_get
+
+    terms = query_terms(query)
+
+    if not terms:
+        return []
+
+    scores: dict[str, int] = {}
+
+    try:
+        schema_init()
+
+        for search_text in [query, *sorted(terms)]:
+            for row in search_get(search_text, limit=limit * 4):
+                url = url_normalize(str(row.get("url") or ""))
+
+                if url is None:
+                    continue
+
+                text = " ".join(
+                    str(row.get(key) or "")
+                    for key in ("title", "url", "snippet")
+                )
+                scores[url] = max(
+                    scores.get(url, 0),
+                    relevance_score(terms, text),
+                )
+    except sqlite3.Error as exc:
+        log_event(
+            "discovery.known_sources.error",
+            level="WARNING",
+            query=query,
+            event_outcome="failure",
+            error_message=str(exc),
+        )
+        return []
+
+    required = max(1, (len(terms) + 1) // 2)
+    ranked = sorted(
+        (url for url, score in scores.items() if score >= required),
+        key=lambda url: -scores[url],
+    )
+
+    return ranked[:limit]
+
+
+def page_artifact_save(
+    page: dict[str, Any],
+    *,
+    provenance: dict[str, Any],
+    directory: Path,
+) -> Path:
+    """Save a fetched page with its discovery provenance."""
+    directory.mkdir(parents=True, exist_ok=True)
+    url_hash = hashlib.sha256(page["url"].encode("utf-8")).hexdigest()[:16]
+    fetched_at = datetime.fromisoformat(page["fetched_at"])
+    path = directory / (
+        f"page_{url_hash}_{fetched_at.strftime('%Y%m%d%H%M%S')}.json"
+    )
+
+    artifact = {
+        "artifact_type": "web_page",
+        **page,
+        "discovery": provenance,
+    }
+    path.write_text(json.dumps(artifact, indent=2), encoding="utf-8")
+    return path
+
+
+def _default_indexer(path: Path) -> dict[str, Any]:
+    from local_search.ingest import web_artifact_index
+    from local_search.storage import schema_init
+
+    schema_init()
+    return web_artifact_index(path)
+
+
+class _DiscoveryRun:
+    """State for one query's discovery."""
+
+    def __init__(
+        self,
+        provider: DiscoveryProvider,
+        query: str,
+        limit: int,
+    ) -> None:
+        self.provider = provider
+        self.policy = provider.policy
+        self.query = query
+        self.limit = limit
+        self.terms = query_terms(query)
+        self.started = provider.clock()
+        self.frontier: list[_Candidate] = []
+        self.queued: set[str] = set()
+        self.fetched_pages = 0
+        self.page_network_errors = 0
+        self.last_fetch_network_error = False
+        self.pages_per_host: dict[str, int] = {}
+        self.sitemap_fetches: dict[str, int] = {}
+        self.feed_fetches: dict[str, int] = {}
+        self.expanded_origins: set[str] = set()
+        self.seed_origins: set[str] = set()
+        self.cross_site_pages = 0
+        self.robots: dict[str, RobotsRules] = {}
+        self.results: list[tuple[int, SearchProviderResult]] = []
+        self.recorded_urls: set[str] = set()
+        self.sequence = 0
+
+    # -- bounds -----------------------------------------------------------
+
+    def out_of_time(self) -> bool:
+        elapsed = self.provider.clock() - self.started
+        return elapsed >= self.policy.max_run_seconds
+
+    def done(self) -> bool:
+        return (
+            self.fetched_pages >= self.policy.max_pages
+            or len(self.results) >= self.limit
+            or self.out_of_time()
+        )
+
+    # -- fetching ---------------------------------------------------------
+
+    def fetch(
+        self,
+        url: str,
+        *,
+        accept: str,
+        media_types: frozenset[str],
+        max_bytes: int,
+        crawl_delay: float | None,
+    ) -> FetchedResource | None:
+        origin = url_origin(url)
+        self.provider.throttle.wait(origin, crawl_delay)
+        self.last_fetch_network_error = False
+
+        try:
+            return self.provider.fetcher(
+                url,
+                accept=accept,
+                allowed_media_types=media_types,
+                max_bytes=max_bytes,
+                timeout_seconds=self.policy.request_timeout_seconds,
+            )
+        except (WebFetchError, UnsafeUrlError, ValueError) as exc:
+            # A page that answers with an HTTP error is not an outage;
+            # only failures to get any answer count as one.
+            self.last_fetch_network_error = (
+                isinstance(exc, WebFetchError) and exc.status is None
+            )
+            log_event(
+                "discovery.fetch.error",
+                level="WARNING",
+                url=url,
+                event_outcome="failure",
+                error_message=str(exc),
+                error_type=type(exc).__name__,
+            )
+            return None
+
+    def robots_get(self, url: str) -> RobotsRules:
+        origin = url_origin(url)
+        rules = self.robots.get(origin)
+
+        if rules is not None:
+            return rules
+
+        self.provider.throttle.wait(origin)
+
+        try:
+            resource = self.provider.fetcher(
+                robots_url(origin),
+                accept="text/plain",
+                allowed_media_types=frozenset({"text/plain"}),
+                max_bytes=self.policy.robots_max_bytes,
+                timeout_seconds=self.policy.request_timeout_seconds,
+            )
+        except WebFetchError as exc:
+            rules = robots_rules_for_status(origin, exc.status)
+        except (UnsafeUrlError, ValueError):
+            rules = robots_rules_for_status(origin, None)
+        else:
+            rules = robots_rules_parse(origin, resource.text())
+
+        self.robots[origin] = rules
+        return rules
+
+    def allowed(self, url: str) -> tuple[bool, float | None]:
+        rules = self.robots_get(url)
+
+        if not rules.can_fetch(USER_AGENT_TOKEN, url):
+            return False, None
+
+        delay = rules.crawl_delay(USER_AGENT_TOKEN)
+
+        if delay is not None and delay > self.policy.max_crawl_delay_seconds:
+            return False, None
+
+        return True, delay
+
+    # -- frontier ---------------------------------------------------------
+
+    def enqueue(
+        self,
+        url: str,
+        *,
+        score: int,
+        depth: int,
+        method: str,
+        via: str | None,
+    ) -> None:
+        if url in self.queued or depth > self.policy.max_depth:
+            return
+
+        self.queued.add(url)
+        self.sequence += 1
+        heapq.heappush(
+            self.frontier,
+            _Candidate(
+                priority=(-score, self.sequence),
+                url=url,
+                depth=depth,
+                method=method,
+                via=via,
+            ),
+        )
+
+    def candidates_enqueue(
+        self,
+        candidates: list[LinkCandidate],
+        *,
+        depth: int,
+        method: str,
+        via: str,
+    ) -> None:
+        for candidate in candidates:
+            score = relevance_score(
+                self.terms,
+                f"{candidate.url} {candidate.text}",
+            )
+
+            if score > 0:
+                self.enqueue(
+                    candidate.url,
+                    score=score,
+                    depth=depth,
+                    method=method,
+                    via=via,
+                )
+
+    # -- site expansion ---------------------------------------------------
+
+    def sitemaps_expand(self, origin: str, rules: RobotsRules) -> None:
+        pending = list(rules.sitemaps) or [f"{origin}/sitemap.xml"]
+
+        while pending:
+            if (
+                self.sitemap_fetches.get(origin, 0)
+                >= self.policy.max_sitemap_fetches_per_host
+                or self.out_of_time()
+            ):
+                return
+
+            sitemap_url = pending.pop(0)
+
+            if url_origin(sitemap_url) != origin:
+                continue
+
+            self.sitemap_fetches[origin] = (
+                self.sitemap_fetches.get(origin, 0) + 1
+            )
+            resource = self.fetch(
+                sitemap_url,
+                accept="application/xml,text/xml;q=0.9",
+                media_types=FEED_MEDIA_TYPES | frozenset({"text/plain"}),
+                max_bytes=self.policy.xml_max_bytes,
+                crawl_delay=rules.crawl_delay(USER_AGENT_TOKEN),
+            )
+
+            if resource is None:
+                continue
+
+            contents = sitemap_parse(
+                resource.text(),
+                max_urls=self.policy.max_sitemap_urls,
+            )
+            pending.extend(contents.sitemaps)
+            self.candidates_enqueue(
+                list(contents.pages),
+                depth=1,
+                method="sitemap",
+                via=sitemap_url,
+            )
+
+    def feeds_expand(
+        self,
+        page_url: str,
+        feed_urls: list[str],
+        depth: int,
+        rules: RobotsRules,
+    ) -> None:
+        origin = url_origin(page_url)
+
+        for feed_url in feed_urls:
+            if (
+                self.feed_fetches.get(origin, 0)
+                >= self.policy.max_feed_fetches_per_host
+                or self.out_of_time()
+            ):
+                return
+
+            if not rules.can_fetch(USER_AGENT_TOKEN, feed_url):
+                continue
+
+            self.feed_fetches[origin] = self.feed_fetches.get(origin, 0) + 1
+            resource = self.fetch(
+                feed_url,
+                accept="application/rss+xml,application/atom+xml,"
+                "application/xml;q=0.9",
+                media_types=FEED_MEDIA_TYPES,
+                max_bytes=self.policy.xml_max_bytes,
+                crawl_delay=rules.crawl_delay(USER_AGENT_TOKEN),
+            )
+
+            if resource is None:
+                continue
+
+            self.candidates_enqueue(
+                feed_parse(
+                    resource.text(),
+                    feed_url,
+                    max_entries=self.policy.max_feed_entries,
+                ),
+                depth=depth + 1,
+                method="feed",
+                via=feed_url,
+            )
+
+    # -- pages ------------------------------------------------------------
+
+    def page_visit(self, candidate: _Candidate) -> None:
+        origin = url_origin(candidate.url)
+
+        if self.pages_per_host.get(origin, 0) >= self.policy.max_pages_per_host:
+            return
+
+        cross_site = origin not in self.seed_origins
+
+        if cross_site and self.cross_site_pages >= self.policy.max_cross_site_pages:
+            return
+
+        allowed, crawl_delay = self.allowed(candidate.url)
+
+        if not allowed:
+            log_event(
+                "discovery.robots.skip",
+                url=candidate.url,
+                event_outcome="skipped",
+            )
+            return
+
+        if origin not in self.expanded_origins:
+            self.expanded_origins.add(origin)
+            self.sitemaps_expand(origin, self.robots[origin])
+
+        self.pages_per_host[origin] = self.pages_per_host.get(origin, 0) + 1
+
+        if cross_site:
+            self.cross_site_pages += 1
+
+        resource = self.fetch(
+            candidate.url,
+            accept="text/html,text/plain;q=0.9",
+            media_types=PAGE_MEDIA_TYPES,
+            max_bytes=self.policy.page_max_bytes,
+            crawl_delay=crawl_delay,
+        )
+        self.fetched_pages += 1
+
+        if resource is None:
+            if self.last_fetch_network_error:
+                self.page_network_errors += 1
+            return
+
+        if resource.url in self.recorded_urls:
+            return
+
+        final_origin = url_origin(resource.url)
+
+        if final_origin != origin:
+            # Redirected to another site: that site's robots.txt applies.
+            redirect_allowed, _delay = self.allowed(resource.url)
+
+            if not redirect_allowed:
+                return
+
+        # Expand links before reading the page's text: a navigation page
+        # with little text can still lead to relevant pages.
+        if resource.media_type == "text/html" and candidate.depth < self.policy.max_depth:
+            html_text = resource.text()
+            self.feeds_expand(
+                resource.url,
+                html_feed_links_extract(html_text, resource.url),
+                candidate.depth,
+                self.robots[final_origin],
+            )
+            links = html_links_extract(html_text, resource.url)
+            self.candidates_enqueue(
+                links[: self.policy.max_links_per_page],
+                depth=candidate.depth + 1,
+                method="link",
+                via=resource.url,
+            )
+
+        try:
+            page = web_page_from_resource(resource)
+        except WebFetchError:
+            return
+
+        self.page_record(candidate, page)
+
+    def page_record(self, candidate: _Candidate, page: dict[str, Any]) -> None:
+        self.recorded_urls.add(page["url"])
+        score = relevance_score(
+            self.terms,
+            f"{page.get('title') or ''}\n{page['content_text']}",
+        )
+
+        if score == 0:
+            return
+
+        provenance = {
+            "method": candidate.method,
+            "via": candidate.via,
+            "query": self.query,
+            "depth": candidate.depth,
+            "discovered_at": page["fetched_at"],
+        }
+
+        try:
+            path = page_artifact_save(
+                page,
+                provenance=provenance,
+                directory=self.provider.page_dir,
+            )
+        except OSError as exc:
+            log_event(
+                "discovery.page.save_error",
+                level="WARNING",
+                url=page["url"],
+                event_outcome="failure",
+                error_message=str(exc),
+            )
+        else:
+            try:
+                self.provider.indexer(path)
+            except Exception as exc:  # noqa: BLE001 - keep the artifact
+                log_event(
+                    "discovery.page.index_error",
+                    level="WARNING",
+                    path=str(path),
+                    event_outcome="failure",
+                    error_message=str(exc),
+                )
+
+        title = (page.get("title") or "").strip()
+        snippet = snippet_select(
+            self.terms,
+            page["content_text"],
+            self.policy.snippet_max_chars,
+            title=title,
+        )
+        self.results.append(
+            (
+                score,
+                SearchProviderResult(
+                    title=title or page["url"],
+                    url=page["url"],
+                    snippet=snippet,
+                ),
+            )
+        )
+
+    # -- run --------------------------------------------------------------
+
+    def run(self) -> SearchProviderResponse:
+        seeds = self.provider.known_sources(
+            self.query,
+            self.policy.max_known_sources,
+        )
+
+        for seed in seeds:
+            self.seed_origins.add(url_origin(seed))
+            # Known sources are refreshed first, whatever their URL says.
+            self.enqueue(
+                seed,
+                score=len(self.terms) + 1,
+                depth=0,
+                method="known_source",
+                via=None,
+            )
+
+        while self.frontier and not self.done():
+            self.page_visit(heapq.heappop(self.frontier))
+
+        log_event(
+            "discovery.done",
+            query=self.query,
+            result_count=len(self.results),
+            event_outcome="results" if self.results else "zero_results",
+        )
+
+        if self.results:
+            ranked = sorted(
+                self.results,
+                key=lambda item: item[0],
+                reverse=True,
+            )
+            return SearchProviderResponse(
+                provider=self.provider.name,
+                query=self.query,
+                outcome="results",
+                results=tuple(result for _, result in ranked[: self.limit]),
+            )
+
+        if (
+            self.fetched_pages > 0
+            and self.page_network_errors == self.fetched_pages
+        ):
+            return SearchProviderResponse(
+                provider=self.provider.name,
+                query=self.query,
+                outcome="unavailable",
+                error_code="all_fetches_failed",
+                message=(
+                    f"all {self.fetched_pages} discovery page fetches "
+                    "failed to connect"
+                ),
+            )
+
+        return SearchProviderResponse(
+            provider=self.provider.name,
+            query=self.query,
+            outcome="zero_results",
+        )
+
+
+class DiscoveryProvider:
+    """Search provider that discovers pages by crawling from known sources."""
+
+    name = DISCOVERY_PROVIDER_NAME
+    requires_network = True
+    coverage = "familiar"
+
+    def __init__(
+        self,
+        *,
+        policy: DiscoveryPolicy | None = None,
+        fetcher: Fetcher | None = None,
+        known_sources: KnownSources | None = None,
+        indexer: Indexer | None = None,
+        page_dir: Path | None = None,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self.policy = policy or DiscoveryPolicy()
+        self.fetcher = fetcher or partial(
+            web_resource_fetch,
+            user_agent=USER_AGENT,
+        )
+        self.known_sources = known_sources or known_source_urls_from_index
+        self.indexer = indexer or _default_indexer
+        self.page_dir = page_dir or (WEB_ARTIFACTS_DIR / "pages")
+        self.clock = clock
+        self.throttle = HostThrottle(
+            min_interval_seconds=self.policy.min_request_interval_seconds,
+            clock=clock,
+            sleep=sleep,
+        )
+
+    def search(self, query: str, *, limit: int) -> SearchProviderResponse:
+        return _DiscoveryRun(self, query, limit).run()

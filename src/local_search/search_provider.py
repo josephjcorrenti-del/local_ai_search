@@ -19,6 +19,11 @@ class SearchProvider(Protocol):
     name: str
     requires_network: bool
 
+    # What the provider can reach: "general" for a general-web search
+    # service, "familiar" when it only expands from already known sources,
+    # "historical" for archived corpora. Optional; "general" when missing.
+    coverage: str
+
     def search(
         self,
         query: str,

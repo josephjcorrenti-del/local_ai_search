@@ -208,16 +208,16 @@
 
 ##### Provider-independent discovery
 
-- [ ] refresh relevant known source URLs before general web search
-- [ ] discover sitemaps and feeds through known pages and robots.txt
-- [ ] respect robots.txt, crawl delays, request rates, and bounded fetch limits
-- [ ] use sitemaps and feeds to expand independently discovered sources
-- [ ] follow relevant links with bounded same-site and cross-site expansion
-- [ ] fetch current live pages from discovered URLs before using them as evidence
+- [x] refresh relevant known source URLs before general web search
+- [x] discover sitemaps and feeds through known pages and robots.txt
+- [x] respect robots.txt, crawl delays, request rates, and bounded fetch limits
+- [x] use sitemaps and feeds to expand independently discovered sources
+- [x] follow relevant links with bounded same-site and cross-site expansion
+- [x] fetch current live pages from discovered URLs before using them as evidence
 - [ ] use Common Crawl and other open corpora as discovery inputs
 - [ ] avoid treating Common Crawl or other historical corpora as current evidence
-- [ ] preserve discovery provenance for every fetched and indexed source
-- [ ] expose when coverage comes only from cached, familiar, or historical sources
+- [x] preserve discovery provenance for every fetched and indexed source
+- [x] expose when coverage comes only from cached, familiar, or historical sources
 
 ##### Optional authenticated discovery
 
@@ -562,7 +562,8 @@ Per Phase 2.3.0.2, this behavior will be implemented in `local_ai`.
 - [ ] remove the no-op API middleware or give it a purpose
 - [ ] remove the legacy inline HTML page at /api/v1/
 - [ ] count title and URL against the evidence budget in artifact_evidence_get so evidence_max_chars is a hard cap
-- [ ] block localhost and private-network addresses in web_page_fetch before exposing URL fetching through the API
+- [x] block localhost and private-network addresses in web_page_fetch before exposing URL fetching through the API
+- [ ] decide whether search should match on artifact file paths: web search artifacts named `search_<query>_…` make every result in them match that query's words
 - [ ] add .idea/ to .gitignore and remove it from the repo
 - [ ] test_api.py has duplicate test_api_query_contract names
 - [ ] test_prompt_builder.py appears to have nested tests under test_run_query_uses_build_prompt
