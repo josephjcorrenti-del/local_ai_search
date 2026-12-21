@@ -762,3 +762,82 @@ Retrieval prefers, in order:
 Tavily is the first authenticated provider. Exa is the next candidate if Tavily
 is unsuitable. Provider credentials stay outside `config.ini` and Git.
 Historical corpora such as Common Crawl are discovery inputs, never current evidence.
+## 2026-12-21 - Evidence sufficiency (Proposed)
+
+Status: proposed for review. Numbers below are starting values to be
+confirmed by the Phase 2.3.2 evaluation set.
+
+Retrieved evidence is sufficient only when it is both relevant and complete
+enough to answer the question. A result count alone is not sufficient.
+
+* Relevance is decided by `local_search` before evidence leaves it. A page or
+  result counts only when one passage mentions enough of the question's
+  meaningful words (all of them for questions with 3 or fewer).
+* A retrieval that returns fewer relevant results than `[retrieval]
+  min_results` is partial. Partial evidence may be used for the current
+  answer, with a warning, but it must not be cached or reused as a complete
+  answer. Later questions must still try the remaining providers.
+* When fresh retrieval fails, older evidence may be used only with an
+  explicit freshness warning to the user and to the model.
+* When no relevant evidence exists, the answer comes from model knowledge and
+  says that current sources could not confirm it. Irrelevant evidence must
+  never be passed to the model as support.
+
+Open question: whether discovery results alone ("familiar" coverage) are
+sufficient for freshness-critical questions, or whether those questions should
+also consult the general-web provider when budget allows.
+
+Reason: a single irrelevant page (springtails for "presidents had pets") was
+accepted, cached, and turned into an invented answer.
+
+## 2026-12-21 - Source quality (Proposed)
+
+Status: proposed for review.
+
+`local_search` owns source-quality rules, configured in `config.ini`, and
+applies them the same way to discovery and to general-web providers.
+
+* Results default to one configured language (English). Pages in other
+  languages are dropped unless the question is in that language.
+* A configurable excluded-domain list removes sources that are rarely useful
+  as evidence, starting with social-media aggregation pages such as
+  Instagram, Facebook, TikTok, and Pinterest.
+* User-generated sites such as Reddit and Quora are allowed but ranked below
+  other sources, and are not used as discovery starting points when better
+  known sources exist.
+* A provider may filter or order its own results using its own relevance
+  score, but the score must not cross the provider boundary. This is
+  consistent with the external search provider contract.
+* Primary and authoritative sources (official project sites, government,
+  standards bodies, established reference and news organizations) are
+  preferred when they are available.
+
+Reason: early Tavily and discovery results included Chinese-language wiki
+mirrors, Instagram "popular" pages, and Quora threads that small models
+cannot evaluate reliably.
+
+## 2026-12-21 - Evidence for small models (Proposed)
+
+Status: proposed for review.
+
+The project exists so that small local models on modest hardware can answer
+well using web evidence. Evidence and model choices are therefore judged by
+how well the smallest supported model uses them, not by what a large model
+could do.
+
+* The default chat model should be a general-purpose model. A coding model
+  (the current `qwen2.5-coder:3b`) is not assumed to be suitable for general
+  questions; general-purpose models of similar size are compared against it
+  on the evaluation set before the default is changed.
+* Evidence given to the model is shaped for small models: few items, each
+  reduced to the passage that answers the question, ordered by relevance,
+  with duplicate claims removed. `evidence_max_chars` is a ceiling, not a
+  target.
+* An answer must not contradict the evidence it cites. Citation-to-claim
+  alignment is a measured quality target.
+* Evidence shaping is owned by `local_search`; prompt wording is owned by
+  `local_ai` (see Package responsibility split).
+
+Reason: the debt snowball answer cited correct sources and still reversed
+their main claim, so retrieval quality alone does not produce helpful
+answers.

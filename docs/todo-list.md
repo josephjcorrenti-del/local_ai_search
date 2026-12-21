@@ -274,22 +274,17 @@
 - [x] detect evidence-backed answers with missing or invalid citations
 - [x] make one bounded citation-repair attempt when validation fails
 - [x] add tests for single, multiple, missing, malformed, and nonexistent references
-- [ ] add an integrated regression test proving Qwen produces valid inline references
-- [ ] measure citation-repair frequency and added latency
 
 #### Quality validation
 
 - [x] add deterministic integrated prompt_builder quality tests
-- [ ] compare local/search/AI output quality
 - [ ] prevent duplicate query submission
 - [ ] detect standalone topic changes and exclude unrelated session context
 - [ ] add an integrated regression test proving Python/Go context does not contaminate a new art question
 - [ ] separate session persistence from session-context inclusion
 - [ ] add regression coverage proving excluded session context does not prevent the current turn from being persisted
 - [ ] define precedence between selected workspace/filesystem context and automatic retrieval
-- [ ] evaluate citation-to-claim alignment and uncited evidence-backed claims (example: the debt snowball answer cited Fidelity but reversed which method saves more interest)
 - [x] score discovery relevance per passage and require every meaningful query word when a question has 3 or fewer (regression: "how many presidents had pets?" accepted a springtails page that only mentions pets)
-- [ ] stop a below-minimum discovery result from satisfying the integrated cache lookup, so Tavily is still tried for that question
 
 #### Conversational context and retrieval
 
@@ -452,6 +447,53 @@ Per Phase 2.3.0.2, this behavior will be implemented in `local_ai`.
 - [ ] display more search results
 - [x] keep full search/debug evidence available behind verbose/raw/details
 
+### Phase 2.3.2 – Result helpfulness
+
+Goal: search works; make its results helpful. Measure first, then change
+retrieval, sources, and evidence using the numbers. Proposed decisions:
+Evidence sufficiency, Source quality, Evidence for small models
+(2026-12-21).
+
+#### Evaluation set (do first)
+
+- [ ] write about 20 fixed evaluation questions in a versioned file: stable facts, freshness-sensitive, short (3 or fewer meaningful words), long, comparisons, and questions with no good answer
+- [ ] include today's regressions: "how many presidents had pets?", "who won the 2026 fifa world cup final", "how does the debt snowball method compare to the avalanche method", "Linux Mint"
+- [ ] record for each question the facts a helpful answer must contain and examples of acceptable and unacceptable sources
+- [ ] add a retrieval-only evaluation command that records provider, status, coverage, warnings, relevant-result count, and Tavily credits used per question
+- [ ] reuse cached results by default and cap Tavily credits per evaluation run
+- [ ] define the rubric's "evidence relevance" field on the same 0/1/2 scale as the other categories
+- [ ] add an answer evaluation run that scores answers with the answer quality rubric and stores each run in the comparison record
+- [ ] record a baseline before changing retrieval, sources, evidence shaping, or the model
+- [ ] compare local/search/AI output quality using the evaluation set (moved from Quality validation)
+
+#### Evidence sufficiency
+
+- [ ] confirm or revise the proposed Evidence sufficiency decision using the baseline
+- [ ] mark retrievals below `min_results` as partial and do not cache partial results as complete answers
+- [ ] stop a below-minimum discovery result from satisfying the integrated cache lookup, so Tavily is still tried for that question (moved from Quality validation)
+- [ ] decide whether freshness-critical questions consult Tavily even when discovery finds enough results
+- [ ] never pass evidence that failed the relevance check to the model
+
+#### Source quality
+
+- [ ] confirm or revise the proposed Source quality decision using the baseline
+- [ ] add a configurable result language and drop pages in other languages
+- [ ] add a configurable excluded-domain list applied to discovery and Tavily
+- [ ] rank user-generated sites below other sources and avoid them as discovery starting points
+- [ ] filter Tavily results below a configurable relevance score inside the provider
+- [ ] prefer primary and authoritative sources when they are available
+
+#### Evidence for small models
+
+- [ ] confirm or revise the proposed Evidence for small models decision using the baseline
+- [ ] compare `qwen2.5-coder:3b` with general-purpose models of similar size on the evaluation set before changing `chat_model`
+- [ ] reduce each evidence item to the passage that answers the question
+- [ ] compare 3 and 5 evidence items and shorter snippets on the evaluation set
+- [ ] evaluate citation-to-claim alignment and uncited evidence-backed claims (example: the debt snowball answer cited Fidelity but reversed which method saves more interest) (moved from Quality validation)
+- [ ] detect answers that contradict their cited evidence
+- [ ] add an integrated regression test proving Qwen produces valid inline references (moved from Inline evidence references)
+- [ ] measure citation-repair frequency and added latency (moved from Inline evidence references)
+
 ### Phase 2.4 – Geek tabs
 - [ ] adjustable config
 - [ ] logs
@@ -525,7 +567,7 @@ Per Phase 2.3.0.2, this behavior will be implemented in `local_ai`.
 - [ ] warn when model loading, concurrency, context, or batch settings exceed detected system capacity
 - [ ] diagnose model-runner failures and identify the relevant application, runtime, or service logs
 - [ ] distinguish retrieval, model load, prompt evaluation, and response generation time
-- [ ] add a repeatable representative model benchmark that records accuracy, citation behavior, and timing
+- [ ] add a repeatable representative model benchmark that records accuracy, citation behavior, and timing (reuse the Phase 2.3.2 evaluation set)
 - [ ] verify configured models can start using their effective placement, context, batch, and parallelism settings
 - [ ] make unsupported diagnostic capabilities explicit rather than treating them as failures
 - [ ] isolate platform-specific inspection behind replaceable diagnostic adapters

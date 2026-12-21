@@ -116,6 +116,9 @@ local-ai doctor
 
 Search-only operations do not require Ollama.
 
+Web retrieval needs network access. Tavily is optional and needs an API
+key outside the repository; see `web-retrieval.md`.
+
 ## Ecosystem Verification
 
 Verify the complete stack:

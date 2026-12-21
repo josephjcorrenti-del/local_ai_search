@@ -23,6 +23,10 @@ Implemented:
 * inspect-evidence JSON output
 * ecosystem status checks
 * ecosystem doctor checks
+* integrated query command (`--web-only`, `--ai-only`, `--session`)
+* local API and browser GUI (`local-ai-search serve`)
+* web retrieval: free discovery first, then Tavily, with caching and a
+  monthly credit budget (see [docs/web-retrieval.md](docs/web-retrieval.md))
 
 ## Architecture
 
@@ -174,6 +178,17 @@ JSON output:
 local-ai-search inspect-evidence PATH --json
 ```
 
+### Integrated Query
+
+```bash
+local-ai-search "how many legs does a cat have?"
+local-ai-search "how many legs does a cat have?" --web-only
+local-ai-search "how many legs does a cat have?" --ai-only
+```
+
+Web retrieval needs no setup. Tavily is optional and needs an API key; see
+[docs/web-retrieval.md](docs/web-retrieval.md).
+
 ## Startup
 
 Start Ollama:
@@ -208,25 +223,14 @@ local_ai
 
 ## Roadmap
 
-Planned:
+See [docs/todo-list.md](docs/todo-list.md). The current focus is Phase
+2.3.2 – Result helpfulness: making web evidence useful to small models.
 
-```text
-- integrated query command
-- web-only mode
-- ai-only mode
-- shell integration
-- expanded ecosystem tooling
-```
+## Documentation
 
-Target command shape:
-
-```bash
-local-search "secure web browsers"
-
-local-ai "when should i move out of my parents house?"
-
-local-ai-search "how many legs does a cat have?"
-local-ai-search "how many legs does a cat have?" --web-only
-local-ai-search "how many legs does a cat have?" --ai-only
-```
-
+* [docs/web-retrieval.md](docs/web-retrieval.md) – web retrieval, Tavily setup, budget, caching
+* [docs/startup.md](docs/startup.md) – startup and health checks
+* [docs/dependencies.md](docs/dependencies.md) – package dependencies
+* [docs/architecture-boundaries.md](docs/architecture-boundaries.md) – GUI/API boundary
+* [docs/answer-quality-rubric.md](docs/answer-quality-rubric.md) – answer scoring
+* [docs/decisions.md](docs/decisions.md) – design decisions
