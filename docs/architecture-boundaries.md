@@ -9,7 +9,8 @@ The API is the stable integration boundary between frontend clients and existing
 ## User-facing routes
 
 ```text
-/search
+/search    the browser GUI (static files from web/dist)
+/          redirects to /search/
 ```
 
 Future:
@@ -32,13 +33,24 @@ GET  /api/v1/sessions/{session_name}
 POST /api/v1/query
 ```
 
+`GET /api/v1/` also returns an older minimal HTML query page.
+
 ## Middleware responsibilities
 
-The API middleware owns:
+"Middleware" here means the backend behind the API (`local_ai_search.api`
+and the packages it calls), not only the HTTP middleware hook in
+`api/middleware.py`, which currently passes requests through unchanged.
 
-* canonical defaults (evidence limits, character limits, default mode, default session)
-* validation, including any validation the frontend also performs
-* resource rules (session and workspace creation, selection, and name normalization)
+The middleware owns:
+
+* canonical defaults: an omitted `mode` is `integrated`, an omitted
+  `session` is `local_ai`'s default session, and omitted `limit` and
+  `max_chars` use the configured evidence limits
+* validation: request schemas validate every request, whatever the
+  frontend has already checked
+* resource rules: `local_ai` creates workspaces and normalizes session and
+  workspace names; the API returns its errors as HTTP 400 (invalid) or
+  409 (conflict)
 * stable API contracts
 
 See the 2026-07-15 and 2026-07-22 entries in `decisions.md`.
@@ -76,13 +88,17 @@ No client should need to reproduce undocumented middleware behavior.
 * frontend hosting
 * integration contracts
 
+Prompt construction is assigned to `local_ai` (2026-12-21 Package
+responsibility split), but the code still lives in
+`local_ai_search/prompt_builder.py` until that move is done.
+
 The frontend owns presentation only.
 
 The frontend must not perform retrieval, construct prompts, or bypass API contracts.
 
 ## Frontend
 
-Current frontend:
+Current frontend, in `src/local_ai_search/web`:
 
 ```text
 TypeScript
@@ -90,13 +106,19 @@ Vite
 Static assets
 ```
 
-Built assets are committed so:
+Built assets (`web/dist`) are not committed; they are in `.gitignore`.
+Build them once, and after frontend changes, before serving:
 
 ```bash
+cd src/local_ai_search/web
+npm install
+npm run build
 local-ai-search serve
 ```
 
-works without requiring a frontend build step.
+Without `web/dist`, `local-ai-search serve` fails at startup. Whether to
+commit the build or serve without it is an open Must fix item in
+`todo-list.md`.
 
 ## Principles
 

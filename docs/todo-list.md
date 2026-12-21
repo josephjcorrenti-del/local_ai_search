@@ -591,7 +591,7 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [ ] add deterministic tests for priority, budgeting, conflict resolution, and oversized session content
 
 ### Must fix
-[ ] decide whether web/dist is committed or built; make a fresh clone serve and pass tests either way, and update architecture-boundaries.md ("Built assets are committed")
+[ ] decide whether web/dist is committed or built; make a fresh clone serve and pass tests either way (architecture-boundaries.md now documents the current state: not committed, build before serve)
 [ ] if not committed: serve the frontend only when web/dist exists and print a build hint otherwise
 [ ] validate session names in local_ai (per Session lifecycle ownership) so /api/v1/sessions/{session_name} and session file paths cannot traverse outside the sessions directory
 [ ] populate accounting in API query responses (the frontend renders it; the API always returns None)
