@@ -584,3 +584,57 @@ def test_same_page_under_two_urls_is_one_result(make_provider) -> None:
 
     assert "https://news.test/python/3-14-release" in urls
     assert "https://news.test/python/3-14-release?orderby=helpful" not in urls
+
+
+def test_short_question_must_match_every_word() -> None:
+    from local_search.discovery import passage_relevance_score, relevance_threshold
+
+    terms = query_terms("how many presidents had pets?")
+    springtails = "Springtails do not bite humans or pets, nor spread disease."
+
+    assert terms == {"presidents", "pets"}
+    assert relevance_threshold(terms) == 2
+    assert passage_relevance_score(terms, springtails, title="Springtails") == 1
+
+
+def test_scattered_words_across_a_page_do_not_add_up() -> None:
+    from local_search.discovery import passage_relevance_score, relevance_threshold
+
+    terms = query_terms("who won the 2026 fifa world cup final")
+    tea_page = (
+        "The best teas in the world for health.\n"
+        "Pour a cup of Gyokuro and enjoy.\n"
+        "December 16, 2026"
+    )
+    match_report = "Argentina won the 2026 FIFA World Cup final in New Jersey."
+
+    assert relevance_threshold(terms) == 3
+    assert passage_relevance_score(terms, tea_page, title="Tea brands") < 3
+    assert passage_relevance_score(terms, match_report, title="Match report") >= 3
+
+
+def test_title_counts_together_with_a_passage() -> None:
+    from local_search.discovery import passage_relevance_score
+
+    terms = query_terms("who won the 2026 fifa world cup final")
+
+    assert passage_relevance_score(
+        terms,
+        "Argentina beat France on penalties.\nThe final was close.",
+        title="2026 FIFA World Cup",
+    ) >= 3
+
+
+def test_discovery_rejects_page_with_only_scattered_matches(make_provider) -> None:
+    site = default_site()
+    site["https://news.test/python/3-14-release"] = html(
+        "Snake care",
+        "<p>Python snakes need warm tanks.</p><p>Release dates for pet stores.</p>"
+        "<p>Our guide was updated 14 times.</p>",
+    )
+
+    response = make_provider(site).search(QUERY, limit=10)
+
+    assert "https://news.test/python/3-14-release" not in {
+        r.url for r in response.results
+    }

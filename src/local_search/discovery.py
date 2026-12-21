@@ -126,8 +126,38 @@ def relevance_score(terms: frozenset[str], text: str) -> int:
 
 
 def relevance_threshold(terms: frozenset[str]) -> int:
-    """Query words a page must mention to count as a result: half, rounded up."""
-    return max(1, (len(terms) + 1) // 2)
+    """Query words a passage must mention to count as relevant.
+
+    Questions with up to 3 meaningful words must match all of them, so
+    "presidents pets" cannot match a page that only mentions pets. Longer
+    questions must match at least half, rounded up.
+    """
+    if len(terms) <= 3:
+        return max(1, len(terms))
+
+    return (len(terms) + 1) // 2
+
+
+def passage_relevance_score(
+    terms: frozenset[str],
+    content_text: str,
+    *,
+    title: str | None = None,
+) -> int:
+    """Best score of any single passage, counting the title with each one.
+
+    Scoring passages instead of the whole page stops scattered matches,
+    such as "world" in one paragraph, "cup" in another, and a "2026" date
+    elsewhere, from adding up to a relevant-looking page.
+    """
+    title_text = (title or "").strip()
+    passages = [line.strip() for line in content_text.split("\n")]
+    passages = [line for line in passages if line] or [""]
+
+    return max(
+        relevance_score(terms, f"{title_text}\n{passage}")
+        for passage in passages
+    )
 
 
 def snippet_select(
@@ -635,9 +665,10 @@ class _DiscoveryRun:
 
     def page_record(self, candidate: _Candidate, page: dict[str, Any]) -> None:
         self.recorded_urls.add(page["url"])
-        score = relevance_score(
+        score = passage_relevance_score(
             self.terms,
-            f"{page.get('title') or ''}\n{page['content_text']}",
+            page["content_text"],
+            title=page.get("title"),
         )
 
         if score < relevance_threshold(self.terms):

@@ -287,7 +287,9 @@
 - [ ] separate session persistence from session-context inclusion
 - [ ] add regression coverage proving excluded session context does not prevent the current turn from being persisted
 - [ ] define precedence between selected workspace/filesystem context and automatic retrieval
-- [ ] evaluate citation-to-claim alignment and uncited evidence-backed claims
+- [ ] evaluate citation-to-claim alignment and uncited evidence-backed claims (example: the debt snowball answer cited Fidelity but reversed which method saves more interest)
+- [x] score discovery relevance per passage and require every meaningful query word when a question has 3 or fewer (regression: "how many presidents had pets?" accepted a springtails page that only mentions pets)
+- [ ] stop a below-minimum discovery result from satisfying the integrated cache lookup, so Tavily is still tried for that question
 
 #### Conversational context and retrieval
 
