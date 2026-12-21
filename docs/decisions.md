@@ -841,3 +841,16 @@ could do.
 Reason: the debt snowball answer cited correct sources and still reversed
 their main claim, so retrieval quality alone does not produce helpful
 answers.
+
+## 2026-12-21 - Commit the built frontend
+
+`src/local_ai_search/web/dist` is committed and shipped as Python package
+data.
+
+Building it needs Node and the frontend build dependencies, which a
+machine that only runs the app should not need. The build is three small
+files (about 36 KB), so committing it costs little.
+
+Frontend source changes must be committed together with a fresh build.
+`test_web_dist.py` checks that the build exists and is internally
+consistent; it does not detect a build that is older than the source.

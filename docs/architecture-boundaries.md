@@ -106,19 +106,22 @@ Vite
 Static assets
 ```
 
-Built assets (`web/dist`) are not committed; they are in `.gitignore`.
-Build them once, and after frontend changes, before serving:
+Built assets (`web/dist`) are committed and included in the Python
+package, so `local-ai-search serve` works on a machine without Node.
+
+After changing the frontend, rebuild and commit `web/dist` with the
+source change:
 
 ```bash
 cd src/local_ai_search/web
-npm install
+npm install      # first time only
+npx tsc --noEmit
 npm run build
-local-ai-search serve
+git add -A dist
 ```
 
-Without `web/dist`, `local-ai-search serve` fails at startup. Whether to
-commit the build or serve without it is an open Must fix item in
-`todo-list.md`.
+`test_web_dist.py` fails if `web/dist` is missing or `index.html` points to
+assets that do not exist.
 
 ## Principles
 
