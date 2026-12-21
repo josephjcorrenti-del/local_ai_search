@@ -38,3 +38,6 @@ def info_print(message: str) -> None:
 
 def debug_print(message: str) -> None:
     print(_color(f"[debug] {message}", ANSI_YELLOW))
+
+def warn_print(message: str) -> None:
+    print(_color(f"[!] {message}", ANSI_YELLOW))

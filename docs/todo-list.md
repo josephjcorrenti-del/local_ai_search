@@ -460,8 +460,8 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [x] include today's regressions: "how many presidents had pets?", "who won the 2026 fifa world cup final", "how does the debt snowball method compare to the avalanche method", "Linux Mint"
 - [x] record for each question the facts a helpful answer must contain and examples of acceptable and unacceptable sources
 - [ ] confirm the 2026 World Cup final result from an authoritative source and add it to `evaluation/questions.json`
-- [ ] add a retrieval-only evaluation command that records provider, status, coverage, warnings, relevant-result count, and Tavily credits used per question
-- [ ] reuse cached results by default and cap Tavily credits per evaluation run
+- [x] add a retrieval-only evaluation command that records provider, status, coverage, warnings, relevant-result count, and Tavily credits used per question
+- [x] reuse cached results by default and cap Tavily credits per evaluation run
 - [ ] define the rubric's "evidence relevance" field on the same 0/1/2 scale as the other categories
 - [ ] add an answer evaluation run that scores answers with the answer quality rubric and stores each run in the comparison record
 - [ ] record a baseline before changing retrieval, sources, evidence shaping, or the model

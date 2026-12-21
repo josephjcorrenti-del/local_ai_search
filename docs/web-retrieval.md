@@ -150,6 +150,32 @@ folder) and remove its entry from `outcome_cache.json`:
 local-search purge-artifact web/search_<slug>_<timestamp>.json
 ```
 
+## Evaluation
+
+`evaluation/questions.json` holds the fixed Phase 2.3.2 questions. Run them
+through web retrieval only (no model):
+
+```bash
+local-search eval-retrieval                      # all questions
+local-search eval-retrieval --only linux-mint    # one question; repeat --only for more
+local-search eval-retrieval --max-credits 5      # Tavily credit cap for this run (default 25)
+local-search eval-retrieval --no-cache           # ignore cached outcomes (spends credits)
+local-search eval-retrieval --json               # print the full run record
+```
+
+For each question it prints the status, the provider, relevant results out of
+all results, Tavily credits spent, and time. Flags mark web questions with
+nothing relevant, results from a question's bad example sources, and
+questions that did not need the web but got results anyway.
+
+* Relevance uses the discovery passage check on each result's title and
+  snippet, for every provider.
+* Cached outcomes are reused by default, so repeat runs are free. Once the
+  cap is reached, Tavily declines new searches but its cached results are
+  still used.
+* Each run is saved to `data/local_search/evaluation/retrieval_<time>.json`
+  for comparison with later runs.
+
 ## Tests
 
 Tests never use the network. `LOCAL_SEARCH_DISABLE_NETWORK=1` makes network

@@ -23,6 +23,7 @@ from local_search.output import (
     info_print,
     pass_print,
     fail_print,
+    warn_print,
 )
 from local_search.retrieval import artifact_evidence_get
 from local_search.storage import (
@@ -162,6 +163,38 @@ def build_parser() -> argparse.ArgumentParser:
             freshness_critical=True if args.fresh else None,
         )
     )
+
+    eval_parser = subparsers.add_parser(
+        "eval-retrieval",
+        help="Run the evaluation questions through web retrieval only.",
+    )
+    eval_parser.add_argument(
+        "--questions",
+        type=Path,
+        default=None,
+        help="Question file (default: evaluation/questions.json).",
+    )
+    eval_parser.add_argument(
+        "--only",
+        action="append",
+        default=None,
+        metavar="ID",
+        help="Run only this question id; repeat for more.",
+    )
+    eval_parser.add_argument(
+        "--max-credits",
+        type=int,
+        default=None,
+        help="Most Tavily credits this run may spend (default: 25).",
+    )
+    eval_parser.add_argument(
+        "--no-cache",
+        action="store_true",
+        help="Ignore cached outcomes for this run (may spend a credit per question).",
+    )
+    eval_parser.add_argument("--limit", type=int, default=5)
+    eval_parser.add_argument("--json", action="store_true")
+    eval_parser.set_defaults(handler=eval_retrieval_command)
 
     evidence_parser = subparsers.add_parser(
         "evidence",
@@ -603,6 +636,94 @@ def web_search_command(
     return 0
 
 
+def eval_retrieval_command(args: argparse.Namespace) -> int:
+    """Run the retrieval evaluation, print a table, and save the run record."""
+    from local_search.retrieval_evaluation import (
+        DEFAULT_MAX_CREDITS,
+        DEFAULT_QUESTIONS_PATH,
+        questions_load,
+        questions_select,
+        retrieval_evaluation_run,
+        run_record_save,
+    )
+
+    max_credits = DEFAULT_MAX_CREDITS if args.max_credits is None else args.max_credits
+
+    try:
+        questions = questions_select(
+            questions_load(args.questions or DEFAULT_QUESTIONS_PATH),
+            args.only,
+        )
+    except ValueError as exc:
+        fail_print(str(exc))
+        return 2
+
+    if max_credits < 0:
+        fail_print("--max-credits cannot be negative")
+        return 2
+
+    def entry_print(entry: dict) -> None:
+        provider = entry.get("provider") or "-"
+        flags = []
+
+        if entry["needs_web"] and entry["relevant_count"] == 0:
+            flags.append("NO RELEVANT")
+
+        if entry["bad_source_count"]:
+            flags.append(f"{entry['bad_source_count']} BAD SOURCE")
+
+        if not entry["needs_web"] and entry["result_count"]:
+            flags.append("web not needed")
+
+        print(
+            f"{entry['id']:<28} {entry['status']:<12} {provider:<10} "
+            f"{entry['relevant_count']}/{entry['result_count']:<4} "
+            f"credits {entry['credits_used']}  {entry['elapsed_ms']:>6} ms"
+            + (f"  [{', '.join(flags)}]" if flags else "")
+        )
+
+    if not args.json:
+        info_print(
+            f"retrieval evaluation: {len(questions)} questions, "
+            f"Tavily cap {max_credits} credits, "
+            f"cache {'off' if args.no_cache else 'on'}"
+        )
+        print(
+            f"{'id':<28} {'status':<12} {'provider':<10} relevant  "
+            "credits  time"
+        )
+
+    record = retrieval_evaluation_run(
+        questions,
+        max_credits=max_credits,
+        use_cache=not args.no_cache,
+        limit=max(args.limit, 1),
+        on_entry=None if args.json else entry_print,
+    )
+    path = run_record_save(record)
+
+    if args.json:
+        print(json.dumps(record, indent=2))
+        return 0
+
+    summary = record["summary"]
+    info_print(
+        f"relevant results: {summary['relevant_results']}/{summary['results']}, "
+        f"bad-source results: {summary['bad_source_results']}, "
+        f"credits used: {summary['credits_used']}, "
+        f"median time: {summary['median_elapsed_ms']} ms"
+    )
+
+    if summary["needs_web_without_relevant"]:
+        warn_print(
+            "needs web but nothing relevant: "
+            + ", ".join(summary["needs_web_without_relevant"])
+        )
+
+    info_print(f"run record: {path}")
+    return 0
+
+
 def main() -> int:
     known_commands = {
         "status",
@@ -616,6 +737,7 @@ def main() -> int:
         "purge-artifacts",
         "evidence",
         "web-search",
+        "eval-retrieval",
     }
 
     argv = sys.argv[1:]
