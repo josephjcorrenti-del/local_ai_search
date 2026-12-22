@@ -255,7 +255,14 @@ def test_top_level_query_uses_fresh_cache_then_prompt_builder(monkeypatch, capsy
         "query": "what is sqlite?",
         "provider": "local_search",
         "fetched_at": "2026-06-24T00:00:00+00:00",
-        "results": [],
+        "results": [
+            {
+                "rank": 1,
+                "title": "SQLite",
+                "url": "https://sqlite.org/",
+                "snippet": "SQLite is an embedded SQL database engine.",
+            }
+        ],
     }
 
     def fake_latest_fresh(query, *, max_age_seconds):

@@ -53,6 +53,26 @@ def load_evidence_from_local_search(
     return evidence
 
 
+def _cached_evidence_load(
+    path: Path,
+    *,
+    limit: int,
+    max_chars: int,
+) -> dict[str, Any]:
+    """Load saved evidence, treating a package with no results as a miss.
+
+    A related artifact can be a single fetched page whose package has no
+    results. Using it answered "Linux Mint" and "ollama vs llama.cpp" with
+    no evidence and stopped a fresh search.
+    """
+    evidence = load_evidence_from_local_search(path, limit=limit, max_chars=max_chars)
+
+    if not evidence.get("results"):
+        raise EvidenceError(f"saved evidence has no results: {path}")
+
+    return evidence
+
+
 def validate_evidence(evidence: dict[str, Any], *, max_chars: int = 4000) -> None:
     required = [
         "retrieval_version",
@@ -216,7 +236,7 @@ def resolve_evidence(
                 max_age_seconds=EVIDENCE_CACHE_MAX_AGE_SECONDS,
             )
 
-            evidence = load_evidence_from_local_search(
+            evidence = _cached_evidence_load(
                 artifact_path,
                 limit=evidence_limit,
                 max_chars=evidence_max_chars,
@@ -241,7 +261,7 @@ def resolve_evidence(
                 max_age_seconds=EVIDENCE_CACHE_MAX_AGE_SECONDS,
             )
 
-            evidence = load_evidence_from_local_search(
+            evidence = _cached_evidence_load(
                 artifact_path,
                 limit=evidence_limit,
                 max_chars=evidence_max_chars,

@@ -273,3 +273,45 @@ def test_resolve_evidence_uses_related_cache_before_external_search(
         ("related-select", related_results, 86400),
         ("load", related_path, 5, 4000),
     ]
+
+def test_resolve_evidence_searches_when_saved_evidence_has_no_results(
+    monkeypatch,
+) -> None:
+    """Regression: a related single-page artifact gave an empty package,
+    so "Linux Mint" was answered with no evidence and no search."""
+    from pathlib import Path
+
+    from local_ai_search import evidence
+    from local_ai_search.intent_gate import IntentDecision
+
+    empty = {**good_evidence(), "results": []}
+    fresh = good_evidence()
+    searched = []
+
+    monkeypatch.setattr(
+        evidence, "latest_fresh_web_artifact_for_query",
+        lambda query, *, max_age_seconds: Path("/tmp/exact.json"),
+    )
+    monkeypatch.setattr(
+        evidence.local_search, "search_results",
+        lambda query, *, limit: [{"source_type": "web_artifact", "raw_ref": "/tmp/page.json"}],
+    )
+    monkeypatch.setattr(
+        evidence, "first_fresh_related_web_artifact",
+        lambda results, *, max_age_seconds: Path("/tmp/page.json"),
+    )
+    monkeypatch.setattr(
+        evidence, "load_evidence_from_local_search",
+        lambda path, *, limit, max_chars: empty,
+    )
+
+    def web_retrieve(query, *, limit, max_chars):
+        searched.append(query)
+        return fresh
+
+    monkeypatch.setattr(evidence, "_web_evidence_retrieve", web_retrieve)
+
+    resolved = evidence.resolve_evidence("Linux Mint", decision=IntentDecision("retrieve", "test"))
+
+    assert searched == ["Linux Mint"]
+    assert resolved is fresh
