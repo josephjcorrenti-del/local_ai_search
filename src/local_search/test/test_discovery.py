@@ -655,3 +655,69 @@ def test_snippet_is_the_line_that_makes_the_page_relevant_with_its_title() -> No
 
     assert snippet == "Oak trees grow in forests and plains."
     assert text_relevant(question, snippet, title="Minecraft biomes")
+
+
+DIG_MINECRAFT_PAGE = "\n".join([
+    "How to make Oak Log in Minecraft",
+    "Dig Minecraft",
+    "Home",
+    "Materials",
+    "Minecraft Basics",
+    "This Minecraft tutorial explains how to get an oak log with screenshots.",
+    "In Minecraft, an oak log is an item that you can not make with a crafting table.",
+    "Instead, you need to find and gather this item from oak trees.",
+    "Supported Platforms",
+    "Java Edition (PC/Mac) Yes",
+])
+
+
+def test_snippet_skips_navigation_when_the_title_covers_the_question() -> None:
+    """Regression: every line tied with the title, so "Dig Minecraft" won."""
+    question = "Where do i find oak logs in minecraft?"
+
+    snippet = snippet_select(
+        query_chunks(question),
+        DIG_MINECRAFT_PAGE,
+        800,
+        title="How to make Oak Log in Minecraft",
+    )
+
+    assert snippet.startswith("This Minecraft tutorial explains how to get an oak log")
+    assert "find and gather this item from oak trees" in snippet
+    assert "Dig Minecraft" not in snippet
+    assert "Supported Platforms" not in snippet
+
+
+def test_snippet_passage_stays_within_max_chars() -> None:
+    question = "Where do i find oak logs in minecraft?"
+    chunks = query_chunks(question)
+
+    snippet = snippet_select(chunks, DIG_MINECRAFT_PAGE, 160, title="How to make Oak Log in Minecraft")
+
+    assert len(snippet) <= 160
+    assert snippet.startswith("This Minecraft tutorial")
+
+
+def test_snippet_prefers_line_that_covers_the_question_on_its_own() -> None:
+    question = "Where do i find oak logs in minecraft?"
+    text = "\n".join([
+        "Our Minecraft guides are written by long time players.",
+        "You get oak logs by chopping the trunk of an oak tree.",
+    ])
+
+    snippet = snippet_select(query_chunks(question), text, 60, title="Oak logs in Minecraft")
+
+    assert snippet == "You get oak logs by chopping the trunk of an oak tree."
+
+
+def test_snippet_keeps_a_short_line_when_only_it_is_relevant() -> None:
+    """The result filter judges title + snippet, so relevance comes first."""
+    from local_search.query_relevance import text_relevant
+
+    question = "what is the latest Python 3.14 release?"
+    text = "Welcome to our website, we write about many things.\nPython 3.14 release notes"
+
+    snippet = snippet_select(query_chunks(question), text, 800, title="News")
+
+    assert snippet == "Python 3.14 release notes"
+    assert text_relevant(question, snippet, title="News")

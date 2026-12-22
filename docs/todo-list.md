@@ -605,8 +605,8 @@ Evidence sufficiency, Source quality, Evidence for small models
 [ ] decide whether the local API needs authentication when bound beyond localhost
 
 ### Search cleanup (found in the 2026-12-22 model comparison)
-- [ ] discovery snippets: keep a passage (several lines, up to the evidence budget), not one line of at most 400 characters, and score lines without the title. Scored with the title, every line ties when the title matches the question, so the first line wins: the Minecraft evidence was "Dig Minecraft" and "Skip to main content" (409 characters from five pages of about 9,000)
-- [ ] skip navigation and boilerplate lines when choosing a snippet ("Skip to main content", site names)
+- [x] discovery snippets: keep a passage (several lines, up to the evidence budget), not one line of at most 400 characters, and score lines without the title. Scored with the title, every line ties when the title matches the question, so the first line wins: the Minecraft evidence was "Dig Minecraft" and "Skip to main content" (409 characters from five pages of about 9,000)
+- [x] skip navigation and boilerplate lines when choosing a snippet ("Skip to main content", site names): lines under six words lose to sentences; table rows of six or more words can still follow the best line
 - [ ] relevance: with more than three chunks, half of the chunks can pass without the question's subject. The CK3 question kept four Ukraine articles that never mention CK3. Require the distinctive chunk (acronym, proper noun, rare word)
 - [ ] content farms still pass: housingbasics.com claimed the Pale Garden is underground (Y -64 to -16); it is a surface biome. Feeds the source-preference work
 - [ ] Tavily returned a mirror host (awsfw1-us.corp.databricks.com) for a databricks.com page; prefer the canonical domain or drop internal-looking hosts

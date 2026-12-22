@@ -107,7 +107,8 @@ class DiscoveryPolicy:
     page_max_bytes: int = 1_000_000
     xml_max_bytes: int = 2_000_000
     robots_max_bytes: int = 500_000
-    snippet_max_chars: int = 400
+    # About a fifth of the default evidence budget (4000), so five pages fit.
+    snippet_max_chars: int = 800
 
 
 def query_terms(query: str) -> frozenset[str]:
@@ -132,6 +133,15 @@ def relevance_score(terms: frozenset[str], text: str) -> int:
     return len(terms & text_terms(text))
 
 
+# Lines with fewer words are usually navigation, headings, or table cells
+# ("Dig Minecraft", "Skip to main content", "Building Blocks").
+SENTENCE_MIN_WORDS = 6
+
+
+def _is_sentence(line: str) -> bool:
+    return len(line.split()) >= SENTENCE_MIN_WORDS
+
+
 def snippet_select(
     chunks: tuple[tuple[str, ...], ...],
     content_text: str,
@@ -139,14 +149,21 @@ def snippet_select(
     *,
     title: str | None = None,
 ) -> str:
-    """Return the line that covers the most of the question's chunks.
+    """Return the passage of a page that best answers the question.
+
+    The passage starts at the best line and continues with the sentence
+    lines after it, up to max_chars. Lines are ranked by:
+
+    1. coverage with the title, as the relevance rule and the result filter
+       score a page, so the passage keeps what made the page relevant;
+    2. being a sentence rather than navigation or a heading;
+    3. coverage of the line alone, which decides when the title already
+       covers the question and every line would otherwise tie.
 
     Lines that only repeat the page title (or part of it, such as a
     heading) are skipped when the page has any other text, because the
     title is already shown separately.
     """
-    best_line = ""
-    best_score: tuple[int, int] = (-1, -1)
     title_text = (title or "").strip()
     lines = [line.strip() for line in content_text.split("\n")]
     lines = [line for line in lines if line]
@@ -157,20 +174,34 @@ def snippet_select(
         if body_lines:
             lines = body_lines
 
-    for line in lines:
+    if not lines:
+        return ""
 
-        # Scored with the title, as the relevance rule and the result filter
-        # do, so the chosen line is the one that made the page relevant.
-        score = passage_score(chunks, f"{title_text}\n{line}")
+    def rank(index: int) -> tuple:
+        line = lines[index]
+        return (
+            passage_score(chunks, f"{title_text}\n{line}"),
+            _is_sentence(line),
+            passage_score(chunks, line),
+            -index,
+        )
 
-        if score > best_score:
-            best_line = line
-            best_score = score
+    best = max(range(len(lines)), key=rank)
+    passage = lines[best]
 
-    if len(best_line) <= max_chars:
-        return best_line
+    for line in lines[best + 1:]:
+        if not _is_sentence(line):
+            continue
 
-    return best_line[: max_chars - 3].rstrip() + "..."
+        if len(passage) + 1 + len(line) > max_chars:
+            break
+
+        passage = f"{passage} {line}"
+
+    if len(passage) <= max_chars:
+        return passage
+
+    return passage[: max_chars - 3].rstrip() + "..."
 
 
 @dataclass(order=True)
