@@ -168,3 +168,20 @@ def test_chat_cli_passes_history_option(monkeypatch):
     cli.main()
 
     assert seen["history"] == "auto"
+
+
+def test_chat_cli_passes_model_option(monkeypatch):
+    from local_ai import cli
+
+    seen = {}
+
+    def fake_chat_answer_get(user_prompt, **kwargs):
+        seen.update(kwargs)
+        return "answer"
+
+    monkeypatch.setattr(cli, "chat_answer_get", fake_chat_answer_get)
+    monkeypatch.setattr("sys.argv", ["local-ai", "chat", "q", "--model", "qwen3:4b"])
+
+    cli.main()
+
+    assert seen["model_name"] == "qwen3:4b"

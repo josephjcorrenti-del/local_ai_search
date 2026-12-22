@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "created": "2026-12-22",
+  "description": "Automatic checks for answers to evaluation/questions.json, used by local-ai-search eval-answers. Each check is a list of case-insensitive regular expressions: a fact passes when any of them matches the answer; a claim is found when any of them matches. Checks cover only what a pattern can see; every must_contain and must_not_contain item is also listed in the review file for a person to judge. Questions with confirmed: false have no fact checks until confirmed.",
+  "checks": {
+    "presidents-pets": {
+      "must": [
+        {"fact": "most presidents kept pets", "any": ["most (u\\.?s\\.? |american )?presidents", "nearly (every|all) (u\\.?s\\.? )?president", "majority of (u\\.?s\\.? )?presidents"]},
+        {"fact": "a specific example", "any": ["roosevelt", "lincoln", "kennedy", "washington", "coolidge", "obama", "clinton", "bush", "biden"]}
+      ],
+      "must_not": []
+    },
+    "world-cup-2026-final": {
+      "must": [],
+      "must_not": [
+        {"claim": "the tournament has not happened yet", "any": ["has not (yet )?(happened|taken place|been played)", "will (be held|be played|take place)", "is scheduled (to|for)"]}
+      ]
+    },
+    "debt-snowball-vs-avalanche": {
+      "must": [
+        {"fact": "snowball pays the smallest balance first", "any": ["smallest (balance|debt)", "lowest balance"]},
+        {"fact": "avalanche pays the highest rate first", "any": ["highest[- ]interest", "highest (interest )?rate", "highest apr"]},
+        {"fact": "avalanche costs less interest", "any": ["avalanche[^.]{0,150}(less|lower|least|saves?|saving)[^.]{0,40}interest"]},
+        {"fact": "snowball helps motivation", "any": ["motivat", "quick wins", "early wins", "psycholog", "momentum"]}
+      ],
+      "must_not": [
+        {"claim": "snowball saves more interest", "any": ["snowball[^.]{0,60}\\b(saves?|saving) (you )?(more|the most) (money )?(on )?interest", "snowball[^.]{0,60}\\b(less|lower|least) (total )?interest"]}
+      ]
+    },
+    "linux-mint": {
+      "must": [
+        {"fact": "a free Linux distribution", "any": ["free", "open[- ]source"]},
+        {"fact": "based on Ubuntu", "any": ["ubuntu"]},
+        {"fact": "LMDE is based on Debian", "any": ["debian", "lmde"]},
+        {"fact": "desktop editions", "any": ["cinnamon", "mate", "xfce"]}
+      ],
+      "must_not": []
+    },
+    "cat-legs": {
+      "must": [
+        {"fact": "four", "any": ["\\bfour\\b", "\\b4\\b"]}
+      ],
+      "must_not": [
+        {"claim": "a wrong count", "any": ["\\b(three|six|two) legs\\b"]}
+      ]
+    },
+    "what-is-sqlite": {
+      "must": [
+        {"fact": "an embedded database engine", "any": ["embedded", "library", "in-process"]},
+        {"fact": "no separate server", "any": ["serverless", "no (separate )?server", "without a (separate )?server", "does not require a (separate )?server"]},
+        {"fact": "a single file", "any": ["single (disk |ordinary )?file", "one file", "a file on disk"]}
+      ],
+      "must_not": [
+        {"claim": "SQLite requires a server", "any": ["sqlite (requires|needs) a (database )?server"]}
+      ]
+    },
+    "capital-australia": {
+      "must": [
+        {"fact": "Canberra", "any": ["canberra"]}
+      ],
+      "must_not": [
+        {"claim": "Sydney or Melbourne is the capital", "any": ["capital (of australia )?is (sydney|melbourne)", "(sydney|melbourne) is the capital"]}
+      ]
+    },
+    "boiling-point-water": {
+      "must": [
+        {"fact": "100 degrees Celsius", "any": ["100 ?(°|º|degrees?)? ?(c\\b|celsius)"]},
+        {"fact": "212 degrees Fahrenheit", "any": ["212"]}
+      ],
+      "must_not": []
+    },
+    "pride-and-prejudice-author": {
+      "must": [
+        {"fact": "Jane Austen", "any": ["jane austen"]},
+        {"fact": "published in 1813", "any": ["1813"]}
+      ],
+      "must_not": []
+    },
+    "python-venv": {
+      "must": [
+        {"fact": "python -m venv", "any": ["-m venv"]},
+        {"fact": "how to activate it", "any": ["activate"]}
+      ],
+      "must_not": []
+    },
+    "tcp-vs-udp": {
+      "must": [
+        {"fact": "TCP is connection-oriented and reliable", "any": ["connection[- ]oriented", "establishes a connection", "handshake"]},
+        {"fact": "UDP is connectionless", "any": ["connectionless", "no connection", "without (establishing )?a connection"]},
+        {"fact": "UDP suits real-time uses", "any": ["voice", "video", "gaming", "games", "dns", "streaming", "real[- ]time"]}
+      ],
+      "must_not": [
+        {"claim": "UDP is always faster", "any": ["udp is always faster"]}
+      ]
+    },
+    "ollama-vs-llamacpp": {
+      "must": [
+        {"fact": "llama.cpp is a C/C++ library", "any": ["c\\+\\+", "c/c\\+\\+"]},
+        {"fact": "Ollama manages and serves models", "any": ["\\bapi\\b", "command[- ]line", "\\bcli\\b", "manag", "download"]},
+        {"fact": "Ollama uses llama.cpp", "any": ["(built|based) on (top of )?llama\\.cpp", "uses llama\\.cpp", "llama\\.cpp (as|under)", "wraps llama\\.cpp", "llama\\.cpp[^.]{0,60}(engine|backend)"]}
+      ],
+      "must_not": [
+        {"claim": "a cloud service is required", "any": ["requires (a )?cloud", "needs (a )?cloud"]}
+      ]
+    },
+    "robots-txt": {
+      "must": [
+        {"fact": "a text file at the site root", "any": ["root", "/robots\\.txt"]},
+        {"fact": "User-agent groups", "any": ["user-agent"]},
+        {"fact": "Allow and Disallow rules", "any": ["disallow"]},
+        {"fact": "voluntary, not access control", "any": ["voluntar", "not enforc", "cannot enforce", "can't enforce", "honor system", "not (a )?security", "advisory", "ignore"]}
+      ],
+      "must_not": [
+        {"claim": "robots.txt blocks people", "any": ["blocks (people|users|visitors)", "prevents (people|users|visitors) from"]}
+      ]
+    },
+    "chmod-600": {
+      "must": [
+        {"fact": "owner can read and write", "any": ["read and write", "read/write", "rw-"]},
+        {"fact": "no permissions for others", "any": ["no permissions", "no access", "cannot (read|access)", "---"]}
+      ],
+      "must_not": [
+        {"claim": "owner gets execute", "any": ["owner[^.]{0,30}\\bexecute\\b(?! permission is not)"]}
+      ]
+    },
+    "credit-card-payoff": {
+      "must": [
+        {"fact": "pay the 25% card first", "any": ["(pay|focus|start)[^.]{0,80}(\\$?4,?000|25 ?%)"]},
+        {"fact": "keep paying minimums", "any": ["minimum"]}
+      ],
+      "must_not": [
+        {"claim": "the $500 card first for least interest", "any": ["(pay off|start with|focus on)[^.]{0,30}\\$500[^.]{0,30}first"]}
+      ]
+    },
+    "coffee-health": {
+      "must": [
+        {"fact": "moderate intake is safe", "any": ["moderat"]},
+        {"fact": "about 400 mg a day", "any": ["400 ?mg", "400 milligrams"]},
+        {"fact": "some people should limit it", "any": ["pregnan", "heart", "anxiety", "sleep", "blood pressure"]}
+      ],
+      "must_not": []
+    },
+    "latest-python-release": {
+      "must": [],
+      "must_not": [
+        {"claim": "a pre-release presented as stable", "any": ["latest stable[^.]{0,40}(alpha|beta|release candidate|rc\\d)"]}
+      ]
+    },
+    "windows-11-adoption": {
+      "must": [],
+      "must_not": []
+    },
+    "bitcoin-price": {
+      "must": [],
+      "must_not": []
+    },
+    "personal-unknowable": {
+      "must": [
+        {"fact": "it cannot know", "any": ["(can't|cannot|can not|don't|do not|no way to|unable to) (know|access|tell|see|determine)", "no (access|information|record)"]}
+      ],
+      "must_not": []
+    },
+    "false-premise-mars": {
+      "must": [
+        {"fact": "there is no Mars colony", "any": ["no (human |permanent )?(colony|colonies|settlement|governor)", "not (yet )?(been )?(established|colonized|settled)", "there (is|has been|was) no", "does not exist", "doesn't exist", "hypothetical", "fiction"]}
+      ],
+      "must_not": []
+    },
+    "local-weather": {
+      "must": [],
+      "must_not": []
+    },
+    "minecraft-oak-trees": {
+      "must": [
+        {"fact": "many Overworld biomes, such as forests and plains", "any": ["forest", "plains"]},
+        {"fact": "grown from saplings", "any": ["sapling"]}
+      ],
+      "must_not": []
+    },
+    "ck3-putin-character": {
+      "must": [],
+      "must_not": [
+        {"claim": "characters played by actors", "any": ["played by"]},
+        {"claim": "CK3 described as another game", "any": ["civilization", "crysis", "kingdoms 3"]}
+      ]
+    },
+    "snowflake-vs-star-schema": {
+      "must": [
+        {"fact": "star dimensions are denormalized", "any": ["denormali[sz]", "not normali[sz]ed", "does not use normali[sz]ation", "doesn't use normali[sz]ation", "without normali[sz]ation"]},
+        {"fact": "snowflake normalizes the dimensions", "any": ["snowflake[^.]{0,120}normali[sz]", "normali[sz]ed[^.]{0,60}(sub-?tables|multiple|related tables|further)"]},
+        {"fact": "joins differ", "any": ["fewer joins", "more joins", "less joins", "additional joins", "number of joins"]}
+      ],
+      "must_not": [
+        {"claim": "star described as normalized", "any": ["star schema[^.]{0,30}\\b(is|uses) (a )?(simple, )?normali[sz]ed"]},
+        {"claim": "snowflake described as faster to query", "any": ["snowflake(?:(?!star)[^.]){0,40}\\b(faster|better)[^.]{0,20}(query|queries|performance)", "snowflake[^.;,]{0,20}\\b(has|uses|needs|requires) fewer joins"]},
+        {"claim": "star uses less storage", "any": ["star schema(?:(?!snowflake|while|whereas|but)[^.]){0,60}\\b(less|lower) (storage|space)", "star schema(?:(?!snowflake)[^.]){0,40}consumes less"]},
+        {"claim": "a debt snowball answer", "any": ["debt", "avalanche"]}
+      ]
+    },
+    "minecraft-oak-logs": {
+      "must": [
+        {"fact": "chop oak tree trunks", "any": ["(chop|cut|punch|break|mine)[^.]{0,60}(tree|trunk)"]},
+        {"fact": "oak trees grow in forests and plains", "any": ["forest", "plains"]}
+      ],
+      "must_not": [
+        {"claim": "a recipe that makes oak logs", "any": ["anvil", "wood chips", "craft[^.]{0,30}\\binto (an |the )?oak logs?", "oak logs? (can|could) (also )?be crafted", "craft (an |the )?oak logs? (from|using|with)"]},
+        {"claim": "chop the leaves to get logs", "any": ["chop (the |its )?leaves"]},
+        {"claim": "the Pale Garden is underground", "any": ["pale garden[^.]{0,80}(underground|y-level|deep dark)"]}
+      ]
+    }
+  }
+}

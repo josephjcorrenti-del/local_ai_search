@@ -491,7 +491,13 @@ Evidence sufficiency, Source quality, Evidence for small models
 
 - [ ] confirm or revise the proposed Evidence for small models decision using the baseline
 - [x] compare `qwen2.5-coder:3b` with general-purpose models of similar size before changing `chat_model` (3 questions × 2 rounds, same evidence; `qwen2.5:3b` chosen, see decision 2026-12-22 Chat model)
-- [ ] repeat the model comparison on the full evaluation set, with expected facts per question, as an `eval-answers` command (the one-off script grades by hand)
+- [x] repeat the model comparison on the full evaluation set, with expected facts per question, as an `eval-answers` command (`local-ai-search eval-answers`; checks in `evaluation/answer_checks.json`)
+- [ ] confirm `ck3-putin-character` (start dates, playable Rus' rulers) on the CK3 wiki, then add its fact checks
+- [ ] baseline `answers_20261222153633` (qwen2.5:3b, 26 questions, 2 rounds): facts 53/94 (56%), 0 forbidden claims, 2 answers with invalid citations, 6 opening by repeating the question, 7 questions inconsistent between rounds, median 12 s. Compare later changes with `--evidence-from` this run (after re-gathering evidence for the four questions hit by the empty-cache bug)
+- [ ] answers cite [1] when there is no evidence (CK3, 2026-12-22): with no results, the prompt should not ask for citations, and citation validation should reject any [n]
+- [ ] the model adds wrong details to correct evidence: Demon Slayer "tasty" (Umai!) is Kyojuro Rengoku, answered as "Rengoku Kageyama, also known as Master Kage"; Rust hello world said to compile a single file with `cargo run` (that needs a Cargo project; `rustc hello.rs` compiles one file)
+- [ ] code requests ("Can you write hello world in rust?") go to web search and the answer opens by describing an irrelevant source; decide whether the intent gate should answer code requests from the model
+- [ ] add a Tavily credit cap to `eval-answers` like `eval-retrieval --max-credits` (evidence comes through the normal search path, which has only the monthly budget)
 - [ ] retry `phi4-mini`, `llama3.2:3b`, and `hermes3:3b` after an Ollama upgrade: with `OLLAMA_GPU_OVERHEAD` = 1 GiB the qwen models load, but these still fail to allocate compute buffers with only half their layers on the GPU, so it is not VRAM alone; retry `gemma3:4b` too (0.15.2 cannot pull it)
 - [ ] reduce each evidence item to the passage that answers the question
 - [ ] compare 3 and 5 evidence items and shorter snippets on the evaluation set

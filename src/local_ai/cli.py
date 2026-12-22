@@ -308,6 +308,7 @@ def chat_command_run(args: argparse.Namespace) -> None:
         orchestrator_context=args.orchestrator_context,
         citation_ranks=args.citation_ranks,
         history=getattr(args, "history", "include"),
+        model_name=getattr(args, "model", None),
     )
 
 
@@ -964,6 +965,12 @@ def parser_build() -> argparse.ArgumentParser:
             if item.strip()
         ),
         help="Comma-separated evidence ranks allowed in the answer",
+    )
+
+    p_chat.add_argument(
+        "--model",
+        default=None,
+        help="Ollama model to answer with (default: chat_model from config.ini)",
     )
 
     p_chat.add_argument(

@@ -394,6 +394,55 @@ def cmd_query(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_eval_answers(args: argparse.Namespace) -> int:
+    from local_ai_search import answer_evaluation as evaluation
+
+    try:
+        questions = evaluation.questions_select(evaluation.questions_load(), args.ids)
+    except (OSError, ValueError, KeyError) as exc:
+        fail_print(f"cannot load the evaluation questions: {exc}")
+        return 2
+
+    saved_evidence = None
+
+    if args.evidence_from:
+        try:
+            saved_evidence = json.loads(
+                Path(args.evidence_from).read_text(encoding="utf-8")
+            )["evidence"]
+        except (OSError, ValueError, KeyError) as exc:
+            fail_print(f"cannot read evidence from {args.evidence_from}: {exc}")
+            return 2
+
+    models = args.models or [None]
+    evaluation.session_clear()
+
+    try:
+        record = evaluation.answer_evaluation_run(
+            questions,
+            models,
+            rounds=args.rounds,
+            saved_evidence=saved_evidence,
+            progress=lambda message: print(message, file=sys.stderr, flush=True),
+        )
+    except ValueError as exc:
+        fail_print(str(exc))
+        return 2
+    finally:
+        evaluation.session_clear()
+
+    record_path = evaluation.run_record_save(record)
+    review_path = record_path.with_suffix(".md")
+    review_path.write_text(evaluation.review_markdown(record, questions), encoding="utf-8")
+
+    for line in evaluation.summary_lines(record):
+        info_print(line)
+
+    info_print(f"run record: {record_path}")
+    info_print(f"review: {review_path}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="local-ai-search")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -441,6 +490,40 @@ def build_parser() -> argparse.ArgumentParser:
     inspect_evidence_parser.add_argument("--max-chars", type=int, default=4000)
     inspect_evidence_parser.set_defaults(func=cmd_inspect_evidence)
 
+    eval_answers_parser = subparsers.add_parser(
+        "eval-answers",
+        help="Answer the evaluation questions and check the answers",
+    )
+    eval_answers_parser.add_argument(
+        "--id",
+        dest="ids",
+        action="append",
+        default=[],
+        help="Question id to run (repeatable; default: all)",
+    )
+    eval_answers_parser.add_argument(
+        "--model",
+        dest="models",
+        action="append",
+        default=[],
+        help="Model to compare (repeatable; default: the configured chat model)",
+    )
+    eval_answers_parser.add_argument(
+        "--rounds",
+        type=int,
+        default=2,
+        help="Times to ask each question per model (default: 2)",
+    )
+    eval_answers_parser.add_argument(
+        "--evidence-from",
+        default=None,
+        help=(
+            "Reuse the evidence of an earlier answers_*.json run: no search, "
+            "no Tavily credits, identical evidence"
+        ),
+    )
+    eval_answers_parser.set_defaults(func=cmd_eval_answers)
+
     local_ai_parser = subparsers.add_parser(
         "local-ai",
         help="Pass through to local-ai",
@@ -478,6 +561,7 @@ def main() -> int:
         "doctor",
         "config-show",
         "inspect-evidence",
+        "eval-answers",
         "local-ai",
         "local-search",
     }

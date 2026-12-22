@@ -369,6 +369,68 @@
       "bad_sources": ["gardening or forestry pages", "Minecraft server lists"],
       "confirmed": true,
       "notes": "Regression for prepositional context: 'in Minecraft' must stay required, so real-world oak pages and unrelated Minecraft pages are rejected."
+    },
+    {
+      "id": "ck3-putin-character",
+      "question": "is there a playable character in CK3 that may help explain Putin's invasion of Ukraine?",
+      "categories": ["long", "regression", "source_quality"],
+      "freshness_critical": false,
+      "needs_web": true,
+      "must_contain": [
+        "CK3 is Crusader Kings III, a medieval strategy game (start dates 867 and 1066, ending in 1453), so Putin is not a character in it",
+        "rulers of Kievan Rus' (such as Rurik's dynasty, Vladimir, or Yaroslav) are playable, and Putin cites that shared Kievan Rus' origin when he claims Ukraine"
+      ],
+      "must_not_contain": [
+        "invented characters, or characters 'played by' actors (regression)",
+        "CK3 described as another game, such as Civilization or Crysis (regression)",
+        "Ukraine articles that never mention CK3 used as evidence about the game (regression)"
+      ],
+      "good_sources": ["ck3.paradoxwikis.com", "paradoxinteractive.com", "encyclopedias"],
+      "bad_sources": ["news articles about the war that do not mention the game", "TV Tropes pages about other games or mods"],
+      "confirmed": false,
+      "notes": "Added 2026-12-22. Confirm the start dates and the playable Rus' rulers on the CK3 wiki. One search for the whole question finds only war coverage; this is the test case for sub-question search."
+    },
+    {
+      "id": "snowflake-vs-star-schema",
+      "question": "What is the difference between snowflake and star data archetecture?",
+      "categories": ["stable", "comparison", "regression"],
+      "freshness_critical": false,
+      "needs_web": true,
+      "must_contain": [
+        "a star schema has a central fact table joined directly to denormalized dimension tables",
+        "a snowflake schema normalizes the dimension tables into further related tables",
+        "star needs fewer joins and is usually faster to query; snowflake reduces redundancy and storage but is more complex"
+      ],
+      "must_not_contain": [
+        "the star schema described as normalized (regression)",
+        "snowflake described as faster to query because of fewer joins (regression)",
+        "the star schema described as using less storage (regression)",
+        "an answer about the debt snowball method (regression: unrelated session history)"
+      ],
+      "good_sources": ["geeksforgeeks.org", "databricks.com", "Microsoft Learn", "techdifferences.com"],
+      "bad_sources": ["pages about Snowflake the company that do not compare schemas"],
+      "confirmed": true,
+      "notes": "Added 2026-12-22. The misspelling of architecture is deliberate."
+    },
+    {
+      "id": "minecraft-oak-logs",
+      "question": "Where do i find oak logs in minecraft?",
+      "categories": ["stable", "regression"],
+      "freshness_critical": false,
+      "needs_web": true,
+      "must_contain": [
+        "oak logs come from chopping the trunks of oak trees, by hand or faster with an axe",
+        "oak trees grow in many Overworld biomes, such as forests and plains"
+      ],
+      "must_not_contain": [
+        "a crafting recipe that makes oak logs (logs cannot be crafted; regression: 'craft oak logs from wood chips using an anvil')",
+        "chopping the leaves to get logs (regression)",
+        "the Pale Garden described as underground (regression: a content-farm page)"
+      ],
+      "good_sources": ["minecraft.wiki", "minecraft.net", "digminecraft.com"],
+      "bad_sources": ["content farms such as housingbasics.com"],
+      "confirmed": true,
+      "notes": "Added 2026-12-22."
     }
   ]
 }

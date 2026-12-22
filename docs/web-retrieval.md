@@ -226,6 +226,39 @@ questions that did not need the web but got results anyway.
 * Each run is saved to `data/local_search/evaluation/retrieval_<time>.json`
   for comparison with later runs.
 
+### Answer evaluation
+
+`local-ai-search eval-answers` asks the same questions through the full
+integrated path (intent gate, evidence, prompt, `local_ai`) and checks the
+answers:
+
+```bash
+local-ai-search eval-answers                                  # all questions, chat model, 2 rounds
+local-ai-search eval-answers --id ck3-putin-character         # one question; repeat --id for more
+local-ai-search eval-answers --model qwen2.5:3b --model qwen3:4b   # compare models
+local-ai-search eval-answers --rounds 3                       # ask each question 3 times
+local-ai-search eval-answers --evidence-from data/local_ai_search/evaluation/answers_<time>.json
+```
+
+* Evidence is gathered once per question and shared by every model and
+  round. `--evidence-from` reuses the evidence stored in an earlier run:
+  no search, no Tavily credits, and identical evidence, so only the model
+  or prompt changes between runs. A fresh run searches like a normal
+  question (cached results first; at most one Tavily search per question,
+  within the monthly budget).
+* `evaluation/answer_checks.json` holds patterns per question: facts that
+  must appear and claims that must not. Unconfirmed questions get no fact
+  checks. Each answer is also checked for citations that name no evidence
+  item, evidence that was not cited, and opening by repeating the question.
+* Each question is asked `--rounds` times; questions whose fact count
+  changes between rounds are listed as inconsistent.
+* Answers use the `eval-answers` session with history excluded, cleared
+  before and after the run.
+* Each run writes `data/local_ai_search/evaluation/answers_<time>.json`
+  (the record, with the evidence) and `answers_<time>.md`, a review file
+  that lists every answer with the question's must_contain and
+  must_not_contain items for a person to judge what patterns cannot.
+
 ## Tests
 
 Tests never use the network. `LOCAL_SEARCH_DISABLE_NETWORK=1` makes network

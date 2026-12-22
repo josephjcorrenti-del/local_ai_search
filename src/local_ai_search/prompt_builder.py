@@ -123,7 +123,16 @@ def run_query(
     query: str,
     evidence: dict,
     session_name: str | None = None,
+    *,
+    history: str = "auto",
+    model: str | None = None,
 ) -> str:
+    """Answer a query from an evidence package through local_ai.
+
+    ``history`` and ``model`` default to what integrated answers use (only
+    related session turns; the configured chat model). The answer
+    evaluation passes ``history="exclude"`` and a model to compare.
+    """
     orchestrator_context = build_prompt(
         query,
         evidence,
@@ -147,7 +156,8 @@ def run_query(
         query,
         session_name=session_name,
         orchestrator_context=orchestrator_context,
-        history="auto",
+        history=history,
+        **({"model": model} if model is not None else {}),
         **citation_options,
     )
 
