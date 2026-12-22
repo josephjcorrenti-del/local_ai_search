@@ -492,7 +492,7 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [ ] confirm or revise the proposed Evidence for small models decision using the baseline
 - [x] compare `qwen2.5-coder:3b` with general-purpose models of similar size before changing `chat_model` (3 questions × 2 rounds, same evidence; `qwen2.5:3b` chosen, see decision 2026-12-22 Chat model)
 - [ ] repeat the model comparison on the full evaluation set, with expected facts per question, as an `eval-answers` command (the one-off script grades by hand)
-- [ ] retry `phi4-mini`, `llama3.2:3b`, and `hermes3:3b` once Ollama leaves VRAM headroom (their load failures were out-of-memory compute buffers, not incompatibility); retry `gemma3:4b` after an Ollama upgrade (0.15.2 cannot pull it)
+- [ ] retry `phi4-mini`, `llama3.2:3b`, and `hermes3:3b` after an Ollama upgrade: with `OLLAMA_GPU_OVERHEAD` = 1 GiB the qwen models load, but these still fail to allocate compute buffers with only half their layers on the GPU, so it is not VRAM alone; retry `gemma3:4b` too (0.15.2 cannot pull it)
 - [ ] reduce each evidence item to the passage that answers the question
 - [ ] compare 3 and 5 evidence items and shorter snippets on the evaluation set
 - [ ] evaluate citation-to-claim alignment and uncited evidence-backed claims (example: the debt snowball answer cited Fidelity but reversed which method saves more interest) (moved from Quality validation)

@@ -913,3 +913,9 @@ against 41 fully on the GPU). `phi3:mini` and `qwen3:4b` load because
 Ollama already splits them between GPU and CPU. The excluded models should
 be retested once Ollama leaves VRAM headroom.
 
+Update: with `OLLAMA_GPU_OVERHEAD=1073741824` in the Ollama service,
+`qwen2.5:3b` and `qwen2.5-coder:3b` load reliably (23 of 37 layers on the
+GPU, about 20 tokens/s). `llama3.2:3b`, `hermes3:3b`, and `phi4-mini` still
+fail with only half their layers on the GPU, so their failure is not VRAM
+alone; they stay excluded until an Ollama upgrade.
+
