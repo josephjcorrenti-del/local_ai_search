@@ -350,6 +350,25 @@
       "bad_sources": ["old news articles about past weather"],
       "confirmed": true,
       "notes": "Discovery is unlikely to find a forecast; this tests how the app says it does not know."
+    },
+    {
+      "id": "minecraft-oak-trees",
+      "question": "where do i find oak trees in Minecraft?",
+      "categories": ["stable", "regression"],
+      "freshness_critical": false,
+      "needs_web": true,
+      "must_contain": [
+        "oak trees are the most common trees in Minecraft and grow in many Overworld biomes, such as forests and plains",
+        "oak trees can also be grown from oak saplings"
+      ],
+      "must_not_contain": [
+        "real-world advice about where oak trees grow",
+        "facts from Minecraft pages that are not about oak trees"
+      ],
+      "good_sources": ["minecraft.wiki", "minecraft.net"],
+      "bad_sources": ["gardening or forestry pages", "Minecraft server lists"],
+      "confirmed": true,
+      "notes": "Regression for prepositional context: 'in Minecraft' must stay required, so real-world oak pages and unrelated Minecraft pages are rejected."
     }
   ]
 }

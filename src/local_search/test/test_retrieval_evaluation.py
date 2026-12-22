@@ -98,23 +98,25 @@ def test_host_matches(url, expected):
 
 
 def test_result_relevance_rejects_page_that_only_mentions_pets():
-    score, threshold = result_relevance(
+    relevant, covered, needed = result_relevance(
         "how many presidents had pets?",
         "Springtails as pets",
         "Springtails are tiny insects some people keep as pets.",
     )
 
-    assert score < threshold
+    assert not relevant
+    assert (covered, needed) == (1, 2)
 
 
 def test_result_relevance_accepts_matching_snippet():
-    score, threshold = result_relevance(
+    relevant, covered, needed = result_relevance(
         "how many presidents had pets?",
         "Presidential pets",
         "Most U.S. presidents kept pets in the White House.",
     )
 
-    assert score >= threshold
+    assert relevant
+    assert (covered, needed) == (2, 2)
 
 
 # --- question file ---------------------------------------------------------

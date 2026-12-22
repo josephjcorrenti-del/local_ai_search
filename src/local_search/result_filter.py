@@ -1,0 +1,158 @@
+"""Filter provider results before they count as evidence.
+
+Applied by the retrieval chain to every provider's results, fresh or
+cached, so discovery and Tavily are held to the same rules:
+
+* excluded domains: sites that are rarely useful evidence (social media,
+  homework-answer farms), configured in ``[retrieval] excluded_domains``
+* script: with ``latin_script_only``, results written mostly in a
+  non-Latin script (Chinese, Japanese, Cyrillic, Arabic, ...) are dropped
+  unless the question itself is. This cannot tell English from other
+  Latin-script languages such as Spanish.
+* relevance: the result's title plus one line of its snippet must cover
+  the question (see ``query_relevance``). A question with no chunks (for
+  example one written only in a non-Latin script, which the chunk rule
+  cannot read) cannot be judged, so its results are not dropped for
+  relevance.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from urllib.parse import urlsplit
+
+from local_search.provider_contract import SearchProviderResult
+from local_search.query_relevance import (
+    best_passage_score,
+    query_chunks,
+    score_relevant,
+)
+
+DEFAULT_EXCLUDED_DOMAINS = (
+    # social media
+    "facebook.com",
+    "instagram.com",
+    "linkedin.com",
+    "pinterest.com",
+    "threads.com",
+    "threads.net",
+    "tiktok.com",
+    "twitter.com",
+    "x.com",
+    # homework-answer and question farms
+    "answers.com",
+    "brainly.com",
+    "brainly.in",
+    "chegg.com",
+    "coursehero.com",
+    "gauthmath.com",
+    "quizlet.com",
+    "studyx.ai",
+    "testbook.com",
+    "vedantu.com",
+    # shopping
+    "alibaba.com",
+)
+
+# Share of letters outside the Latin script above which a text counts as
+# written in another script.
+NON_LATIN_LIMIT = 0.3
+
+REASON_EXCLUDED_DOMAIN = "excluded_domain"
+REASON_NON_LATIN = "non_latin_script"
+REASON_NOT_RELEVANT = "not_relevant"
+
+
+@dataclass(frozen=True)
+class ResultFilterSettings:
+    excluded_domains: tuple[str, ...] = DEFAULT_EXCLUDED_DOMAINS
+    latin_script_only: bool = True
+
+
+@dataclass(frozen=True)
+class FilterOutcome:
+    kept: tuple[SearchProviderResult, ...]
+    # (reason, count) pairs, sorted by reason
+    dropped: tuple[tuple[str, int], ...] = ()
+
+
+def domains_parse(value: str) -> tuple[str, ...]:
+    """Parse a comma- or newline-separated domain list from config."""
+    domains: list[str] = []
+
+    for item in value.replace("\n", ",").split(","):
+        domain = item.strip().lower().removeprefix("www.").strip(".")
+
+        if domain and domain not in domains:
+            domains.append(domain)
+
+    return tuple(domains)
+
+
+def domain_excluded(url: str, domains: Iterable[str]) -> bool:
+    """True when the URL's host is an excluded domain or one of its subdomains."""
+    host = (urlsplit(url).hostname or "").lower().rstrip(".")
+
+    if not host:
+        return False
+
+    return any(host == domain or host.endswith("." + domain) for domain in domains)
+
+
+def non_latin_share(text: str) -> float:
+    """Share of the text's letters that are outside the Latin script."""
+    letters = [char for char in text if char.isalpha()]
+
+    if not letters:
+        return 0.0
+
+    # Basic Latin through Latin Extended-B covers English and the
+    # accented letters of other Latin-script languages.
+    non_latin = sum(1 for char in letters if ord(char) > 0x024F)
+    return non_latin / len(letters)
+
+
+def results_filter(
+    query: str,
+    results: Sequence[SearchProviderResult],
+    settings: ResultFilterSettings,
+) -> FilterOutcome:
+    """Keep the results that may be used as evidence for the query."""
+    check_script = (
+        settings.latin_script_only and non_latin_share(query) <= NON_LATIN_LIMIT
+    )
+    chunks = query_chunks(query)
+    kept: list[SearchProviderResult] = []
+    dropped: Counter[str] = Counter()
+
+    for result in results:
+        if domain_excluded(result.url, settings.excluded_domains):
+            dropped[REASON_EXCLUDED_DOMAIN] += 1
+        elif check_script and (
+            non_latin_share(f"{result.title} {result.snippet}") > NON_LATIN_LIMIT
+        ):
+            dropped[REASON_NON_LATIN] += 1
+        elif chunks and not score_relevant(
+            chunks,
+            best_passage_score(chunks, result.snippet, title=result.title),
+        ):
+            dropped[REASON_NOT_RELEVANT] += 1
+        else:
+            kept.append(result)
+
+    return FilterOutcome(
+        kept=tuple(kept),
+        dropped=tuple(sorted(dropped.items())),
+    )
+
+
+def dropped_text(dropped: Sequence[tuple[str, int]]) -> str | None:
+    """Describe dropped results for logs and attempt details."""
+    if not dropped:
+        return None
+
+    total = sum(count for _, count in dropped)
+    reasons = ", ".join(f"{reason.replace('_', ' ')} {count}" for reason, count in dropped)
+    return f"filtered out {total} result{'s' if total != 1 else ''} ({reasons})"

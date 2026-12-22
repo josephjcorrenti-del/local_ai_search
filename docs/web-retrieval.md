@@ -71,6 +71,8 @@ To turn Tavily off, set `[tavily] enabled = false`. Discovery still runs.
 [retrieval]
 min_results = 2          # fewer relevant results than this tries the next provider
 discovery_enabled = true
+excluded_domains = facebook.com, instagram.com, ...   # see Result filtering
+latin_script_only = true
 
 [tavily]
 enabled = true
@@ -80,6 +82,7 @@ timeout_seconds = 20
 monthly_credit_budget = 1000
 freshness_reserve = 100
 key_file = ~/.config/local_ai_search/tavily_api_key
+language = en            # Tavily returns only results in this language
 ```
 
 ## Tavily credit budget
@@ -126,10 +129,55 @@ Discovery is bounded so it stays polite and fast:
 * only public addresses: private, loopback, and link-local addresses are
   refused, including after redirects
 
-A page counts as relevant only when one passage (the title or one line)
-contains enough of the question's meaningful words: all of them for
-questions with 3 or fewer, otherwise at least half. Pages with identical
-content are counted once.
+Discovery never fetches excluded domains (see below), and it keeps a page
+only when it passes the relevance rule. Pages with identical content are
+counted once.
+
+## Result filtering
+
+Every provider's results, fresh or cached, pass the same filter before
+they count toward `min_results` or reach the model. A provider whose
+results are all removed counts as finding nothing, so the next provider
+is tried.
+
+**Relevance.** The question is split into topic chunks at words that carry
+no topic (articles, prepositions, pronouns, question words, and asking
+words such as find, create, difference, between, compare). What remains is
+almost always a noun phrase, so adjectives stay with their noun:
+
+| Question | Chunks |
+|---|---|
+| where do i find oak trees in Minecraft? | `oak tree`, `minecraft` |
+| what is the difference between TCP and UDP | `tcp`, `udp` |
+| how do I create a python virtual environment? | `python virtual environment` |
+
+A result is relevant when its title plus one line of its snippet covers
+every chunk. A lone chunk needs about two thirds of its words (both words
+of "linux mint", so "mint tea" fails); with several chunks, about half of
+each is enough. Questions that split into more than three chunks (long,
+detailed questions) need about half of their chunks. Plurals are reduced
+("trees" matches "tree"). Prepositions are ignored, but the words after
+them are not: "in Minecraft" makes Minecraft required.
+
+Limits: no synonyms ("venv" does not match "virtual environment"); a topic
+word on the asking list ("Find My iPhone") is ignored; questions written in
+a non-Latin script cannot be split, so their results are not judged for
+relevance.
+
+**Excluded domains.** `[retrieval] excluded_domains` lists sites that are
+never used as evidence (social media, homework-answer farms). They are also
+sent to Tavily as `exclude_domains`, so they do not take result slots, and
+discovery never fetches them. An empty value excludes nothing; leaving the
+option out uses the built-in list.
+
+**Language.** `[tavily] language = en` asks Tavily to return only English
+results. `[retrieval] latin_script_only` drops results from any provider
+written mostly in a non-Latin script (Chinese, Japanese, Cyrillic, ...),
+unless the question is; it cannot tell English from Spanish or German.
+
+The search cache keeps each provider's unfiltered response, so changing
+these settings also applies to cached results. Saved search artifacts hold
+only the results that passed.
 
 ## Files
 
@@ -163,13 +211,15 @@ local-search eval-retrieval --no-cache           # ignore cached outcomes (spend
 local-search eval-retrieval --json               # print the full run record
 ```
 
-For each question it prints the status, the provider, relevant results out of
-all results, Tavily credits spent, and time. Flags mark web questions with
+The run uses the same result filter as real searches, so the results it
+records are the ones a model would get; the run record counts what the
+filter removed for each question, by reason. For each question it prints
+the status, the provider, relevant results out of all results, Tavily
+credits spent, and time. Flags mark web questions with
 nothing relevant, results from a question's bad example sources, and
 questions that did not need the web but got results anyway.
 
-* Relevance uses the discovery passage check on each result's title and
-  snippet, for every provider.
+* Relevance uses the chunk rule above on each result's title and snippet.
 * Cached outcomes are reused by default, so repeat runs are free. Once the
   cap is reached, Tavily declines new searches but its cached results are
   still used.

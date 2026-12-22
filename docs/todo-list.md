@@ -473,15 +473,17 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [ ] mark retrievals below `min_results` as partial and do not cache partial results as complete answers
 - [ ] stop a below-minimum discovery result from satisfying the integrated cache lookup, so Tavily is still tried for that question (moved from Quality validation)
 - [ ] decide whether freshness-critical questions consult Tavily even when discovery finds enough results
-- [ ] never pass evidence that failed the relevance check to the model
+- [x] never pass web evidence that failed the relevance check to the model (chunk rule applied to every provider's results, fresh or cached)
+- [ ] apply the same relevance check to local-index evidence before it reaches the model
 
 #### Source quality
 
 - [ ] confirm or revise the proposed Source quality decision using the baseline
-- [ ] add a configurable result language and drop pages in other languages
-- [ ] add a configurable excluded-domain list applied to discovery and Tavily
+- [x] add a configurable result language and drop pages in other languages (Tavily `language`; `latin_script_only` for all providers; Latin-script languages other than English are not detected for discovery)
+- [x] add a configurable excluded-domain list applied to discovery and Tavily
 - [ ] rank user-generated sites below other sources and avoid them as discovery starting points
 - [ ] filter Tavily results below a configurable relevance score inside the provider
+- [ ] grow the asking-word list and add synonyms only when the evaluation set shows misses; consider keeping capitalized or quoted words ("Find My iPhone") as topic words
 - [ ] prefer primary and authoritative sources when they are available
 
 #### Evidence for small models

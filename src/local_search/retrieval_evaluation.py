@@ -6,9 +6,11 @@ coverage, warnings, how many results pass the relevance check, which
 results come from good or bad example sources, and how many Tavily
 credits were spent. No model is involved.
 
-Relevance is judged the same way for every provider, with the discovery
-passage check applied to each result's title and snippet, so discovery
-and Tavily results are counted on one scale.
+The run uses the same result filter as real searches (excluded domains,
+script, relevance), so the results recorded are the ones a model would
+get; what the filter removed is counted per reason in ``dropped``. Each
+kept result is also scored with the chunk relevance rule on its title and
+snippet, so runs made with different rules can be compared.
 """
 
 from __future__ import annotations
@@ -26,16 +28,18 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from local_search.discovery import (
-    passage_relevance_score,
-    query_terms,
-    relevance_threshold,
+from local_search.query_relevance import (
+    best_passage_score,
+    chunks_needed,
+    query_chunks,
+    score_relevant,
 )
 from local_search.outcome_cache import OutcomeCache
 from local_search.paths import DATA_ROOT, REPO_ROOT
 from local_search.provider_config import (
     PROVIDER_USAGE_PATH,
     default_providers_build,
+    result_filter_build,
     retrieval_settings_load,
 )
 from local_search.provider_usage import ProviderUsageLedger
@@ -162,13 +166,11 @@ def host_matches(url: str, hints: frozenset[str]) -> bool:
     return False
 
 
-def result_relevance(query: str, title: str, snippet: str) -> tuple[int, int]:
-    """Return (score, threshold) for one result's title and snippet."""
-    terms = query_terms(query)
-    return (
-        passage_relevance_score(terms, snippet, title=title),
-        relevance_threshold(terms),
-    )
+def result_relevance(query: str, title: str, snippet: str) -> tuple[bool, int, int]:
+    """Return (relevant, chunks covered, chunks needed) for one result."""
+    chunks = query_chunks(query)
+    score = best_passage_score(chunks, snippet, title=title)
+    return score_relevant(chunks, score), score[0], chunks_needed(len(chunks))
 
 
 class CreditCappedProvider:
@@ -222,14 +224,16 @@ def question_evaluate(
     results: list[dict[str, Any]] = []
 
     for item in result.results:
-        score, threshold = result_relevance(question.question, item.title, item.snippet)
+        relevant, covered, needed = result_relevance(
+            question.question, item.title, item.snippet
+        )
         results.append(
             {
                 "title": item.title,
                 "url": item.url,
-                "relevance_score": score,
-                "relevance_threshold": threshold,
-                "relevant": score >= threshold,
+                "chunks_covered": covered,
+                "chunks_needed": needed,
+                "relevant": relevant,
                 "good_source": host_matches(item.url, good_hints),
                 "bad_source": host_matches(item.url, bad_hints),
             }
@@ -239,6 +243,7 @@ def question_evaluate(
         "id": question.id,
         "question": question.question,
         "categories": list(question.categories),
+        "chunks": [list(chunk) for chunk in query_chunks(question.question)],
         "needs_web": question.needs_web,
         "freshness_critical": question.freshness_critical,
         "status": result.status,
@@ -246,6 +251,7 @@ def question_evaluate(
         "coverage": result.coverage,
         "fetched_at": result.fetched_at.isoformat() if result.fetched_at else None,
         "warnings": list(result.warnings),
+        "dropped": dict(result.dropped),
         "attempts": [
             {
                 "provider": attempt.provider,
@@ -281,6 +287,7 @@ def _error_entry(
         "freshness_critical": question.freshness_critical,
         "status": "error",
         "error": f"{type(exc).__name__}: {exc}",
+        "dropped": {},
         "elapsed_ms": elapsed_ms,
         "credits_used": credits_used,
         "tavily_allowed": tavily_allowed,
@@ -306,6 +313,12 @@ def run_summary(entries: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "results": sum(entry["result_count"] for entry in entries),
         "relevant_results": sum(entry["relevant_count"] for entry in entries),
         "bad_source_results": sum(entry["bad_source_count"] for entry in entries),
+        "dropped_results": dict(
+            sum(
+                (Counter(entry.get("dropped") or {}) for entry in entries),
+                Counter(),
+            )
+        ),
         "good_source_results": sum(entry["good_source_count"] for entry in entries),
         "needs_web_without_relevant": [
             entry["id"]
@@ -333,6 +346,7 @@ def retrieval_evaluation_run(
     retrieve_fn: RetrieveFn = retrieve,
     clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
     on_entry: Callable[[dict[str, Any]], None] | None = None,
+    result_filter: Callable[..., Any] | None = None,
 ) -> dict[str, Any]:
     """Run every question through web retrieval and return the run record.
 
@@ -345,6 +359,7 @@ def retrieval_evaluation_run(
         raise ValueError("max_credits cannot be negative")
 
     settings = retrieval_settings_load(config_path)
+    result_filter = result_filter or result_filter_build(config_path)
     ledger = ProviderUsageLedger(usage_path)
     started_at = clock()
     entries: list[dict[str, Any]] = []
@@ -380,6 +395,7 @@ def retrieval_evaluation_run(
                     min_results=settings.min_results,
                     freshness_critical=question.freshness_critical,
                     cache=cache,
+                    result_filter=result_filter,
                 )
                 error: Exception | None = None
             except Exception as exc:  # one bad question must not end the run

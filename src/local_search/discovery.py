@@ -13,7 +13,7 @@ Tavily is the fallback when discovery finds nothing.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from functools import partial
@@ -40,6 +40,13 @@ from local_search.provider_contract import (
     SearchProviderResponse,
     SearchProviderResult,
 )
+from local_search.query_relevance import (
+    best_passage_score,
+    passage_score,
+    query_chunks,
+    score_relevant,
+)
+from local_search.result_filter import domain_excluded
 from local_search.robots import (
     RobotsRules,
     robots_rules_for_status,
@@ -125,56 +132,21 @@ def relevance_score(terms: frozenset[str], text: str) -> int:
     return len(terms & text_terms(text))
 
 
-def relevance_threshold(terms: frozenset[str]) -> int:
-    """Query words a passage must mention to count as relevant.
-
-    Questions with up to 3 meaningful words must match all of them, so
-    "presidents pets" cannot match a page that only mentions pets. Longer
-    questions must match at least half, rounded up.
-    """
-    if len(terms) <= 3:
-        return max(1, len(terms))
-
-    return (len(terms) + 1) // 2
-
-
-def passage_relevance_score(
-    terms: frozenset[str],
-    content_text: str,
-    *,
-    title: str | None = None,
-) -> int:
-    """Best score of any single passage, counting the title with each one.
-
-    Scoring passages instead of the whole page stops scattered matches,
-    such as "world" in one paragraph, "cup" in another, and a "2026" date
-    elsewhere, from adding up to a relevant-looking page.
-    """
-    title_text = (title or "").strip()
-    passages = [line.strip() for line in content_text.split("\n")]
-    passages = [line for line in passages if line] or [""]
-
-    return max(
-        relevance_score(terms, f"{title_text}\n{passage}")
-        for passage in passages
-    )
-
-
 def snippet_select(
-    terms: frozenset[str],
+    chunks: tuple[tuple[str, ...], ...],
     content_text: str,
     max_chars: int,
     *,
     title: str | None = None,
 ) -> str:
-    """Return the passage that mentions the most query terms.
+    """Return the line that covers the most of the question's chunks.
 
     Lines that only repeat the page title (or part of it, such as a
     heading) are skipped when the page has any other text, because the
     title is already shown separately.
     """
     best_line = ""
-    best_score = -1
+    best_score: tuple[int, int] = (-1, -1)
     title_text = (title or "").strip()
     lines = [line.strip() for line in content_text.split("\n")]
     lines = [line for line in lines if line]
@@ -187,7 +159,9 @@ def snippet_select(
 
     for line in lines:
 
-        score = relevance_score(terms, line)
+        # Scored with the title, as the relevance rule and the result filter
+        # do, so the chosen line is the one that made the page relevant.
+        score = passage_score(chunks, f"{title_text}\n{line}")
 
         if score > best_score:
             best_line = line
@@ -235,20 +209,26 @@ def known_source_urls_from_index(query: str, limit: int) -> list[str]:
 
     The index is searched for the whole query and for each meaningful word,
     because it requires every word of a search to match. Each URL is then
-    scored by how many query words its own title, URL, and snippet contain.
-    The index also matches artifact file paths, so a source is kept only
-    when its own text mentions at least half of the query's words.
+    judged by its own title, URL, and snippet: the index also matches
+    artifact file paths, so a source is kept only when its own text covers
+    at least half of the question's chunks (see ``query_relevance``). That
+    is looser than the evidence rule on purpose: a known source is only a
+    starting point for the crawl, and every page found from it is checked
+    against the full rule before it is used.
     """
     import sqlite3
 
     from local_search.storage import schema_init, search_get
 
     terms = query_terms(query)
+    chunks = query_chunks(query)
 
-    if not terms:
+    if not terms or not chunks:
         return []
 
-    scores: dict[str, int] = {}
+    seed_needed = -(-len(chunks) // 2)
+
+    scores: dict[str, tuple[int, int]] = {}
 
     try:
         schema_init()
@@ -265,8 +245,8 @@ def known_source_urls_from_index(query: str, limit: int) -> list[str]:
                     for key in ("title", "url", "snippet")
                 )
                 scores[url] = max(
-                    scores.get(url, 0),
-                    relevance_score(terms, text),
+                    scores.get(url, (0, 0)),
+                    passage_score(chunks, text),
                 )
     except sqlite3.Error as exc:
         log_event(
@@ -278,10 +258,10 @@ def known_source_urls_from_index(query: str, limit: int) -> list[str]:
         )
         return []
 
-    required = relevance_threshold(terms)
     ranked = sorted(
-        (url for url, score in scores.items() if score >= required),
-        key=lambda url: -scores[url],
+        (url for url, score in scores.items() if score[0] >= seed_needed),
+        key=lambda url: scores[url],
+        reverse=True,
     )
 
     return ranked[:limit]
@@ -332,6 +312,7 @@ class _DiscoveryRun:
         self.query = query
         self.limit = limit
         self.terms = query_terms(query)
+        self.chunks = query_chunks(query)
         self.started = provider.clock()
         self.frontier: list[_Candidate] = []
         self.queued: set[str] = set()
@@ -454,6 +435,9 @@ class _DiscoveryRun:
         via: str | None,
     ) -> None:
         if url in self.queued or depth > self.policy.max_depth:
+            return
+
+        if domain_excluded(url, self.provider.excluded_domains):
             return
 
         self.queued.add(url)
@@ -665,14 +649,17 @@ class _DiscoveryRun:
 
     def page_record(self, candidate: _Candidate, page: dict[str, Any]) -> None:
         self.recorded_urls.add(page["url"])
-        score = passage_relevance_score(
-            self.terms,
+        passage = best_passage_score(
+            self.chunks,
             page["content_text"],
             title=page.get("title"),
         )
 
-        if score < relevance_threshold(self.terms):
+        if not score_relevant(self.chunks, passage):
             return
+
+        # Rank by chunks covered, then by chunk words present.
+        score = passage[0] * 100 + passage[1]
 
         # The same page is often reachable under several URLs, such as
         # ?orderby= or ?page= variants; keep only the first copy.
@@ -721,7 +708,7 @@ class _DiscoveryRun:
 
         title = (page.get("title") or "").strip()
         snippet = snippet_select(
-            self.terms,
+            self.chunks,
             page["content_text"],
             self.policy.snippet_max_chars,
             title=title,
@@ -818,8 +805,11 @@ class DiscoveryProvider:
         page_dir: Path | None = None,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
+        excluded_domains: Sequence[str] = (),
     ) -> None:
         self.policy = policy or DiscoveryPolicy()
+        # Never fetched, so excluded sites cost no requests.
+        self.excluded_domains = tuple(excluded_domains)
         self.fetcher = fetcher or partial(
             web_resource_fetch,
             user_agent=USER_AGENT,

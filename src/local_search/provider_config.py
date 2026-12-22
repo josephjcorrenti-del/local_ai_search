@@ -7,13 +7,19 @@ only when discovery returns fewer than ``[retrieval] min_results``.
 from __future__ import annotations
 
 import configparser
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from local_search.config import _config_path
 from local_search.discovery import DiscoveryProvider
 from local_search.provider_usage import ProviderUsageLedger
-from local_search.retrieval_chain import RETRIEVAL_STATE_DIR
+from local_search.result_filter import (
+    DEFAULT_EXCLUDED_DOMAINS,
+    ResultFilterSettings,
+    domains_parse,
+    results_filter,
+)
+from local_search.retrieval_chain import RETRIEVAL_STATE_DIR, ResultFilter
 from local_search.search_provider import SearchProvider
 from local_search.tavily import (
     DEFAULT_KEY_FILE,
@@ -32,6 +38,15 @@ class RetrievalSettings:
 
     min_results: int = 2
     discovery_enabled: bool = True
+    excluded_domains: tuple[str, ...] = DEFAULT_EXCLUDED_DOMAINS
+    latin_script_only: bool = True
+
+    @property
+    def result_filter_settings(self) -> ResultFilterSettings:
+        return ResultFilterSettings(
+            excluded_domains=self.excluded_domains,
+            latin_script_only=self.latin_script_only,
+        )
 
     def __post_init__(self) -> None:
         if self.min_results < 1:
@@ -51,10 +66,25 @@ def retrieval_settings_load(config_path: Path | None = None) -> RetrievalSetting
         return RetrievalSettings()
 
     section = parser["retrieval"]
+    excluded = section.get("excluded_domains")
     return RetrievalSettings(
         min_results=section.getint("min_results", 2),
         discovery_enabled=section.getboolean("discovery_enabled", True),
+        excluded_domains=(
+            DEFAULT_EXCLUDED_DOMAINS if excluded is None else domains_parse(excluded)
+        ),
+        latin_script_only=section.getboolean("latin_script_only", True),
     )
+
+
+def result_filter_build(config_path: Path | None = None) -> ResultFilter:
+    """Return the configured filter for the retrieval chain."""
+    settings = retrieval_settings_load(config_path).result_filter_settings
+
+    def result_filter(query, results):
+        return results_filter(query, results, settings)
+
+    return result_filter
 
 
 def tavily_settings_load(config_path: Path | None = None) -> TavilySettings:
@@ -79,6 +109,7 @@ def tavily_settings_load(config_path: Path | None = None) -> TavilySettings:
         monthly_credit_budget=section.getint("monthly_credit_budget", 1_000),
         freshness_reserve=section.getint("freshness_reserve", 100),
         key_file=Path(section.get("key_file", str(DEFAULT_KEY_FILE)).strip()),
+        language=section.get("language", "").strip().lower(),
     )
 
 
@@ -93,12 +124,17 @@ def default_providers_build(
     providers: list[SearchProvider] = []
 
     if retrieval.discovery_enabled:
-        providers.append(DiscoveryProvider())
+        providers.append(
+            DiscoveryProvider(excluded_domains=retrieval.excluded_domains)
+        )
 
     if tavily.enabled:
         providers.append(
             TavilyProvider(
-                settings=tavily,
+                settings=replace(
+                    tavily,
+                    exclude_domains=retrieval.excluded_domains,
+                ),
                 ledger=ProviderUsageLedger(usage_path),
                 api_key=tavily_api_key_get(tavily.key_file),
             )

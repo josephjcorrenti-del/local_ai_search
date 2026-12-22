@@ -34,6 +34,8 @@ from local_search.provider_usage import ProviderUsageLedger, next_period_start
 
 
 TAVILY_PROVIDER_NAME = "tavily"
+# Tavily accepts at most this many exclude_domains.
+TAVILY_MAX_EXCLUDE_DOMAINS = 150
 TAVILY_SEARCH_URL = "https://api.tavily.com/search"
 TAVILY_API_KEY_ENV = "TAVILY_API_KEY"
 DEFAULT_KEY_FILE = Path("~/.config/local_ai_search/tavily_api_key")
@@ -65,6 +67,12 @@ class TavilySettings:
     enabled: bool = True
     search_depth: str = "basic"
     max_results: int = 5
+    # Sent to Tavily so excluded sites do not take result slots. Set from
+    # [retrieval] excluded_domains, not from [tavily].
+    exclude_domains: tuple[str, ...] = ()
+    # ISO 639-1 code such as "en". When set, Tavily drops results in other
+    # languages (filter_by_language). Empty sends no language filter.
+    language: str = ""
     timeout_seconds: float = 20.0
     monthly_credit_budget: int = 1_000
     freshness_reserve: int = 100
@@ -315,6 +323,23 @@ class TavilyProvider:
                 "max_results": max_results,
                 "include_answer": False,
                 "include_raw_content": False,
+                **(
+                    {
+                        "exclude_domains": list(
+                            self.settings.exclude_domains[:TAVILY_MAX_EXCLUDE_DOMAINS]
+                        )
+                    }
+                    if self.settings.exclude_domains
+                    else {}
+                ),
+                **(
+                    {
+                        "language": self.settings.language,
+                        "filter_by_language": True,
+                    }
+                    if self.settings.language
+                    else {}
+                ),
                 "include_images": False,
                 "include_usage": True,
             }

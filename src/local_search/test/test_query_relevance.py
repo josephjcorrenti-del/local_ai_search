@@ -1,0 +1,207 @@
+"""Chunk-based relevance and the shared result filter."""
+
+from __future__ import annotations
+
+import pytest
+
+from local_search.provider_contract import SearchProviderResult
+from local_search.query_relevance import (
+    chunks_needed,
+    query_chunks,
+    text_relevant,
+    word_normalize,
+)
+from local_search.result_filter import (
+    ResultFilterSettings,
+    domain_excluded,
+    domains_parse,
+    dropped_text,
+    non_latin_share,
+    results_filter,
+)
+
+# --- chunks ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("question", "chunks"),
+    [
+        ("where do i find oak trees in Minecraft?", (("oak", "tree"), ("minecraft",))),
+        ("what is the difference between TCP and UDP", (("tcp",), ("udp",))),
+        (
+            "how do I create a python virtual environment?",
+            (("python", "virtual", "environment"),),
+        ),
+        ("how many presidents had pets?", (("president",), ("pet",))),
+        ("Linux Mint", (("linux", "mint"),)),
+        ("chmod 600", (("chmod", "600"),)),
+        ("what is sqlite?", (("sqlite",),)),
+    ],
+)
+def test_query_chunks(question, chunks):
+    assert query_chunks(question) == chunks
+
+
+def test_query_chunks_fall_back_to_asking_words():
+    assert query_chunks("how does it work") == (("work",),)
+
+
+def test_query_chunks_drop_number_only_chunks():
+    chunks = query_chunks("I owe $2,000 at 18% APR")
+
+    assert ("2", "000") not in chunks
+    assert ("18", "apr") in chunks
+
+
+def test_query_chunks_of_nothing_meaningful_are_empty():
+    assert query_chunks("is it?") == ()
+    assert not text_relevant("is it?", "anything at all")
+
+
+@pytest.mark.parametrize(
+    ("word", "normalized"),
+    [("trees", "tree"), ("cities", "city"), ("glass", "glass"), ("bus", "bus"),
+     ("analysis", "analysis"), ("pets", "pet"), ("tcp", "tcp")],
+)
+def test_word_normalize(word, normalized):
+    assert word_normalize(word) == normalized
+
+
+def test_chunks_needed_relaxes_only_long_questions():
+    assert [chunks_needed(n) for n in range(1, 7)] == [1, 2, 3, 2, 3, 3]
+
+
+# --- relevance -------------------------------------------------------------
+
+RELEVANCE_CASES = [
+    ("where do i find oak trees in Minecraft?", "Oak trees in your garden",
+     "Where to find oak trees and how to plant them.", False),
+    ("where do i find oak trees in Minecraft?", "Minecraft servers",
+     "Find the best Minecraft servers to join.", False),
+    ("where do i find oak trees in Minecraft?", "Minecraft oak tree guide",
+     "Oak trees grow in forest and plains biomes.", True),
+    ("what is the difference between TCP and UDP", "Black, green, and white tea",
+     "What is the difference between black and green tea?", False),
+    ("what is the difference between TCP and UDP", "TCP vs UDP",
+     "TCP is connection-oriented; UDP is connectionless.", True),
+    ("how do I create a python virtual environment?",
+     "How to Create a New Text File in Python", "Create a text file with open().", False),
+    ("how do I create a python virtual environment?", "venv",
+     "Create a virtual environment for Python with python -m venv.", True),
+    ("how many presidents had pets?", "Springtails as pets",
+     "Springtails are tiny insects some people keep as pets.", False),
+    ("how many presidents had pets?", "Presidential pets",
+     "Most U.S. presidents kept pets in the White House.", True),
+    ("Linux Mint", "Mint tea", "Fresh mint leaves in hot water.", False),
+    ("Linux Mint", "Linux Mint", "A Linux distribution based on Ubuntu.", True),
+    ("are people converting to windows 11",
+     "3 reasons people are moving from Windows 11 back to Windows 10", "", True),
+]
+
+
+@pytest.mark.parametrize(("question", "title", "text", "expected"), RELEVANCE_CASES)
+def test_text_relevant(question, title, text, expected):
+    assert text_relevant(question, text, title=title) is expected
+
+
+def test_chunks_must_meet_in_one_passage():
+    text = "Minecraft has many biomes.\nOak trees are common in parks."
+
+    assert not text_relevant("where do i find oak trees in Minecraft?", text)
+
+
+def test_long_question_needs_about_half_its_chunks():
+    question = (
+        "I have three credit cards: $500 at 22% APR, $2,000 at 18% APR, and "
+        "$4,000 at 25% APR. If I want to pay the least total interest, which "
+        "card should I pay off first, and why?"
+    )
+
+    assert text_relevant(
+        question,
+        "Pay off the card with the highest APR first to save on total interest.",
+        title="Which credit card should you pay off first?",
+    )
+    assert not text_relevant(question, "Earn rewards on every purchase.", title="Credit cards")
+
+
+# --- result filter ---------------------------------------------------------
+
+
+def test_domains_parse_normalizes_and_dedupes():
+    assert domains_parse(" www.Instagram.com, tiktok.com,\n x.com , tiktok.com,") == (
+        "instagram.com",
+        "tiktok.com",
+        "x.com",
+    )
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        ("https://www.instagram.com/p/1", True),
+        ("https://instagram.com/", True),
+        ("https://notinstagram.com/", False),
+        ("https://example.com/instagram.com", False),
+        ("not a url", False),
+    ],
+)
+def test_domain_excluded(url, expected):
+    assert domain_excluded(url, ("instagram.com",)) is expected
+
+
+def test_non_latin_share():
+    assert non_latin_share("Linux Mint and café") == 0.0
+    assert non_latin_share("llama.cpp vs Ollama 深度对比：谁才是本地大模型部署的最优解") > 0.3
+    assert non_latin_share("123 !!") == 0.0
+
+
+def result(title, url, snippet=""):
+    return SearchProviderResult(title=title, url=url, snippet=snippet)
+
+
+def test_results_filter_drops_by_reason_and_keeps_order():
+    results = [
+        result("Ollama vs llama.cpp", "https://good.test/a", "Ollama and llama.cpp compared."),
+        result("Ollama vs llama.cpp tips", "https://www.instagram.com/p/1", "Ollama llama.cpp"),
+        result("llama.cpp vs Ollama 深度对比：谁才是本地大模型部署的最优解", "https://zh.test/b",
+               "Ollama llama.cpp 本地大模型部署"),
+        result("Cooking with llamas", "https://farm.test/c", "Llamas eat grass."),
+        result("Ollama or llama.cpp?", "https://good.test/d", "Choosing Ollama or llama.cpp."),
+    ]
+
+    outcome = results_filter("ollama vs llama.cpp", results, ResultFilterSettings())
+
+    assert [r.url for r in outcome.kept] == ["https://good.test/a", "https://good.test/d"]
+    assert outcome.dropped == (
+        ("excluded_domain", 1),
+        ("non_latin_script", 1),
+        ("not_relevant", 1),
+    )
+    assert dropped_text(outcome.dropped) == (
+        "filtered out 3 results (excluded domain 1, non latin script 1, not relevant 1)"
+    )
+
+
+def test_results_filter_keeps_non_latin_results_for_non_latin_questions():
+    results = [result("東京タワー", "https://jp.test/", "東京タワーの高さ")]
+
+    outcome = results_filter("東京タワーの高さ", results, ResultFilterSettings())
+
+    # The chunk rule cannot read this question, so relevance is not judged.
+    assert [r.url for r in outcome.kept] == ["https://jp.test/"]
+    assert outcome.dropped == ()
+
+
+def test_results_filter_script_check_can_be_disabled():
+    results = [result("Ollama vs llama.cpp 深度对比本地大模型部署最优解", "https://zh.test/",
+                      "Ollama llama.cpp 深度对比本地大模型部署")]
+
+    outcome = results_filter(
+        "ollama vs llama.cpp",
+        results,
+        ResultFilterSettings(excluded_domains=(), latin_script_only=False),
+    )
+
+    assert len(outcome.kept) == 1
+    assert dropped_text(outcome.dropped) is None

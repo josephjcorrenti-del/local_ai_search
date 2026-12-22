@@ -12,6 +12,7 @@ from local_search.discovery import (
     snippet_select,
 )
 from local_search.outcome_cache import OutcomeCache
+from local_search.query_relevance import query_chunks
 from local_search.provider_state import ProviderStateStore
 from local_search.retrieval_chain import retrieve
 from local_search.url_safety import UnsafeUrlError
@@ -182,7 +183,7 @@ def test_query_terms_drop_stopwords_but_keep_numbers() -> None:
 
 
 def test_snippet_select_picks_most_relevant_line() -> None:
-    terms = query_terms(QUERY)
+    terms = query_chunks(QUERY)
     text = "Welcome\nPython 3.14 release notes are here\nPython docs"
 
     assert snippet_select(terms, text, 400) == "Python 3.14 release notes are here"
@@ -190,7 +191,7 @@ def test_snippet_select_picks_most_relevant_line() -> None:
 
 
 def test_snippet_select_skips_line_repeating_the_title() -> None:
-    terms = query_terms(QUERY)
+    terms = query_chunks(QUERY)
     text = "Python 3.14 release\nPython 3.14 was released in October"
 
     assert snippet_select(terms, text, 400, title="Python 3.14 release") == (
@@ -587,20 +588,17 @@ def test_same_page_under_two_urls_is_one_result(make_provider) -> None:
 
 
 def test_short_question_must_match_every_word() -> None:
-    from local_search.discovery import passage_relevance_score, relevance_threshold
+    from local_search.query_relevance import text_relevant
 
-    terms = query_terms("how many presidents had pets?")
     springtails = "Springtails do not bite humans or pets, nor spread disease."
 
-    assert terms == {"presidents", "pets"}
-    assert relevance_threshold(terms) == 2
-    assert passage_relevance_score(terms, springtails, title="Springtails") == 1
+    assert not text_relevant("how many presidents had pets?", springtails, title="Springtails")
 
 
 def test_scattered_words_across_a_page_do_not_add_up() -> None:
-    from local_search.discovery import passage_relevance_score, relevance_threshold
+    from local_search.query_relevance import text_relevant
 
-    terms = query_terms("who won the 2026 fifa world cup final")
+    query = "who won the 2026 fifa world cup final"
     tea_page = (
         "The best teas in the world for health.\n"
         "Pour a cup of Gyokuro and enjoy.\n"
@@ -608,21 +606,29 @@ def test_scattered_words_across_a_page_do_not_add_up() -> None:
     )
     match_report = "Argentina won the 2026 FIFA World Cup final in New Jersey."
 
-    assert relevance_threshold(terms) == 3
-    assert passage_relevance_score(terms, tea_page, title="Tea brands") < 3
-    assert passage_relevance_score(terms, match_report, title="Match report") >= 3
+    assert not text_relevant(query, tea_page, title="Tea brands")
+    assert text_relevant(query, match_report, title="Match report")
 
 
 def test_title_counts_together_with_a_passage() -> None:
-    from local_search.discovery import passage_relevance_score
+    from local_search.query_relevance import text_relevant
 
-    terms = query_terms("who won the 2026 fifa world cup final")
+    assert text_relevant(
+        "who won the 2026 fifa world cup final",
+        "Argentina won on penalties.\nThe final was close.",
+        title="2026 FIFA World Cup final",
+    )
 
-    assert passage_relevance_score(
-        terms,
-        "Argentina beat France on penalties.\nThe final was close.",
-        title="2026 FIFA World Cup",
-    ) >= 3
+
+def test_discovery_skips_excluded_domains(make_provider) -> None:
+    site = default_site()
+    provider = make_provider(site)
+    provider.excluded_domains = ("news.test",)
+
+    response = provider.search(QUERY, limit=10)
+
+    assert not any("news.test" in request for request in provider.web.requests)
+    assert all("news.test" not in result.url for result in response.results)
 
 
 def test_discovery_rejects_page_with_only_scattered_matches(make_provider) -> None:
@@ -638,3 +644,14 @@ def test_discovery_rejects_page_with_only_scattered_matches(make_provider) -> No
     assert "https://news.test/python/3-14-release" not in {
         r.url for r in response.results
     }
+
+
+def test_snippet_is_the_line_that_makes_the_page_relevant_with_its_title() -> None:
+    from local_search.query_relevance import text_relevant
+
+    question = "where do i find oak trees in Minecraft?"
+    text = "Welcome to our Minecraft guides.\nOak trees grow in forests and plains."
+    snippet = snippet_select(query_chunks(question), text, 400, title="Minecraft biomes")
+
+    assert snippet == "Oak trees grow in forests and plains."
+    assert text_relevant(question, snippet, title="Minecraft biomes")

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from local_search.provider_config import (
     default_providers_build,
+    result_filter_build,
     retrieval_settings_load,
 )
 from local_search.retrieval_chain import RetrievalResult, retrieve
@@ -27,4 +28,5 @@ def web_search_run(
         limit=limit,
         min_results=settings.min_results,
         freshness_critical=freshness_critical,
+        result_filter=result_filter_build(config_path),
     )

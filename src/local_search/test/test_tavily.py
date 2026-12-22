@@ -326,3 +326,76 @@ def test_repository_config_contains_no_api_key() -> None:
 
     assert "tvly-" not in repo_config.read_text(encoding="utf-8")
     tavily_settings_load(repo_config)  # raises if [tavily] has api_key
+
+
+def test_request_sends_excluded_domains_and_language(make_tavily) -> None:
+    settings = TavilySettings(
+        monthly_credit_budget=10,
+        freshness_reserve=3,
+        exclude_domains=tuple(f"site{i}.test" for i in range(200)),
+        language="en",
+    )
+    provider = make_tavily(HttpResponse(200, {}, ok_body(RESULTS)), settings=settings)
+
+    provider.search("python 3.14", limit=5)
+
+    _, body, _, _ = provider.fake_transport.calls[0]
+    assert len(body["exclude_domains"]) == 150  # Tavily's maximum
+    assert body["exclude_domains"][0] == "site0.test"
+    assert body["language"] == "en"
+    assert body["filter_by_language"] is True
+
+
+def test_config_wires_excluded_domains_and_language(tmp_path: Path, monkeypatch) -> None:
+    from local_search.result_filter import DEFAULT_EXCLUDED_DOMAINS
+
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    config = tmp_path / "config.ini"
+    config.write_text(
+        "[retrieval]\nexcluded_domains = Instagram.com,\n  quora.com\n"
+        "latin_script_only = false\n\n"
+        f"[tavily]\nlanguage = EN\nkey_file = {tmp_path / 'none'}\n",
+        encoding="utf-8",
+    )
+
+    settings = retrieval_settings_load(config)
+    discovery, tavily = default_providers_build(config, usage_path=tmp_path / "u.json")
+
+    assert settings.excluded_domains == ("instagram.com", "quora.com")
+    assert settings.latin_script_only is False
+    assert discovery.excluded_domains == ("instagram.com", "quora.com")
+    assert tavily.settings.exclude_domains == ("instagram.com", "quora.com")
+    assert tavily.settings.language == "en"
+
+    # Without the option the built-in list applies; an empty value means none.
+    config.write_text("[retrieval]\nmin_results = 2\n", encoding="utf-8")
+    assert retrieval_settings_load(config).excluded_domains == DEFAULT_EXCLUDED_DOMAINS
+    config.write_text("[retrieval]\nexcluded_domains =\n", encoding="utf-8")
+    assert retrieval_settings_load(config).excluded_domains == ()
+
+
+def test_result_filter_build_uses_configured_domains(tmp_path: Path) -> None:
+    from local_search.provider_config import result_filter_build
+    from local_search.provider_contract import SearchProviderResult
+
+    config = tmp_path / "config.ini"
+    config.write_text("[retrieval]\nexcluded_domains = blocked.test\n", encoding="utf-8")
+
+    outcome = result_filter_build(config)(
+        "python release",
+        (
+            SearchProviderResult("Python release", "https://blocked.test/", "Python release"),
+            SearchProviderResult("Python release", "https://ok.test/", "Python release"),
+        ),
+    )
+
+    assert [r.url for r in outcome.kept] == ["https://ok.test/"]
+    assert outcome.dropped == (("excluded_domain", 1),)
+
+
+def test_repository_config_excludes_social_media_and_answer_farms() -> None:
+    repo_config = Path(__file__).resolve().parents[3] / "config.ini"
+    settings = retrieval_settings_load(repo_config)
+
+    assert {"instagram.com", "facebook.com", "brainly.com"} <= set(settings.excluded_domains)
+    assert tavily_settings_load(repo_config).language == "en"

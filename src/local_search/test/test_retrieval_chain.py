@@ -420,3 +420,84 @@ def test_zero_results_names_skipped_providers(chain) -> None:
 
     assert result.status == "zero_results"
     assert "tavily was skipped: no API key" in result.warnings
+
+
+# --- result filter ---------------------------------------------------------
+
+
+def url_filter(blocked: str):
+    """A result filter that drops results whose URL contains ``blocked``."""
+    from local_search.result_filter import FilterOutcome
+
+    def result_filter(query, results):
+        kept = tuple(r for r in results if blocked not in r.url)
+        removed = len(results) - len(kept)
+        return FilterOutcome(kept=kept, dropped=(("not_relevant", removed),) if removed else ())
+
+    return result_filter
+
+
+def test_fully_filtered_provider_counts_as_no_results_and_next_is_tried(chain) -> None:
+    junk = FakeProvider("junk", "results")
+    good = FakeProvider("good", "results")
+
+    result = chain([junk, good], result_filter=url_filter("junk.test"))
+
+    assert result.status == "fresh"
+    assert result.provider == "good"
+    assert [r.url for r in result.results] == ["https://good.test/"]
+    assert result.attempts[0].provider == "junk"
+    assert "filtered out 1 result" in result.attempts[0].detail
+    # Only the provider with usable results leaves an artifact.
+    assert len(chain.indexed) == 1
+
+
+def test_all_providers_filtered_returns_zero_results(chain) -> None:
+    result = chain(
+        [FakeProvider("junk", "results")],
+        result_filter=url_filter("junk.test"),
+    )
+
+    assert result.status == "zero_results"
+    assert result.results == ()
+    assert chain.indexed == []
+
+
+def test_cached_results_are_filtered_with_the_current_rules(chain) -> None:
+    junk = FakeProvider("junk", "results")
+    good = FakeProvider("good", "results")
+
+    first = chain([junk, good])
+    second = chain([junk, good], result_filter=url_filter("junk.test"))
+
+    assert first.provider == "junk"
+    assert junk.calls == 1  # the second run used junk's cached outcome
+    assert second.provider == "good"
+    assert second.attempts[0].outcome == "cached_results"
+    assert "filtered out 1 result" in second.attempts[0].detail
+
+
+def test_only_kept_results_are_saved_and_dropped_are_reported(chain) -> None:
+    import json
+
+    class Mixed:
+        name = "mixed"
+        requires_network = False
+
+        def search(self, query, *, limit):
+            return SearchProviderResponse(
+                provider=self.name,
+                query=query,
+                outcome="results",
+                results=(
+                    SearchProviderResult("Keep", "https://keep.test/", "Python release."),
+                    SearchProviderResult("Drop", "https://drop.test/", "Python release."),
+                ),
+            )
+
+    result = chain([Mixed()], result_filter=url_filter("drop.test"))
+
+    assert [r.url for r in result.results] == ["https://keep.test/"]
+    assert result.dropped == (("not_relevant", 1),)
+    saved = json.loads(chain.indexed[0].read_text(encoding="utf-8"))
+    assert [r["url"] for r in saved["results"]] == ["https://keep.test/"]

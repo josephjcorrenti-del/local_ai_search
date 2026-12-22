@@ -38,6 +38,7 @@ from local_search.provider_contract import (
     SearchProviderResponse,
     SearchProviderResult,
 )
+from local_search.result_filter import FilterOutcome, dropped_text
 from local_search.provider_state import (
     ProviderHealthPolicy,
     ProviderStateStore,
@@ -93,6 +94,12 @@ class RetrievalResult:
     coverage: str | None = None
     warnings: tuple[str, ...] = ()
     attempts: tuple[ProviderAttempt, ...] = ()
+    # (reason, count) of the chosen provider's results removed by the
+    # result filter
+    dropped: tuple[tuple[str, int], ...] = ()
+
+
+ResultFilter = Callable[[str, Sequence[SearchProviderResult]], FilterOutcome]
 
 
 _FRESHNESS_PATTERNS = (
@@ -270,6 +277,7 @@ def retrieve(
     stale_lookup: StaleLookup | None = None,
     min_results: int = 1,
     freshness_critical: bool | None = None,
+    result_filter: ResultFilter | None = None,
 ) -> RetrievalResult:
     """Retrieve web results for a query with automatic fallback.
 
@@ -277,7 +285,11 @@ def retrieve(
     the search: later providers are tried, and the partial results are used
     only when no later provider does better. ``freshness_critical`` lets
     budgeted providers spend their reserve; when None it is inferred from
-    the query.
+    the query. ``result_filter`` removes results that may not be used as
+    evidence; only kept results count toward ``min_results``, and a
+    provider whose results are all removed counts as finding none. The
+    cache keeps the provider's unfiltered response, so filter changes also
+    apply to cached outcomes; saved artifacts hold only kept results.
     """
     if not query.strip():
         raise ValueError("query must be a non-empty string")
@@ -324,6 +336,23 @@ def retrieve(
 
         return None
 
+    def results_filtered(
+        results: tuple[SearchProviderResult, ...],
+    ) -> tuple[tuple[SearchProviderResult, ...], tuple[tuple[str, int], ...]]:
+        if result_filter is None:
+            return results, ()
+
+        outcome = result_filter(query, results)
+        return outcome.kept, outcome.dropped
+
+    def attempt_note(dropped: tuple[tuple[str, int], ...]) -> None:
+        note = dropped_text(dropped)
+
+        if note is not None:
+            last = attempts[-1]
+            detail = f"{last.detail}; {note}" if last.detail else note
+            attempts[-1] = replace(last, detail=detail)
+
     for provider in providers:
         if provider.requires_network and network_disabled():
             attempts.append(
@@ -357,17 +386,25 @@ def retrieve(
             )
 
             if outcome == "results":
+                kept, dropped = results_filtered(cached.response.results)
+                attempt_note(dropped)
+
+                if not kept:
+                    saw_zero_results = True
+                    continue
+
                 coverage = provider_coverage_get(provider)
                 result = sufficient(
                     RetrievalResult(
                         query=query,
                         status="cached",
                         provider=provider.name,
-                        results=cached.response.results,
+                        results=kept,
                         artifact_path=cached.artifact_path,
                         fetched_at=cached.cached_at,
                         coverage=coverage,
                         warnings=coverage_warnings(coverage),
+                        dropped=dropped,
                     )
                 )
 
@@ -427,8 +464,18 @@ def retrieve(
 
             continue
 
+        kept, dropped = results_filtered(response.results)
+        attempt_note(dropped)
+
+        if not kept:
+            # Cache the unfiltered response so filter changes apply later,
+            # but save no artifact: nothing in it may be used.
+            cache.put(response, checked_at, cache_policy)
+            saw_zero_results = True
+            continue
+
         artifact_path, index_status, warnings = _results_persist(
-            response,
+            replace(response, results=kept),
             fetched_at=checked_at,
             artifact_dir=artifact_dir,
             indexer=indexer,
@@ -446,12 +493,13 @@ def retrieve(
                 query=query,
                 status="fresh",
                 provider=provider.name,
-                results=response.results,
+                results=kept,
                 artifact_path=artifact_path,
                 fetched_at=checked_at,
                 index_status=index_status,
                 coverage=coverage,
                 warnings=coverage_warnings(coverage) + tuple(warnings),
+                dropped=dropped,
             )
         )
 
@@ -553,6 +601,7 @@ def retrieval_result_dump(result: RetrievalResult) -> dict[str, Any]:
         ),
         "index_status": result.index_status,
         "warnings": list(result.warnings),
+        "dropped": dict(result.dropped),
         "results": [
             {
                 "title": item.title,
