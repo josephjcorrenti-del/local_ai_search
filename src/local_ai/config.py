@@ -45,7 +45,7 @@ def _model_role_resolve(role_value: str) -> str:
     model_map = {
         "small_model": _AI_CONFIG.get("small_model", "phi3:mini"),
         "lightweight_model": _AI_CONFIG.get("lightweight_model", "phi3:mini"),
-        "large_model": _AI_CONFIG.get("large_model", "qwen2.5-coder:3b"),
+        "large_model": _AI_CONFIG.get("large_model", "qwen2.5:3b"),
     }
 
     return model_map.get(role_value, role_value)
@@ -58,7 +58,7 @@ def _model_role_resolve(role_value: str) -> str:
     model_map = {
         "small_model": _AI_CONFIG.get("small_model", "phi3:mini"),
         "lightweight_model": _AI_CONFIG.get("lightweight_model", "phi3:mini"),
-        "large_model": _AI_CONFIG.get("large_model", "qwen2.5-coder:3b"),
+        "large_model": _AI_CONFIG.get("large_model", "qwen2.5:3b"),
     }
 
     return model_map.get(role_value, role_value)
@@ -73,7 +73,7 @@ class AppConfig:
     request_timeout_s: int = _AI_CONFIG.getint("request_timeout_seconds", 120)
 
     lightweight_model_name: str = _AI_CONFIG.get("lightweight_model", "phi3:mini")
-    large_model_name: str = _AI_CONFIG.get("large_model", "qwen2.5-coder:3b")
+    large_model_name: str = _AI_CONFIG.get("large_model", "qwen2.5:3b")
     small_model_name: str = _AI_CONFIG.get("small_model", "phi3:mini")
 
     chat_model_name: str = _model_role_resolve(_AI_CONFIG.get("chat_model", "large_model"))

@@ -354,6 +354,18 @@ def ollama_ensure_running() -> None:
     raise RuntimeError("Ollama did not become healthy after startup")
 
 
+def ollama_model_name_matches(model_name: str, available_name: str) -> bool:
+    """Return True if a configured name refers to an installed model.
+
+    Ollama lists untagged models with their implicit tag ("phi4-mini" is
+    installed as "phi4-mini:latest").
+    """
+    if model_name == available_name:
+        return True
+
+    return ":" not in model_name and available_name == f"{model_name}:latest"
+
+
 def ollama_model_ensure_available(model_name: str) -> None:
     """Ensure the given model is available locally, raising if not."""
     started_at = time.perf_counter()
@@ -365,7 +377,10 @@ def ollama_model_ensure_available(model_name: str) -> None:
 
     available_models = ollama_models_get()
 
-    if model_name in available_models:
+    if any(
+        ollama_model_name_matches(model_name, available)
+        for available in available_models
+    ):
         log_event(
             "ollama.model.ensure_available.ready",
             model=model_name,

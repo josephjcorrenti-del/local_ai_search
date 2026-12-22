@@ -490,7 +490,9 @@ Evidence sufficiency, Source quality, Evidence for small models
 #### Evidence for small models
 
 - [ ] confirm or revise the proposed Evidence for small models decision using the baseline
-- [ ] compare `qwen2.5-coder:3b` with general-purpose models of similar size on the evaluation set before changing `chat_model`
+- [x] compare `qwen2.5-coder:3b` with general-purpose models of similar size before changing `chat_model` (3 questions × 2 rounds, same evidence; `qwen2.5:3b` chosen, see decision 2026-12-22 Chat model)
+- [ ] repeat the model comparison on the full evaluation set, with expected facts per question, as an `eval-answers` command (the one-off script grades by hand)
+- [ ] retry `gemma3:4b`, `phi4-mini`, and `llama3.2:3b` after an Ollama upgrade (0.15.2 cannot pull gemma3:4b; the others crash on load on the GTX 980)
 - [ ] reduce each evidence item to the passage that answers the question
 - [ ] compare 3 and 5 evidence items and shorter snippets on the evaluation set
 - [ ] evaluate citation-to-claim alignment and uncited evidence-backed claims (example: the debt snowball answer cited Fidelity but reversed which method saves more interest) (moved from Quality validation)
@@ -602,6 +604,26 @@ Evidence sufficiency, Source quality, Evidence for small models
 [x] bind `local-ai-search serve` to 127.0.0.1 by default and make host configurable (`[api] host`/`port`, `serve --host/--port`; warns when not loopback)
 [ ] decide whether the local API needs authentication when bound beyond localhost
 
+### Search cleanup (found in the 2026-12-22 model comparison)
+- [ ] discovery snippets: keep a passage (several lines, up to the evidence budget), not one line of at most 400 characters, and score lines without the title. Scored with the title, every line ties when the title matches the question, so the first line wins: the Minecraft evidence was "Dig Minecraft" and "Skip to main content" (409 characters from five pages of about 9,000)
+- [ ] skip navigation and boilerplate lines when choosing a snippet ("Skip to main content", site names)
+- [ ] relevance: with more than three chunks, half of the chunks can pass without the question's subject. The CK3 question kept four Ukraine articles that never mention CK3. Require the distinctive chunk (acronym, proper noun, rare word)
+- [ ] content farms still pass: housingbasics.com claimed the Pale Garden is underground (Y -64 to -16); it is a surface biome. Feeds the source-preference work
+- [ ] Tavily returned a mirror host (awsfw1-us.corp.databricks.com) for a databricks.com page; prefer the canonical domain or drop internal-looking hosts
+- [ ] the `*_VERBOSE=1` switches print NDJSON to stdout, which the adapters parse: with them on, local-ai-search reported "invalid web-search JSON" and printed log lines around the answer. Send verbose events to stderr
+
+### Local AI simplification (later)
+Notes from the model comparison; small models follow short, single prompts best.
+- [ ] one system message: `chat.py` sends a generic "concise local assistant … coding, debugging" prompt and `build_prompt` adds a second ("You are a helpful AI assistant") with about 35 lines of rules, including code rules on every web question
+- [ ] shorter evidence rules: answer from the evidence, say plainly when it does not cover the question, cite [n] only for claims a source contains, do not restate the question (`qwen2.5:3b` often opens by repeating it)
+- [ ] replace the citation-repair second call with a deterministic cleanup: it doubles latency, and `phi3:mini` leaked it into the answer ("I understand your request for more precise citations…")
+- [ ] model roles: `small_model`, `lightweight_model`, `large_model` plus `chat_model`/`summary_model` aliases; `_model_role_resolve` is defined twice in `local_ai/config.py`; default model names are repeated in `local_ai/config.py` (three times) and the `local_ai_search` config template. Keep `chat_model` and `summary_model` only
+- [ ] use one model for chat and summaries: two models do not fit in 4 GB of VRAM together, so each switch reloads, and `phi3:mini` was the slowest and least accurate model tested
+- [ ] set generation options explicitly: a low temperature for evidence answers and `num_ctx` sized to the GPU (`phi3:mini` spilled KV cache to the CPU at Ollama's default)
+- [ ] thinking models: `qwen3:4b` gave the best answers but took 33-49 s, and with `think: false` it wrote its reasoning into the answer on Ollama 0.15.2. Stay with non-thinking models, or strip reasoning, until Ollama handles it
+- [ ] `local-ai doctor` checks that the chat model is listed, not that it loads: run a one-token generation, since `llama3.2:3b`, `hermes3:3b`, and `phi4-mini` are installed but crash on load here
+- [ ] local-ai-search calls `local-ai` as a subprocess and parses its stdout; calling `chat_answer_get` in-process would remove the stdout contract and the subprocess cost
+
 ### Cleanup
 - [ ] detect a committed web/dist that is older than the frontend source (for example, a test or pre-commit check that rebuilds and compares)
 - [x] update README for the monorepo layout and current install steps
@@ -612,7 +634,7 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [ ] implement /api/v1/config or remove it
 - [ ] remove the no-op API middleware or give it a purpose
 - [ ] remove the legacy inline HTML page at /api/v1/
-- [ ] count title and URL against the evidence budget in artifact_evidence_get so evidence_max_chars is a hard cap
+- [x] count title and URL against the evidence budget in artifact_evidence_get so evidence_max_chars is a hard cap
 - [x] block localhost and private-network addresses in web_page_fetch before exposing URL fetching through the API
 - [ ] add .idea/ to .gitignore and remove it from the repo
 - [ ] test_api.py has duplicate test_api_query_contract names

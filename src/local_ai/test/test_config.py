@@ -8,9 +8,9 @@ def test_local_ai_config_reads_monorepo_config():
 
     assert CONFIG.small_model_name == "phi3:mini"
     assert CONFIG.lightweight_model_name == "phi3:mini"
-    assert CONFIG.large_model_name == "qwen2.5-coder:3b"
+    assert CONFIG.large_model_name == "qwen2.5:3b"
 
-    assert CONFIG.chat_model_name == "qwen2.5-coder:3b"
+    assert CONFIG.chat_model_name == "qwen2.5:3b"
     assert CONFIG.summary_model_name == "phi3:mini"
 
     assert CONFIG.default_session_name == "default"

@@ -32,7 +32,7 @@ ollama_base_url = http://127.0.0.1:11434
 request_timeout_seconds = 120
 small_model = phi3:mini
 lightweight_model = phi3:mini
-large_model = qwen2.5-coder:3b
+large_model = qwen2.5:3b
 chat_model = large_model
 summary_model = lightweight_model
 

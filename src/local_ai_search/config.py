@@ -96,7 +96,7 @@ def default_config_text() -> str:
             "",
             "small_model = phi3:mini",
             "lightweight_model = phi3:mini",
-            "large_model = qwen2.5-coder:3b",
+            "large_model = qwen2.5:3b",
             "",
             "chat_model = large_model",
             "summary_model = lightweight_model",

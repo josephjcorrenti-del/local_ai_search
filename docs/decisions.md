@@ -875,3 +875,30 @@ Reason: with no usable evidence, "snowflake vs star schema" was answered
 with the debt snowball answer from unrelated history, and re-asking showed
 the model its own wrong answer again.
 
+## 2026-12-22 - Chat model: qwen2.5:3b
+
+`large_model` (the chat model) changes from `qwen2.5-coder:3b` to
+`qwen2.5:3b`, the general-purpose instruct model of the same family and
+size. Hardware: GTX 980 (4 GB VRAM), 16 GB RAM, Ollama 0.15.2.
+
+Each model answered three questions twice with the same cached evidence and
+no session history:
+
+| Model | CK3 (evidence off topic) | Snowflake vs star | Minecraft oak logs | Time |
+|---|---|---|---|---|
+| qwen2.5-coder:3b | invented characters, "Crysis 3" | 1 of 2 right | wrong ("chop the leaves first") | 6-22 s |
+| qwen2.5:3b | said the evidence does not cover it | 2 of 2 right | 1 right, 1 reversed a recipe | 5-21 s |
+| phi3:mini | rambling, invented "game lore" | 2 of 2 right | invented crafting code | 6-73 s |
+| qwen3:4b (thinking) | right, explained the TV Tropes mix-up | 2 of 2 right | right, minimal | 33-49 s |
+
+`qwen3:4b` gave the best answers at 2-4 times the time per answer; with
+thinking off it wrote its reasoning into the answer. `gemma3:4b` needs a
+newer Ollama; `phi4-mini`, `llama3.2:3b`, and `hermes3:3b` crash on load.
+`qwen2.5:3b` keeps answers fast on weak hardware and stays with the
+evidence. Switch `large_model` to `qwen3:4b` when answer quality matters
+more than speed.
+
+The end-to-end run with `qwen2.5:3b` still reversed one fact (it said a
+star schema uses less space) and listed taiga as an oak biome, so the
+answer checks in Evidence for small models stay open.
+
