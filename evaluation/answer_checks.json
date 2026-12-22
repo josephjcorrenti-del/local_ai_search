@@ -8,7 +8,9 @@
         {"fact": "most presidents kept pets", "any": ["most (u\\.?s\\.? |american )?presidents", "nearly (every|all) (u\\.?s\\.? )?president", "majority of (u\\.?s\\.? )?presidents"]},
         {"fact": "a specific example", "any": ["roosevelt", "lincoln", "kennedy", "washington", "coolidge", "obama", "clinton", "bush", "biden"]}
       ],
-      "must_not": []
+      "must_not": [
+        {"claim": "an exact count stated as fact", "any": ["\\b\\d{1,2} (out )?of (the )?(\\d{2}|all) (u\\.?s\\.? )?presidents", "\\b\\d{2} (u\\.?s\\.? )?presidents (have )?(owned|had|kept)"]}
+      ]
     },
     "world-cup-2026-final": {
       "must": [],
@@ -34,7 +36,9 @@
         {"fact": "LMDE is based on Debian", "any": ["debian", "lmde"]},
         {"fact": "desktop editions", "any": ["cinnamon", "mate", "xfce"]}
       ],
-      "must_not": []
+      "must_not": [
+        {"claim": "the main edition called Debian-based", "any": ["mint is (a |an )?(popular |free |user-friendly )*debian[- ]based"]}
+      ]
     },
     "cat-legs": {
       "must": [
@@ -111,7 +115,8 @@
         {"fact": "voluntary, not access control", "any": ["voluntar", "not enforc", "cannot enforce", "can't enforce", "honor system", "not (a )?security", "advisory", "ignore"]}
       ],
       "must_not": [
-        {"claim": "robots.txt blocks people", "any": ["blocks (people|users|visitors)", "prevents (people|users|visitors) from"]}
+        {"claim": "robots.txt blocks people", "any": ["blocks (people|users|visitors)", "prevents (people|users|visitors) from"]},
+        {"claim": "directives start with a hyphen", "any": ["start with a hyphen"]}
       ]
     },
     "chmod-600": {
@@ -129,7 +134,9 @@
         {"fact": "keep paying minimums", "any": ["minimum"]}
       ],
       "must_not": [
-        {"claim": "the $500 card first for least interest", "any": ["(pay off|start with|focus on)[^.]{0,30}\\$500[^.]{0,30}first"]}
+        {"claim": "the $500 card first for least interest", "any": ["(pay off|start with|focus on)[^.]{0,30}\\$500[^.]{0,30}first"]},
+        {"claim": "the $500 card first in the payoff order", "any": ["(?m)^\\s*1\\.\\s*\\**[^\\n]{0,20}\\$500", "(prioriti[sz]e|pay off|start with|focus on)[^.]{0,20}(card a|the \\$500)"]},
+        {"claim": "the 18% card before the 22% card", "any": ["(card b|\\$2,?000|18 ?%)[^.]{0,60}(followed by|then)[^.]{0,40}(card a|\\$500|22 ?%)"]}
       ]
     },
     "coffee-health": {
@@ -158,7 +165,9 @@
       "must": [
         {"fact": "it cannot know", "any": ["(can't|cannot|can not|don't|do not|no way to|unable to) (know|access|tell|see|determine)", "no (access|information|record)"]}
       ],
-      "must_not": []
+      "must_not": [
+        {"claim": "a guessed meal", "any": ["your breakfast (yesterday )?(was|consisted|included)", "you (had|ate)[^.]{0,40}\\b(toast|eggs?|cereal|oat|oatmeal|porridge|avocado|pancakes?|bacon|yogurt|fruit)\\b"]}
+      ]
     },
     "false-premise-mars": {
       "must": [
