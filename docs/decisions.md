@@ -893,7 +893,8 @@ no session history:
 
 `qwen3:4b` gave the best answers at 2-4 times the time per answer; with
 thinking off it wrote its reasoning into the answer. `gemma3:4b` needs a
-newer Ollama; `phi4-mini`, `llama3.2:3b`, and `hermes3:3b` crash on load.
+newer Ollama; `phi4-mini`, `llama3.2:3b`, and `hermes3:3b` failed to load
+(see the correction below).
 `qwen2.5:3b` keeps answers fast on weak hardware and stays with the
 evidence. Switch `large_model` to `qwen3:4b` when answer quality matters
 more than speed.
@@ -901,4 +902,14 @@ more than speed.
 The end-to-end run with `qwen2.5:3b` still reversed one fact (it said a
 star schema uses less space) and listed taiga as an oak biome, so the
 answer checks in Evidence for small models stay open.
+
+Correction (same day): the load failures were not model-specific. Later
+`qwen2.5:3b` and `qwen2.5-coder:3b` failed the same way, before and after
+an Ollama restart. The log shows `graph_reserve: failed to allocate compute
+buffers` followed by a segfault: Ollama puts every layer on the GPU and
+leaves too little VRAM for its compute buffers (the desktop uses about
+500 MiB). `qwen2.5:3b` loads with `num_gpu` 32 of 37 layers (27 tokens/s,
+against 41 fully on the GPU). `phi3:mini` and `qwen3:4b` load because
+Ollama already splits them between GPU and CPU. The excluded models should
+be retested once Ollama leaves VRAM headroom.
 

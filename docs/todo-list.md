@@ -492,7 +492,7 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [ ] confirm or revise the proposed Evidence for small models decision using the baseline
 - [x] compare `qwen2.5-coder:3b` with general-purpose models of similar size before changing `chat_model` (3 questions × 2 rounds, same evidence; `qwen2.5:3b` chosen, see decision 2026-12-22 Chat model)
 - [ ] repeat the model comparison on the full evaluation set, with expected facts per question, as an `eval-answers` command (the one-off script grades by hand)
-- [ ] retry `gemma3:4b`, `phi4-mini`, and `llama3.2:3b` after an Ollama upgrade (0.15.2 cannot pull gemma3:4b; the others crash on load on the GTX 980)
+- [ ] retry `phi4-mini`, `llama3.2:3b`, and `hermes3:3b` once Ollama leaves VRAM headroom (their load failures were out-of-memory compute buffers, not incompatibility); retry `gemma3:4b` after an Ollama upgrade (0.15.2 cannot pull it)
 - [ ] reduce each evidence item to the passage that answers the question
 - [ ] compare 3 and 5 evidence items and shorter snippets on the evaluation set
 - [ ] evaluate citation-to-claim alignment and uncited evidence-backed claims (example: the debt snowball answer cited Fidelity but reversed which method saves more interest) (moved from Quality validation)
@@ -621,7 +621,8 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [ ] use one model for chat and summaries: two models do not fit in 4 GB of VRAM together, so each switch reloads, and `phi3:mini` was the slowest and least accurate model tested
 - [ ] set generation options explicitly: a low temperature for evidence answers and `num_ctx` sized to the GPU (`phi3:mini` spilled KV cache to the CPU at Ollama's default)
 - [ ] thinking models: `qwen3:4b` gave the best answers but took 33-49 s, and with `think: false` it wrote its reasoning into the answer on Ollama 0.15.2. Stay with non-thinking models, or strip reasoning, until Ollama handles it
-- [ ] `local-ai doctor` checks that the chat model is listed, not that it loads: run a one-token generation, since `llama3.2:3b`, `hermes3:3b`, and `phi4-mini` are installed but crash on load here
+- [ ] `local-ai doctor` checks that the chat model is listed, not that it loads: run a one-token generation. On a 4 GB GPU, Ollama 0.15.2 can put every layer on the GPU, fail to allocate compute buffers, and segfault ("llama runner process has terminated: exit status 2"); doctor should say so and suggest `OLLAMA_GPU_OVERHEAD` or fewer GPU layers
+- [ ] map Ollama's "llama runner process has terminated" error to a readable message instead of a traceback from local-ai-search
 - [ ] local-ai-search calls `local-ai` as a subprocess and parses its stdout; calling `chat_answer_get` in-process would remove the stdout contract and the subprocess cost
 
 ### Cleanup
