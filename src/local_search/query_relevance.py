@@ -15,6 +15,12 @@ relevant only when it covers every chunk (about half of them for long
 questions that split into more than three). Prepositions are ignored, but the
 words after them are not: "in Minecraft" makes Minecraft required.
 
+Names are always required, even in long questions: a word with letters and
+digits ("CK3", "PS5"), one written in capitals ("TCP"), or one capitalized
+after the first word ("Putin"). Otherwise half the chunks of "is there a
+playable character in CK3 that may help explain Putin's invasion of
+Ukraine?" were covered by Ukraine articles that never mention CK3.
+
 How much of a chunk must appear depends on how many chunks there are. With
 one chunk, it must carry the whole topic, so most of its words are
 required ("linux mint" needs both words; "mint tea" does not match). With
@@ -28,6 +34,7 @@ machines. It does not know synonyms ("venv" is not "virtual environment").
 from __future__ import annotations
 
 import re
+from typing import NamedTuple
 
 # Words with no topic of their own. Splitting a question at these words
 # leaves its noun phrases.
@@ -84,6 +91,57 @@ ASKING_WORDS = frozenset(
 )
 
 _WORD_PATTERN = re.compile(r"[a-z0-9]+")
+_CASED_WORD_PATTERN = re.compile(r"[A-Za-z0-9]+")
+
+
+class QueryChunks(tuple):
+    """A question's topic chunks, with the indexes of the name chunks.
+
+    A tuple of chunks (tuples of normalized words), so it can be used
+    wherever chunks are expected. ``key_words`` maps the index of each
+    chunk that contains a name to the name words a passage must contain.
+    """
+
+    key_words: dict[int, frozenset[str]]
+
+    def __new__(
+        cls,
+        chunks: tuple[tuple[str, ...], ...] = (),
+        key_words: dict[int, frozenset[str]] | None = None,
+    ) -> "QueryChunks":
+        instance = super().__new__(cls, chunks)
+        instance.key_words = dict(key_words or {})
+        return instance
+
+
+class PassageScore(NamedTuple):
+    """How well a passage covers a question; compares field by field."""
+
+    keys: int
+    covered: int
+    matched: int
+
+
+def _key_words_get(query: str) -> frozenset[str]:
+    """Return the normalized name words of a question (see module docstring)."""
+    keys: set[str] = set()
+    words = _CASED_WORD_PATTERN.findall(query)
+
+    for index, word in enumerate(words):
+        lower = word.lower()
+
+        if lower in IGNORED_WORDS or lower in ASKING_WORDS or len(word) < 2:
+            continue
+
+        has_letter = any(char.isalpha() for char in word)
+        has_digit = any(char.isdigit() for char in word)
+        is_capitals = word.isupper() and len(word) >= 2
+        is_name = index > 0 and word[0].isupper() and word[1:].islower()
+
+        if (has_letter and has_digit) or is_capitals or is_name:
+            keys.add(word_normalize(lower))
+
+    return frozenset(keys)
 
 
 def word_normalize(word: str) -> str:
@@ -138,11 +196,12 @@ def _chunks_split(words: list[str], breaks: frozenset[str]) -> list[tuple[str, .
     return unique
 
 
-def query_chunks(query: str) -> tuple[tuple[str, ...], ...]:
+def query_chunks(query: str) -> QueryChunks:
     """Split a question into topic chunks of normalized words.
 
     When every word is an asking word ("how does it work"), the asking
-    words are used as the topic instead of returning nothing.
+    words are used as the topic instead of returning nothing. Chunks that
+    contain names are marked as required (see QueryChunks).
     """
     words = text_words(query)
     chunks = _chunks_split(words, IGNORED_WORDS | ASKING_WORDS)
@@ -154,8 +213,19 @@ def query_chunks(query: str) -> tuple[tuple[str, ...], ...]:
     # the question has other words. "chmod 600" keeps its number because
     # it shares a chunk with a word.
     worded = [chunk for chunk in chunks if not all(word.isdigit() for word in chunk)]
+    result = tuple(worded or chunks)
+    names = _key_words_get(query)
+    key_words = {
+        index: frozenset(word for word in chunk if word in names)
+        for index, chunk in enumerate(result)
+        if any(word in names for word in chunk)
+    }
 
-    return tuple(worded or chunks)
+    return QueryChunks(result, key_words)
+
+
+def _chunk_key_words(chunks: tuple[tuple[str, ...], ...]) -> dict[int, frozenset[str]]:
+    return getattr(chunks, "key_words", {})
 
 
 def chunks_needed(chunk_count: int) -> int:
@@ -186,8 +256,8 @@ def chunk_required(chunk_size: int, chunk_count: int) -> int:
 def passage_score(
     chunks: tuple[tuple[str, ...], ...],
     text: str,
-) -> tuple[int, int]:
-    """Return (chunks covered, chunk words present) for one passage."""
+) -> PassageScore:
+    """Return (name chunks covered, chunks covered, chunk words present)."""
     present = {word_normalize(word) for word in text_words(text)}
     covered = 0
     matched = 0
@@ -199,7 +269,13 @@ def passage_score(
         if found >= chunk_required(len(chunk), len(chunks)):
             covered += 1
 
-    return covered, matched
+    keys = sum(
+        1
+        for words in _chunk_key_words(chunks).values()
+        if words <= present
+    )
+
+    return PassageScore(keys, covered, matched)
 
 
 def passage_relevant(chunks: tuple[tuple[str, ...], ...], text: str) -> bool:
@@ -207,8 +283,7 @@ def passage_relevant(chunks: tuple[tuple[str, ...], ...], text: str) -> bool:
     if not chunks:
         return False
 
-    covered, _ = passage_score(chunks, text)
-    return covered >= chunks_needed(len(chunks))
+    return score_relevant(chunks, passage_score(chunks, text))
 
 
 def best_passage_score(
@@ -216,8 +291,8 @@ def best_passage_score(
     content_text: str,
     *,
     title: str | None = None,
-) -> tuple[int, int]:
-    """Best (chunks covered, words present) of the title plus any one line.
+) -> PassageScore:
+    """Best score of the title plus any one line (see passage_score).
 
     Scoring single lines, not the whole text, stops scattered matches (one
     word per paragraph) from adding up to a relevant-looking page.
@@ -229,9 +304,13 @@ def best_passage_score(
     return max(passage_score(chunks, f"{title_text}\n{line}") for line in lines)
 
 
-def score_relevant(chunks: tuple[tuple[str, ...], ...], score: tuple[int, int]) -> bool:
-    """True when a passage score covers the question's chunks."""
-    return bool(chunks) and score[0] >= chunks_needed(len(chunks))
+def score_relevant(chunks: tuple[tuple[str, ...], ...], score: PassageScore) -> bool:
+    """True when a passage covers every name chunk and enough chunks."""
+    return (
+        bool(chunks)
+        and score.keys >= len(_chunk_key_words(chunks))
+        and score.covered >= chunks_needed(len(chunks))
+    )
 
 
 def text_relevant(

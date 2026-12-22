@@ -205,3 +205,66 @@ def test_results_filter_script_check_can_be_disabled():
 
     assert len(outcome.kept) == 1
     assert dropped_text(outcome.dropped) is None
+
+
+# --- names are required ------------------------------------------------------
+
+CK3_QUESTION = "is there a playable character in CK3 that may help explain Putin's invasion of Ukraine?"
+
+
+def test_names_are_found_by_digits_capitals_and_capitalization():
+    from local_search.query_relevance import query_chunks
+
+    chunks = query_chunks(CK3_QUESTION)
+    names = set().union(*chunks.key_words.values())
+
+    assert names == {"ck3", "putin", "ukraine"}
+    assert set().union(*query_chunks("what is the difference between TCP and UDP").key_words.values()) == {"tcp", "udp"}
+    # The first word is capitalized because it starts the sentence.
+    assert query_chunks("Where do i find oak logs in minecraft?").key_words == {}
+
+
+def test_long_question_needs_its_names_not_just_half_the_chunks():
+    """Regression: Ukraine articles covered half the chunks without CK3."""
+    from local_search.query_relevance import text_relevant
+
+    ukraine_article = (
+        "Here are three maps that explain why Ukraine is so important to Putin "
+        "and how a Russian invasion might play out."
+    )
+    ck3_page = "Rurik is a playable character in CK3; Putin cites the Rus when he claims Ukraine."
+
+    assert not text_relevant(CK3_QUESTION, ukraine_article, title="Putin's invasion explained")
+    assert text_relevant(CK3_QUESTION, ck3_page, title="Rurik in CK3")
+
+
+def test_names_do_not_change_short_questions_that_already_need_every_chunk():
+    from local_search.query_relevance import text_relevant
+
+    assert text_relevant(
+        "will it rain in Boston tomorrow?",
+        "Rain is likely in Boston tomorrow afternoon.",
+        title="Boston weather",
+    )
+    assert not text_relevant(
+        "will it rain in Boston tomorrow?",
+        "Rain is likely tomorrow afternoon.",
+        title="Weather",
+    )
+
+
+def test_result_filter_drops_off_subject_results_for_long_questions():
+    results = [
+        result("Russia-Ukraine crisis: Putin's invasion explained", "https://smh.test/",
+               "Here are three maps that explain why Ukraine is so important to Putin."),
+        result("Rurik - CK3 Wiki", "https://ck3.test/rurik",
+               "Rurik is a playable character in CK3 whose heirs found Kievan Rus; Putin claims Ukraine through that history."),
+    ]
+
+    outcome = results_filter(
+        CK3_QUESTION,
+        results,
+        ResultFilterSettings(excluded_domains=(), latin_script_only=False),
+    )
+
+    assert [r.url for r in outcome.kept] == ["https://ck3.test/rurik"]

@@ -607,9 +607,10 @@ Evidence sufficiency, Source quality, Evidence for small models
 ### Search cleanup (found in the 2026-12-22 model comparison)
 - [x] discovery snippets: keep a passage (several lines, up to the evidence budget), not one line of at most 400 characters, and score lines without the title. Scored with the title, every line ties when the title matches the question, so the first line wins: the Minecraft evidence was "Dig Minecraft" and "Skip to main content" (409 characters from five pages of about 9,000)
 - [x] skip navigation and boilerplate lines when choosing a snippet ("Skip to main content", site names): lines under six words lose to sentences; table rows of six or more words can still follow the best line
-- [ ] relevance: with more than three chunks, half of the chunks can pass without the question's subject. The CK3 question kept four Ukraine articles that never mention CK3. Require the distinctive chunk (acronym, proper noun, rare word)
-- [ ] off-subject discovery results count toward `min_results`, so Tavily is never tried: after the cache was cleared, the CK3 question got four Ukraine pages from discovery and no Tavily call. The subject check above fixes both
-- [ ] discovery followed a "share to ChatGPT" link from a united24media.com page and returned `chatgpt.com/?q=…` (a Spanish prompt) as evidence; drop links to AI assistants and share endpoints (chatgpt.com, claude.ai, perplexity.ai, `*/share`, `*/intent`, `sharer`) when following links
+- [x] relevance: with more than three chunks, half of the chunks can pass without the question's subject. The CK3 question kept four Ukraine articles that never mention CK3. Require the distinctive chunk (acronym, proper noun, rare word): names (letters with digits, capitals, or capitalized after the first word) are now required. No synonyms: a page that says "Crusader Kings III" but never "CK3" fails
+- [ ] after the name check, the CK3 question gets no evidence at all: discovery finds nothing and Tavily's five results for the full question are all off subject. Sub-question search ("What is CK3?", "CK3 Kievan Rus characters") is the next fix
+- [x] off-subject discovery results count toward `min_results`, so Tavily is never tried: after the cache was cleared, the CK3 question got four Ukraine pages from discovery and no Tavily call. The subject check above fixes both
+- [x] discovery followed a "share to ChatGPT" link from a united24media.com page and returned `chatgpt.com/?q=…` (a Spanish prompt) as evidence; drop links to AI assistants and share endpoints (chatgpt.com, claude.ai, perplexity.ai, `*/share`, `*/intent`, `sharer`) when following links
 - [ ] latency: integrated answers took 36-59 s on the dev box (discovery runs up to `max_run_seconds` = 30 s, then about 20 tokens/s with 23 of 37 layers on the GPU); measure where the time goes before tuning
 - [ ] content farms still pass: housingbasics.com claimed the Pale Garden is underground (Y -64 to -16); it is a surface biome. Feeds the source-preference work
 - [ ] Tavily returned a mirror host (awsfw1-us.corp.databricks.com) for a databricks.com page; prefer the canonical domain or drop internal-looking hosts
@@ -629,6 +630,7 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [ ] local-ai-search calls `local-ai` as a subprocess and parses its stdout; calling `chat_answer_get` in-process would remove the stdout contract and the subprocess cost
 
 ### Cleanup
+- [ ] local_search tests write events to the real `data/local_search/logs/run.log` (about 5,700 test lines so far, including a key-file permission warning from a test key); point logging at a temporary directory in tests
 - [ ] detect a committed web/dist that is older than the frontend source (for example, a test or pre-commit check that rebuilds and compares)
 - [x] update README for the monorepo layout and current install steps
 - [ ] remove or verify the unused httpx2 dependency in pyproject.toml

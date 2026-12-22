@@ -721,3 +721,51 @@ def test_snippet_keeps_a_short_line_when_only_it_is_relevant() -> None:
 
     assert snippet == "Python 3.14 release notes"
     assert text_relevant(question, snippet, title="News")
+
+
+@pytest.mark.parametrize(
+    ("url", "is_share"),
+    [
+        ("https://www.facebook.com/sharer/sharer.php?u=https://news.test/a", True),
+        ("https://x.com/intent/tweet?url=https://news.test/a", True),
+        ("https://www.linkedin.com/shareArticle?url=https://news.test/a", True),
+        ("https://reddit.com/submit?url=https://news.test/a", True),
+        ("https://news.test/share/abc", True),
+        ("https://news.test/python/3-14-release", False),
+        ("https://news.test/shared-hosting-guide", False),
+    ],
+)
+def test_share_link(url, is_share) -> None:
+    from local_search.discovery import share_link
+
+    assert share_link(url) is is_share
+
+
+def test_discovery_does_not_follow_share_links(make_provider) -> None:
+    from local_search.discovery import share_link
+
+    share_url = "https://news.test/share/python-3-14-release"
+    site = default_site()
+    site["https://news.test/python/3-14-release"] = html(
+        "Python 3.14 release",
+        "<p>Python 3.14 was released on October 7.</p>"
+        f'<a href="{share_url}">Share the Python 3.14 release</a>',
+    )
+    site[share_url] = html("Share", "<p>Share the Python 3.14 release with friends.</p>")
+    provider = make_provider(site)
+
+    response = provider.search(QUERY, limit=10)
+
+    assert "https://news.test/python/3-14-release" in provider.web.requests
+    assert share_url not in provider.web.requests
+    assert not any(share_link(result.url) for result in response.results)
+
+
+def test_config_excludes_ai_assistant_sites() -> None:
+    """Regression: discovery returned a "share to ChatGPT" link as evidence."""
+    from local_search.provider_config import retrieval_settings_load
+
+    settings = retrieval_settings_load()
+
+    for domain in ("chatgpt.com", "claude.ai", "perplexity.ai", "gemini.google.com"):
+        assert domain in settings.excluded_domains

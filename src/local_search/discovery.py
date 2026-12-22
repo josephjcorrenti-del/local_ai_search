@@ -22,6 +22,7 @@ import heapq
 import json
 from pathlib import Path
 import re
+from urllib.parse import urlsplit
 import time
 from typing import Any
 
@@ -41,6 +42,7 @@ from local_search.provider_contract import (
     SearchProviderResult,
 )
 from local_search.query_relevance import (
+    PassageScore,
     best_passage_score,
     passage_score,
     query_chunks,
@@ -131,6 +133,20 @@ def relevance_score(terms: frozenset[str], text: str) -> int:
         return 0
 
     return len(terms & text_terms(text))
+
+
+# Path segments of "share this page" endpoints. News pages link to them
+# with the article in the query string ("share to ChatGPT", Facebook's
+# sharer.php, X's intent/tweet); they are never evidence.
+SHARE_PATH_SEGMENTS = frozenset(
+    {"share", "sharer", "sharer.php", "share.php", "intent", "shareArticle", "submit"}
+)
+
+
+def share_link(url: str) -> bool:
+    """True for links that share the current page rather than add content."""
+    segments = [segment for segment in urlsplit(url).path.split("/") if segment]
+    return any(segment in SHARE_PATH_SEGMENTS for segment in segments)
 
 
 # Lines with fewer words are usually navigation, headings, or table cells
@@ -259,7 +275,7 @@ def known_source_urls_from_index(query: str, limit: int) -> list[str]:
 
     seed_needed = -(-len(chunks) // 2)
 
-    scores: dict[str, tuple[int, int]] = {}
+    scores: dict[str, PassageScore] = {}
 
     try:
         schema_init()
@@ -276,7 +292,7 @@ def known_source_urls_from_index(query: str, limit: int) -> list[str]:
                     for key in ("title", "url", "snippet")
                 )
                 scores[url] = max(
-                    scores.get(url, (0, 0)),
+                    scores.get(url, PassageScore(0, 0, 0)),
                     passage_score(chunks, text),
                 )
     except sqlite3.Error as exc:
@@ -290,7 +306,7 @@ def known_source_urls_from_index(query: str, limit: int) -> list[str]:
         return []
 
     ranked = sorted(
-        (url for url, score in scores.items() if score[0] >= seed_needed),
+        (url for url, score in scores.items() if score.covered >= seed_needed),
         key=lambda url: scores[url],
         reverse=True,
     )
@@ -469,6 +485,9 @@ class _DiscoveryRun:
             return
 
         if domain_excluded(url, self.provider.excluded_domains):
+            return
+
+        if share_link(url):
             return
 
         self.queued.add(url)
@@ -690,7 +709,7 @@ class _DiscoveryRun:
             return
 
         # Rank by chunks covered, then by chunk words present.
-        score = passage[0] * 100 + passage[1]
+        score = passage.covered * 100 + passage.matched
 
         # The same page is often reachable under several URLs, such as
         # ?orderby= or ?page= variants; keep only the first copy.

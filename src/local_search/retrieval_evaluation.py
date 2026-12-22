@@ -170,7 +170,7 @@ def result_relevance(query: str, title: str, snippet: str) -> tuple[bool, int, i
     """Return (relevant, chunks covered, chunks needed) for one result."""
     chunks = query_chunks(query)
     score = best_passage_score(chunks, snippet, title=title)
-    return score_relevant(chunks, score), score[0], chunks_needed(len(chunks))
+    return score_relevant(chunks, score), score.covered, chunks_needed(len(chunks))
 
 
 class CreditCappedProvider:
