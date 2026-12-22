@@ -195,3 +195,19 @@ def test_local_search_uses_search_subcommand(monkeypatch) -> None:
     assert calls == [
         ["local-search", "search", "Python release"]
     ]
+
+def test_chat_passes_history_mode(monkeypatch):
+    calls = []
+
+    def fake_run(command, *, check, capture_output, text):
+        calls.append(command)
+        return subprocess.CompletedProcess(args=command, returncode=0, stdout="ok\n", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+
+    local_ai.chat("question text", session_name="s", history="auto")
+    local_ai.chat("question text", session_name="s")
+
+    index = calls[0].index("--history")
+    assert calls[0][index + 1] == "auto"
+    assert "--history" not in calls[1]

@@ -140,10 +140,14 @@ def run_query(
         else {}
     )
 
+    # Integrated answers show session history only when the question looks
+    # related: with weak or missing evidence, an unrelated history can be
+    # answered instead of the question.
     return local_ai.chat(
         query,
         session_name=session_name,
         orchestrator_context=orchestrator_context,
+        history="auto",
         **citation_options,
     )
 

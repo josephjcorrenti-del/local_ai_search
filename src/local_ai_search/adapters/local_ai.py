@@ -59,8 +59,12 @@ def chat(
     session_name: str | None = None,
     orchestrator_context: str | None = None,
     citation_ranks: tuple[int, ...] = (),
+    history: str | None = None,
 ) -> str:
     command = ["local-ai", "chat", user_prompt]
+
+    if history is not None:
+        command.extend(["--history", history])
 
     if session_name is not None:
         command.extend(["--session", session_name])

@@ -7,7 +7,43 @@ from local_ai.citations import (
     citation_validation_get,
 )
 from local_ai.config import CONFIG
+from local_ai.log import log_event
 from local_ai.memory import session_append, session_turns_get
+from local_ai.session_relevance import session_history_decide
+
+# include: always show recent turns (interactive chat, where a follow-up
+# such as "now in javascript" has no words in common with the question
+# before it). exclude: never. auto: only when the question looks related
+# to recent turns (integrated answers, where an unrelated history can
+# replace missing evidence).
+HISTORY_MODES = ("include", "exclude", "auto")
+
+
+def session_history_get(
+    user_prompt: str,
+    session_name: str | None,
+    history: str,
+) -> list[dict[str, str]]:
+    """Return the recent turns to show the model, per the history mode."""
+    if history not in HISTORY_MODES:
+        raise ValueError(f"history must be one of {', '.join(HISTORY_MODES)}")
+
+    if history == "exclude":
+        return []
+
+    turns = session_turns_get(session_name)
+
+    if history == "include":
+        return turns
+
+    decision = session_history_decide(user_prompt, turns)
+    log_event(
+        "chat.history",
+        session=session_name,
+        event_outcome="included" if decision.include else "excluded",
+        reason=decision.reason,
+    )
+    return turns if decision.include else []
 from local_ai.runtime import (
     ollama_chat,
     ollama_chat_stream,
@@ -24,8 +60,13 @@ def chat_answer_get(
     *,
     orchestrator_context: str | None = None,
     citation_ranks: tuple[int, ...] = (),
+    history: str = "include",
 ) -> str:
-    """Run a session-aware chat request and return the answer."""
+    """Run a session-aware chat request and return the answer.
+
+    ``history`` chooses which recent session turns the model sees (see
+    HISTORY_MODES). The new turn is saved to the session in every mode.
+    """
     if stream and citation_ranks:
         raise ValueError("citation validation does not support streaming")
 
@@ -52,7 +93,7 @@ def chat_answer_get(
             }
         )
 
-    messages.extend(session_turns_get(session_name))
+    messages.extend(session_history_get(user_prompt, session_name, history))
     messages.append({"role": "user", "content": user_prompt})
 
     payload = {

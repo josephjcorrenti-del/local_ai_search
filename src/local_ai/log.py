@@ -100,8 +100,13 @@ def log_event(
     error_message: str | None = None,
     error_type: str | None = None,
     elapsed_ms: int | None = None,
+    reason: str | None = None,
 ) -> None:
-    """Emit one structured log event as NDJSON to stdout and run.log."""
+    """Emit one structured log event as NDJSON to stdout and run.log.
+
+    ``reason`` records why a decision was made (for example, why session
+    history was or was not shown to the model).
+    """
     frame_info = inspect.stack()[1]
     fn_name = frame_info.function
     module_name = _module_name_get(frame_info)
@@ -138,6 +143,9 @@ def log_event(
 
     if elapsed_ms is not None:
         payload["elapsed_ms"] = elapsed_ms
+
+    if reason is not None:
+        payload["reason"] = reason
 
     line = json.dumps(payload, ensure_ascii=False)
 

@@ -243,6 +243,7 @@ def chat_run(
     citation_ranks: tuple[int, ...] = (),
     *,
     orchestrator_context: str | None = None,
+    history: str = "include",
 ) -> None:
     """Run chat through the reusable chat operation and print its output."""
     citation_options = (
@@ -262,6 +263,7 @@ def chat_run(
             stream=True,
             stream_chunk_handler=print_stream_chunk,
             orchestrator_context=orchestrator_context,
+            history=history,
             **citation_options,
         )
         print()
@@ -272,6 +274,7 @@ def chat_run(
         session_name=session_name,
         model_name=model_name,
         orchestrator_context=orchestrator_context,
+        history=history,
         **citation_options,
     )
     print(answer)
@@ -304,6 +307,7 @@ def chat_command_run(args: argparse.Namespace) -> None:
         args.session,
         orchestrator_context=args.orchestrator_context,
         citation_ranks=args.citation_ranks,
+        history=getattr(args, "history", "include"),
     )
 
 
@@ -960,6 +964,16 @@ def parser_build() -> argparse.ArgumentParser:
             if item.strip()
         ),
         help="Comma-separated evidence ranks allowed in the answer",
+    )
+
+    p_chat.add_argument(
+        "--history",
+        choices=("include", "exclude", "auto"),
+        default="include",
+        help=(
+            "Recent session turns to show the model: include (default), "
+            "exclude, or auto (only when the question looks related)"
+        ),
     )
 
     p_clear = subparsers.add_parser("clear", help="Clear session memory")

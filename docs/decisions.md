@@ -854,3 +854,24 @@ files (about 36 KB), so committing it costs little.
 Frontend source changes must be committed together with a fresh build.
 `test_web_dist.py` checks that the build exists and is internally
 consistent; it does not detect a build that is older than the source.
+
+## 2026-12-22 - Session history in integrated answers
+
+Integrated (evidence-backed) answers show the model recent session turns
+only when the new question looks related to them. `local_ai` decides
+(`session_relevance`), per the Package responsibility split:
+
+* related: a short question that refers back ("which one saves more?"), a
+  continuation ("and…", "what about…"), a question with no topic of its own
+  ("why?"), or one sharing a topic word with the last three questions
+* answered fresh: a new topic, or a repeat of a recent question (re-asking
+  suggests the earlier answer was not good enough)
+
+The turn is saved to the session either way. Interactive chat and
+`--ai-only` keep showing full history, because coding follow-ups ("now in
+javascript") often share no words with the question before them.
+
+Reason: with no usable evidence, "snowflake vs star schema" was answered
+with the debt snowball answer from unrelated history, and re-asking showed
+the model its own wrong answer again.
+

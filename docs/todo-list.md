@@ -279,10 +279,11 @@
 
 - [x] add deterministic integrated prompt_builder quality tests
 - [ ] prevent duplicate query submission
-- [ ] detect standalone topic changes and exclude unrelated session context
+- [x] detect standalone topic changes and exclude unrelated session context (integrated answers; `local_ai.session_relevance`, `--history auto`)
+- [ ] decide whether `--ai-only` and the GUI should also use `--history auto` (interactive coding follow-ups such as "now in javascript" share no words with the previous question)
 - [ ] add an integrated regression test proving Python/Go context does not contaminate a new art question
-- [ ] separate session persistence from session-context inclusion
-- [ ] add regression coverage proving excluded session context does not prevent the current turn from being persisted
+- [x] separate session persistence from session-context inclusion
+- [x] add regression coverage proving excluded session context does not prevent the current turn from being persisted
 - [ ] define precedence between selected workspace/filesystem context and automatic retrieval
 - [x] score discovery relevance per passage and require every meaningful query word when a question has 3 or fewer (regression: "how many presidents had pets?" accepted a springtails page that only mentions pets)
 

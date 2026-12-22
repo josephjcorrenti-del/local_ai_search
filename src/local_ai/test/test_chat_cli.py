@@ -305,6 +305,7 @@ def test_chat_run_prints_returned_answer(
         stream_chunk_handler=None,
         *,
         orchestrator_context=None,
+        history="include",
     ):
         calls.append(
             (
@@ -355,6 +356,7 @@ def test_chat_run_streams_chunks_and_prints_final_newline(
         stream_chunk_handler=None,
         *,
         orchestrator_context=None,
+        history="include",
     ):
         calls.append(
             (
@@ -459,6 +461,7 @@ def test_chat_run_passes_orchestrator_context(
         stream_chunk_handler=None,
         *,
         orchestrator_context=None,
+        history="include",
     ):
         calls.append(
             (

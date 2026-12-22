@@ -131,6 +131,7 @@ def test_run_query_calls_local_ai(monkeypatch):
         session_name=None,
         orchestrator_context=None,
         citation_ranks=(),
+        history=None,
     ):
         calls.append(
             (
@@ -218,6 +219,7 @@ def test_run_query_uses_build_prompt(monkeypatch):
             *,
             session_name=None,
             orchestrator_context=None,
+            history=None,
     ):
         calls.append(
             (
@@ -323,6 +325,7 @@ def test_run_query_delegates_named_session_persistence(monkeypatch):
             *,
             session_name=None,
             orchestrator_context=None,
+            history=None,
     ):
         calls.append(
             (
@@ -349,3 +352,29 @@ def test_run_query_delegates_named_session_persistence(monkeypatch):
             "built prompt",
         )
     ]
+
+
+def test_run_query_shows_history_only_when_related(monkeypatch):
+    """Integrated answers ask local_ai to decide whether history is related.
+
+    Regression: with no evidence, "snowflake vs star schema" was answered
+    with the debt snowball answer from unrelated session history.
+    """
+    from local_ai_search import prompt_builder
+
+    calls = []
+
+    def fake_chat(user_prompt, **kwargs):
+        calls.append(kwargs)
+        return "answer"
+
+    monkeypatch.setattr(prompt_builder.local_ai, "chat", fake_chat)
+
+    prompt_builder.run_query(
+        "What is the difference between snowflake and star data architecture?",
+        {"results": []},
+        session_name="default",
+    )
+
+    assert calls[0]["history"] == "auto"
+    assert calls[0]["session_name"] == "default"
