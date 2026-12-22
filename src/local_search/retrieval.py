@@ -16,7 +16,15 @@ def _text_cap(text: str, max_chars: int) -> str:
     if len(text) <= max_chars:
         return text
 
+    if max_chars <= 3:
+        return text[:max_chars]
+
     return text[: max_chars - 3].rstrip() + "..."
+
+
+# A later result is left out rather than given a snippet shorter than this,
+# which would carry no usable evidence.
+MIN_SNIPPET_CHARS = 40
 
 
 def artifact_evidence_get(
@@ -43,7 +51,16 @@ def artifact_evidence_get(
         if not title and not url and not snippet:
             continue
 
-        snippet = _text_cap(snippet, remaining_chars)
+        # Title and URL are counted first, so the package never exceeds
+        # max_chars: the consumer rejects an oversized package outright.
+        snippet_budget = remaining_chars - len(title) - len(url)
+
+        if snippet_budget < 0 or (
+            evidence_results and snippet_budget < MIN_SNIPPET_CHARS
+        ):
+            break
+
+        snippet = _text_cap(snippet, snippet_budget)
 
         evidence_results.append(
             {

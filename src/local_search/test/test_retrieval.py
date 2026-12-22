@@ -149,3 +149,65 @@ def test_artifact_evidence_contract(tmp_path: Path) -> None:
     assert isinstance(result["title"], str)
     assert isinstance(result["url"], str)
     assert isinstance(result["snippet"], str)
+
+def _evidence_chars(evidence: dict) -> int:
+    return sum(
+        len(r["title"]) + len(r["url"]) + len(r["snippet"])
+        for r in evidence["results"]
+    )
+
+
+def test_artifact_evidence_never_exceeds_max_chars(tmp_path: Path) -> None:
+    """Regression: titles and URLs were not counted before cutting snippets,
+    so a package could exceed max_chars (4182 > 4000) and be rejected."""
+    artifact_path = tmp_path / "web_search.json"
+    artifact_path.write_text(
+        json.dumps(
+            {
+                "artifact_type": "web_search_results",
+                "query": "snowflake vs star schema",
+                "provider": "tavily",
+                "fetched_at": "2026-12-22T00:00:00+00:00",
+                "results": [
+                    {
+                        "title": f"Snowflake vs star schema, part {i} " + "x" * 60,
+                        "url": f"https://example.test/{i}/" + "y" * 80,
+                        "snippet": "snowflake star schema " * 80,
+                    }
+                    for i in range(5)
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    for max_chars in (4000, 1000, 300, 200):
+        evidence = artifact_evidence_get(artifact_path, limit=5, max_chars=max_chars)
+
+        assert _evidence_chars(evidence) <= max_chars
+        assert evidence["results"], max_chars
+
+
+def test_artifact_evidence_skips_results_with_too_little_room(tmp_path: Path) -> None:
+    artifact_path = tmp_path / "web_search.json"
+    artifact_path.write_text(
+        json.dumps(
+            {
+                "artifact_type": "web_search_results",
+                "query": "q",
+                "provider": "tavily",
+                "fetched_at": "2026-12-22T00:00:00+00:00",
+                "results": [
+                    {"title": "one", "url": "https://one.test", "snippet": "a" * 100},
+                    {"title": "two", "url": "https://two.test", "snippet": "b" * 100},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    # Room for the first result and only a few characters of a second.
+    evidence = artifact_evidence_get(artifact_path, max_chars=150)
+
+    assert [r["title"] for r in evidence["results"]] == ["one"]
+    assert _evidence_chars(evidence) <= 150
