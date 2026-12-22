@@ -284,3 +284,21 @@ def test_adapter_passes_model(monkeypatch) -> None:
 
     index = commands[0].index("--model")
     assert commands[0][index + 1] == "qwen3:4b"
+
+
+def test_refusals_are_counted() -> None:
+    """Regression: the over-corrected prompt answered CK3 and abacus with
+    only a note about the sources."""
+    from local_ai_search.answer_evaluation import is_refusal
+
+    assert is_refusal("No current source confirmed the answer.")
+    assert is_refusal(
+        "You cannot determine how to use an abacus from the provided sources as they "
+        "are not about using an abacus. The sources discuss various IT services."
+    )
+    assert not is_refusal(
+        "Move beads toward the center bar to count. Each upper bead is five and each "
+        "lower bead is one. The sources did not cover it."
+        + " Columns are place values: ones, tens, hundreds." * 4
+    )
+    assert not is_refusal("Canberra is the capital of Australia.")

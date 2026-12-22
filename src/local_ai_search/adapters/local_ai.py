@@ -58,7 +58,7 @@ def chat(
     *,
     session_name: str | None = None,
     orchestrator_context: str | None = None,
-    citation_ranks: tuple[int, ...] = (),
+    citation_ranks: tuple[int, ...] | None = None,
     history: str | None = None,
     model: str | None = None,
 ) -> str:
@@ -81,7 +81,8 @@ def chat(
             ]
         )
 
-    if citation_ranks:
+    if citation_ranks is not None:
+        # An empty value is meaningful: no references are allowed.
         command.extend(
             [
                 "--citation-ranks",

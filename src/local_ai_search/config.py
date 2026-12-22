@@ -100,6 +100,7 @@ def default_config_text() -> str:
             "",
             "chat_model = large_model",
             "summary_model = lightweight_model",
+            "evidence_temperature = 0.2",
             "",
             "[integration]",
             "default_mode = integrated",

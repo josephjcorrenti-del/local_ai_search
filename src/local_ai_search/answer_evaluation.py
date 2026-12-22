@@ -46,6 +46,20 @@ EVALUATION_SESSION = "eval-answers"
 DEFAULT_ROUNDS = 2
 
 _CITATION_PATTERN = re.compile(r"\[(\d+)\]")
+# A short answer that only says the sources or current sources did not
+# answer, with no answer of its own ("No current source confirmed the
+# answer.").
+REFUSAL_MAX_CHARS = 250
+_REFUSAL_PATTERN = re.compile(
+    r"no (current )?sources? (confirmed|found|cover)|sources? (do not|don't|does not|doesn't|are not|did not)"
+    r"|cannot (determine|answer)[^.]{0,40}sources|not (about|in|covered by) the (provided |selected )?sources",
+    re.IGNORECASE,
+)
+
+
+def is_refusal(answer: str) -> bool:
+    """True for a short answer that only says the sources did not answer."""
+    return len(answer.strip()) <= REFUSAL_MAX_CHARS and bool(_REFUSAL_PATTERN.search(answer))
 _WORD_PATTERN = re.compile(r"[a-z0-9]+")
 
 
@@ -162,6 +176,7 @@ def answer_check(
         "invalid_citations": sorted({number for number in cited if number not in allowed}),
         "uncited_evidence": bool(allowed) and not cited,
         "repeats_question": repeats_question(question.question, answer),
+        "refusal": is_refusal(answer),
         "chars": len(answer),
     }
 
@@ -351,6 +366,7 @@ def run_summary(
             "answers_repeating_question": sum(
                 1 for entry in checked if entry["checks"]["repeats_question"]
             ),
+            "refusals": sum(1 for entry in checked if entry["checks"].get("refusal")),
             "inconsistent_questions": sorted(
                 question_id
                 for question_id, found in by_question.items()
@@ -441,6 +457,8 @@ def review_markdown(record: dict[str, Any], questions: Sequence[AnswerQuestion])
                 lines.append("Evidence was given but not cited.")
             if checks["repeats_question"]:
                 lines.append("Opens by repeating the question.")
+            if checks.get("refusal"):
+                lines.append("Refuses: says the sources did not answer, and gives no answer.")
 
             lines.append("")
 
@@ -459,6 +477,7 @@ def summary_lines(record: dict[str, Any]) -> list[str]:
             f" invalid citations {totals['answers_with_invalid_citations']},"
             f" uncited evidence {totals['answers_ignoring_evidence']},"
             f" repeats question {totals['answers_repeating_question']},"
+            f" refusals {totals.get('refusals', 0)},"
             f" errors {totals['errors']},"
             f" median {totals['median_seconds']} s"
         )

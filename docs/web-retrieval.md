@@ -249,7 +249,8 @@ local-ai-search eval-answers --evidence-from data/local_ai_search/evaluation/ans
 * `evaluation/answer_checks.json` holds patterns per question: facts that
   must appear and claims that must not. Unconfirmed questions get no fact
   checks. Each answer is also checked for citations that name no evidence
-  item, evidence that was not cited, and opening by repeating the question.
+  item, evidence that was not cited, opening by repeating the question,
+  and refusing (a short answer that only says the sources did not answer).
 * Each question is asked `--rounds` times; questions whose fact count
   changes between rounds are listed as inconsistent.
 * Answers use the `eval-answers` session with history excluded, cleared

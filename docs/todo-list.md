@@ -494,7 +494,11 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [x] repeat the model comparison on the full evaluation set, with expected facts per question, as an `eval-answers` command (`local-ai-search eval-answers`; checks in `evaluation/answer_checks.json`)
 - [ ] confirm `ck3-putin-character` (start dates, playable Rus' rulers) on the CK3 wiki, then add its fact checks
 - [ ] baseline `answers_20261222161651` (qwen2.5:3b, 26 questions, 2 rounds, after the empty-evidence fix and the added checks): facts 60/94 (64%), 5 forbidden claims (presidents count x2, chmod 600 shown as `drwxr-x---`, a guessed breakfast, star schema said to use less storage), 1 answer with invalid citations, 6 opening by repeating the question, 10 questions inconsistent between rounds, median 12.5 s. Compare later changes with `--evidence-from` this run
-- [ ] answers cite [1] when there is no evidence (CK3, 2026-12-22): with no results, the prompt should not ask for citations, and citation validation should reject any [n]
+- [ ] new baseline after the evidence prompt (`answers_20261222171641`): facts 69/94 (73%), 6 answers with forbidden claims, 0 invalid citations, 21 uncited evidence, 3 repeating the question, 0 refusals, 7 inconsistent, median 8.2 s. Forbidden claims vary by about 2 answers between identical runs; use `--rounds 3` or more before reading a change in them
+- [ ] the credit card answer does interest arithmetic despite the rule against it, and orders the $500 card first
+- [x] answers cite [1] when there is no evidence (CK3, 2026-12-22): the no-sources prompt forbids [n], and `local_ai` removes any [n] outside the evidence ranks
+- [ ] off-topic evidence passes relevance on a shared name: "How do you use an abacus?" kept pages about an IT company named Abacus, and the answer cited one for an abacus step
+- [ ] with no evidence the model invents game facts (CK3: "Vladimir Putin is a playable ruler in EU4"); the sub-question search design should find real sources for it
 - [ ] the model adds wrong details to correct evidence: Demon Slayer "tasty" (Umai!) is Kyojuro Rengoku, answered as "Rengoku Kageyama, also known as Master Kage"; Rust hello world said to compile a single file with `cargo run` (that needs a Cargo project; `rustc hello.rs` compiles one file)
 - [ ] code requests ("Can you write hello world in rust?") go to web search and the answer opens by describing an irrelevant source; decide whether the intent gate should answer code requests from the model
 - [ ] add a Tavily credit cap to `eval-answers` like `eval-retrieval --max-credits` (evidence comes through the normal search path, which has only the monthly budget)
@@ -504,7 +508,7 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [ ] evaluate citation-to-claim alignment and uncited evidence-backed claims (example: the debt snowball answer cited Fidelity but reversed which method saves more interest) (moved from Quality validation)
 - [ ] detect answers that contradict their cited evidence
 - [ ] add an integrated regression test proving Qwen produces valid inline references (moved from Inline evidence references)
-- [ ] measure citation-repair frequency and added latency (moved from Inline evidence references)
+- [x] measure citation-repair frequency and added latency (moved from Inline evidence references): replaced by deterministic cleanup, logged as `chat.citations.cleaned`
 
 ### Phase 2.4 – Geek tabs
 - [ ] adjustable config
@@ -624,12 +628,12 @@ Evidence sufficiency, Source quality, Evidence for small models
 
 ### Local AI simplification (later)
 Notes from the model comparison; small models follow short, single prompts best.
-- [ ] one system message: `chat.py` sends a generic "concise local assistant … coding, debugging" prompt and `build_prompt` adds a second ("You are a helpful AI assistant") with about 35 lines of rules, including code rules on every web question
-- [ ] shorter evidence rules: answer from the evidence, say plainly when it does not cover the question, cite [n] only for claims a source contains, do not restate the question (`qwen2.5:3b` often opens by repeating it)
-- [ ] replace the citation-repair second call with a deterministic cleanup: it doubles latency, and `phi3:mini` leaked it into the answer ("I understand your request for more precise citations…")
+- [x] one system message: `chat.py` sends a generic "concise local assistant … coding, debugging" prompt and `build_prompt` adds a second ("You are a helpful AI assistant") with about 35 lines of rules, including code rules on every web question
+- [x] shorter evidence rules: answer from the evidence, say plainly when it does not cover the question, cite [n] only for claims a source contains, do not restate the question (`qwen2.5:3b` often opens by repeating it)
+- [x] replace the citation-repair second call with a deterministic cleanup: it doubles latency, and `phi3:mini` leaked it into the answer ("I understand your request for more precise citations…")
 - [ ] model roles: `small_model`, `lightweight_model`, `large_model` plus `chat_model`/`summary_model` aliases; `_model_role_resolve` is defined twice in `local_ai/config.py`; default model names are repeated in `local_ai/config.py` (three times) and the `local_ai_search` config template. Keep `chat_model` and `summary_model` only
 - [ ] use one model for chat and summaries: two models do not fit in 4 GB of VRAM together, so each switch reloads, and `phi3:mini` was the slowest and least accurate model tested
-- [ ] set generation options explicitly: a low temperature for evidence answers and `num_ctx` sized to the GPU (`phi3:mini` spilled KV cache to the CPU at Ollama's default)
+- [ ] set generation options explicitly: a low temperature for evidence answers (done: `evidence_temperature = 0.2`) and `num_ctx` sized to the GPU (`phi3:mini` spilled KV cache to the CPU at Ollama's default)
 - [ ] thinking models: `qwen3:4b` gave the best answers but took 33-49 s, and with `think: false` it wrote its reasoning into the answer on Ollama 0.15.2. Stay with non-thinking models, or strip reasoning, until Ollama handles it
 - [ ] `local-ai doctor` checks that the chat model is listed, not that it loads: run a one-token generation. On a 4 GB GPU, Ollama 0.15.2 can put every layer on the GPU, fail to allocate compute buffers, and segfault ("llama runner process has terminated: exit status 2"); doctor should say so and suggest `OLLAMA_GPU_OVERHEAD` or fewer GPU layers
 - [ ] map Ollama's "llama runner process has terminated" error to a readable message instead of a traceback from local-ai-search

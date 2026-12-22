@@ -259,16 +259,9 @@ def test_chat_answer_get_accepts_orchestrator_context(
     )
 
     assert answer == "current answer"
+    # The evidence prompt is the only system message, at a low temperature.
+    assert payloads[0]["options"] == {"temperature": chat.CONFIG.evidence_temperature}
     assert payloads[0]["messages"] == [
-        {
-            "role": "system",
-            "content": (
-                "You are a concise local assistant. "
-                "Help with general questions, coding, debugging, "
-                "and technical reasoning. "
-                "Be practical and direct."
-            ),
-        },
         {
             "role": "system",
             "content": (
@@ -494,71 +487,79 @@ def test_chat_run_passes_orchestrator_context(
     ]
 
 
-def test_chat_answer_get_repairs_citations_before_persisting(
+def test_chat_answer_get_removes_invalid_citations_without_a_second_call(
     monkeypatch,
 ):
+    """Regression: the repair call doubled the time and leaked into answers
+    ("Here is your revised itinerary with inline references")."""
     payloads = []
     persisted = []
-    answers = iter(
-        [
-            "SQLite is an embedded database.",
-            "SQLite is an embedded database [1].",
-        ]
-    )
 
-    monkeypatch.setattr(
-        chat,
-        "ollama_ensure_running",
-        lambda: None,
-    )
-    monkeypatch.setattr(
-        chat,
-        "session_turns_get",
-        lambda session_name: [],
-    )
+    monkeypatch.setattr(chat, "ollama_ensure_running", lambda: None)
+    monkeypatch.setattr(chat, "session_turns_get", lambda session_name: [])
+    monkeypatch.setattr(chat, "log_event", lambda *a, **k: None)
 
     def fake_ollama_chat(payload):
         payloads.append(payload)
-        return {
-            "message": {
-                "content": next(answers),
-            }
-        }
+        return {"message": {"content": "SQLite is embedded [1][4]. It is a file [2]."}}
 
-    monkeypatch.setattr(
-        chat,
-        "ollama_chat",
-        fake_ollama_chat,
-    )
+    monkeypatch.setattr(chat, "ollama_chat", fake_ollama_chat)
     monkeypatch.setattr(
         chat,
         "session_append",
-        lambda role, content, session_name: persisted.append(
-            (role, content, session_name)
-        ),
+        lambda role, content, session_name: persisted.append((role, content)),
     )
 
     answer = chat.chat_answer_get(
         "What is SQLite?",
         session_name="citation-test",
-        orchestrator_context="Selected evidence: [1] SQLite",
-        citation_ranks=(1,),
+        orchestrator_context="Sources: [1] SQLite [2] Files",
+        citation_ranks=(1, 2),
     )
 
-    assert answer == "SQLite is an embedded database [1]."
-    assert len(payloads) == 2
-    assert payloads[1]["messages"][-2] == {
-        "role": "assistant",
-        "content": "SQLite is an embedded database.",
-    }
-    assert "Use only these references: [1]." in (
-        payloads[1]["messages"][-1]["content"]
+    assert answer == "SQLite is embedded [1]. It is a file [2]."
+    assert len(payloads) == 1
+    assert persisted[-1] == ("assistant", answer)
+
+
+def test_chat_answer_get_removes_every_citation_without_evidence(monkeypatch):
+    """Regression: with no evidence, the CK3 answer cited [1]."""
+    monkeypatch.setattr(chat, "ollama_ensure_running", lambda: None)
+    monkeypatch.setattr(chat, "session_turns_get", lambda session_name: [])
+    monkeypatch.setattr(chat, "session_append", lambda *a: None)
+    monkeypatch.setattr(chat, "log_event", lambda *a, **k: None)
+    monkeypatch.setattr(
+        chat, "ollama_chat",
+        lambda payload: {"message": {"content": "CK3 is a medieval game [1].\nIt ends in 1453 [2]"}},
     )
-    assert persisted == [
-        ("user", "What is SQLite?", "citation-test"),
-        (
-            "assistant",
-            "SQLite is an embedded database [1].",
-            "citation-test",
-        ),
-    ]
+
+    answer = chat.chat_answer_get("q", orchestrator_context="no sources", citation_ranks=())
+
+    assert answer == "CK3 is a medieval game.\nIt ends in 1453"
+
+
+def test_chat_answer_get_leaves_answers_alone_without_citation_ranks(monkeypatch):
+    monkeypatch.setattr(chat, "ollama_ensure_running", lambda: None)
+    monkeypatch.setattr(chat, "session_turns_get", lambda session_name: [])
+    monkeypatch.setattr(chat, "session_append", lambda *a: None)
+    monkeypatch.setattr(chat, "ollama_chat", lambda payload: {"message": {"content": "arr[1] = 2"}})
+
+    assert chat.chat_answer_get("q") == "arr[1] = 2"
+
+
+
+
+def test_citations_clean_leaves_code_alone():
+    from local_ai.citations import citations_clean
+
+    answer = (
+        "Index the list [1][7].\n"
+        "```python\nitems = [0]\nprint(items[0], data[7])\n```\n"
+        "Use `x[9]` here, and arr[5] stays [2]."
+    )
+
+    assert citations_clean(answer, (1, 2)) == (
+        "Index the list [1].\n"
+        "```python\nitems = [0]\nprint(items[0], data[7])\n```\n"
+        "Use `x[9]` here, and arr[5] stays [2]."
+    )

@@ -919,3 +919,48 @@ GPU, about 20 tokens/s). `llama3.2:3b`, `hermes3:3b`, and `phi4-mini` still
 fail with only half their layers on the GPU, so their failure is not VRAM
 alone; they stay excluded until an Ollama upgrade.
 
+
+## 2026-12-22 - Evidence prompt
+
+Integrated answers send one short system prompt (`build_prompt`) instead of
+the generic chat prompt plus about 35 lines of rules. Rules aim at errors
+from the answer evaluation and put the answer first: answer fully, use the
+sources for what they state, ignore off-topic sources and say so in one
+sentence, do not compute numbers the sources do not give, web sources are
+not about the user, say "cannot know" for the user's own life, do not
+repeat the question. With no sources the prompt forbids [n] references.
+Evidence answers use `evidence_temperature = 0.2` (Ollama's default is
+0.8).
+
+The second model call that repaired citations is removed. `local_ai`
+removes [n] references outside the evidence ranks instead (all of them when
+there is no evidence) and leaves code and indexing such as `arr[1]` alone.
+The repair call doubled the time and leaked into answers ("Here is your
+revised itinerary with inline references").
+
+Same saved evidence (`--evidence-from answers_20261222161651`), qwen2.5:3b,
+26 questions, 2 rounds:
+
+| Prompt | Facts | Answers with forbidden claims | Uncited evidence | Repeats question | Refusals | Median |
+|---|---|---|---|---|---|---|
+| old prompt + repair call (baseline) | 60/94 | 5 | 0 | 6 | - | 12.5 s |
+| short rules, 0.2 | 46/94 | 4 | 15 | 4 | - | 5.6 s |
+| short rules, 0.8 | 54/94 | 6 | 11 | 4 | - | 5.7 s |
+| + "give a complete answer", 0.2 | 61/94 | 6 | 21 | 2 | - | 7.4 s |
+| answer-first, 0.2 | 66/94 | 4 | 19 | 3 | 2 | 7.6 s |
+| answer-first, 0.8 | 61/94 | 4 | 16 | 3 | 2 | 8.9 s |
+| answer-first, no-sources note before rules, 0.2 (committed) | 69/94 | 6 | 21 | 3 | 0 | 8.2 s |
+
+The first short prompt over-corrected: answers halved in length and lost
+facts, and "if the sources do not answer, say so" was followed by stopping
+there (CK3: "No current source confirmed the answer."; abacus: "You cannot
+determine how to use an abacus from the provided sources"). The evaluation
+now counts such refusals. Placed last, the no-sources note was still the
+whole answer, so it goes before the rules.
+
+Forbidden claims are not improved: the last two rows differ only for
+questions without evidence (none in this set), so 4 against 6 is
+run-to-run variation. Recurring errors: the presidents' pet count, the
+credit card order (interest arithmetic the rule forbids), the star schema
+storage claim. "Uncited evidence" rose because the repair call used to
+force references; answers did not become less grounded.

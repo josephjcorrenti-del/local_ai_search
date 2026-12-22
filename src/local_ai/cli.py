@@ -240,7 +240,7 @@ def chat_run(
     session_name: str | None = None,
     model_name: str | None = None,
     stream: bool = False,
-    citation_ranks: tuple[int, ...] = (),
+    citation_ranks: tuple[int, ...] | None = None,
     *,
     orchestrator_context: str | None = None,
     history: str = "include",
@@ -248,7 +248,7 @@ def chat_run(
     """Run chat through the reusable chat operation and print its output."""
     citation_options = (
         {"citation_ranks": citation_ranks}
-        if citation_ranks
+        if citation_ranks is not None
         else {}
     )
 
@@ -958,13 +958,16 @@ def parser_build() -> argparse.ArgumentParser:
 
     p_chat.add_argument(
         "--citation-ranks",
-        default=(),
+        default=None,
         type=lambda value: tuple(
             int(item.strip())
             for item in value.split(",")
             if item.strip()
         ),
-        help="Comma-separated evidence ranks allowed in the answer",
+        help=(
+            "Comma-separated evidence ranks the answer may cite; other [n] "
+            "references are removed. An empty value removes all of them."
+        ),
     )
 
     p_chat.add_argument(

@@ -54,17 +54,49 @@ def citation_validation_get(
     )
 
 
-def citation_repair_prompt_get(allowed_ranks: Iterable[int]) -> str:
-    references = " ".join(
-        f"[{rank}]"
-        for rank in sorted(set(allowed_ranks))
-    )
+_UNALLOWED_SPACING = re.compile(r"[ \t]+([.,;:!?)])")
 
-    return (
-        "Revise the draft answer so every factual claim based on the selected "
-        "evidence has an inline reference immediately after the claim. "
-        f"Use only these references: {references}. "
-        "Use separate references such as [1][3], never combined references "
-        "such as [1, 3]. Remove or qualify claims that the evidence does not "
-        "support. Preserve the answer's meaning and return only the revised answer."
-    )
+# Code is never cleaned: fenced blocks, inline code, and indexing such as
+# arr[1] (a reference follows a space or punctuation, not a name).
+_CODE_PATTERN = re.compile(r"```.*?(?:```|$)|`[^`\n]*`", re.DOTALL)
+# A run of references such as [1][4], not preceded by a name or a closing
+# bracket, so arr[1][2] is indexing and is kept.
+_REFERENCE_RUN_PATTERN = re.compile(r"(?<![\w\])])(?:\[\d+\])+")
+
+
+def _prose_clean(text: str, allowed: set[int]) -> str:
+    def keep(match: re.Match[str]) -> str:
+        return "".join(
+            reference.group(0)
+            for reference in _INLINE_REFERENCE_PATTERN.finditer(match.group(0))
+            if int(reference.group(1)) in allowed
+        )
+
+    cleaned = _REFERENCE_RUN_PATTERN.sub(keep, text)
+
+    if cleaned == text:
+        return text
+
+    cleaned = _UNALLOWED_SPACING.sub(r"\1", cleaned)
+    return "\n".join(line.rstrip() for line in cleaned.split("\n"))
+
+
+def citations_clean(answer: str, allowed_ranks: Iterable[int]) -> str:
+    """Remove references to evidence the answer was not given.
+
+    Replaces a second model call that asked for a revised answer: that call
+    doubled the time and sometimes leaked into the answer ("Here is your
+    revised itinerary with inline references"). With no allowed ranks,
+    every [n] is removed. Code is left as written.
+    """
+    allowed = set(allowed_ranks)
+    parts: list[str] = []
+    position = 0
+
+    for match in _CODE_PATTERN.finditer(answer):
+        parts.append(_prose_clean(answer[position:match.start()], allowed))
+        parts.append(match.group(0))
+        position = match.end()
+
+    parts.append(_prose_clean(answer[position:], allowed))
+    return "".join(parts)

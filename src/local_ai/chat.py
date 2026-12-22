@@ -3,8 +3,8 @@ from __future__ import annotations
 from typing import Callable
 
 from local_ai.citations import (
-    citation_repair_prompt_get,
     citation_validation_get,
+    citations_clean,
 )
 from local_ai.config import CONFIG
 from local_ai.log import log_event
@@ -59,39 +59,40 @@ def chat_answer_get(
     stream_chunk_handler: Callable[[str], None] | None = None,
     *,
     orchestrator_context: str | None = None,
-    citation_ranks: tuple[int, ...] = (),
+    citation_ranks: tuple[int, ...] | None = None,
     history: str = "include",
 ) -> str:
     """Run a session-aware chat request and return the answer.
 
     ``history`` chooses which recent session turns the model sees (see
     HISTORY_MODES). The new turn is saved to the session in every mode.
+
+    ``citation_ranks`` lists the evidence ranks the answer may cite; any
+    other [n] is removed. An empty tuple removes every [n] (the answer had
+    no evidence). None leaves the answer as written.
+
+    With ``orchestrator_context`` (an evidence-backed answer) that context
+    is the only system message, and the answer uses the lower
+    ``evidence_temperature``.
     """
-    if stream and citation_ranks:
+    if stream and citation_ranks is not None:
         raise ValueError("citation validation does not support streaming")
 
     ollama_ensure_running()
 
     model = model_name or CONFIG.chat_model_name
 
-    messages = [
-        {
-            "role": "system",
-            "content": (
-                "You are a concise local assistant. "
-                "Help with general questions, coding, debugging, and technical reasoning. "
-                "Be practical and direct."
-            ),
-        }
-    ]
-
-    if orchestrator_context is not None:
-        messages.append(
-            {
-                "role": "system",
-                "content": orchestrator_context,
-            }
+    # Small models follow one short system prompt better than two.
+    system_prompt = (
+        orchestrator_context
+        if orchestrator_context is not None
+        else (
+            "You are a concise local assistant. "
+            "Help with general questions, coding, debugging, and technical reasoning. "
+            "Be practical and direct."
         )
+    )
+    messages = [{"role": "system", "content": system_prompt}]
 
     messages.extend(session_history_get(user_prompt, session_name, history))
     messages.append({"role": "user", "content": user_prompt})
@@ -101,6 +102,9 @@ def chat_answer_get(
         "stream": stream,
         "messages": messages,
     }
+
+    if orchestrator_context is not None:
+        payload["options"] = {"temperature": CONFIG.evidence_temperature}
 
     if stream:
         parts: list[str] = []
@@ -116,33 +120,26 @@ def chat_answer_get(
         result = ollama_chat(payload)
         answer = result["message"]["content"]
 
-        validation = citation_validation_get(
-            answer,
-            citation_ranks,
-            citation_required=bool(citation_ranks),
-        )
-
-        if not validation.valid:
-            repair_result = ollama_chat(
-                {
-                    "model": model,
-                    "stream": False,
-                    "messages": [
-                        *messages,
-                        {
-                            "role": "assistant",
-                            "content": answer,
-                        },
-                        {
-                            "role": "user",
-                            "content": citation_repair_prompt_get(
-                                citation_ranks
-                            ),
-                        },
-                    ],
-                }
+        if citation_ranks is not None:
+            validation = citation_validation_get(
+                answer,
+                citation_ranks,
+                citation_required=bool(citation_ranks),
             )
-            answer = repair_result["message"]["content"]
+
+            if not validation.valid:
+                log_event(
+                    "chat.citations.cleaned",
+                    session=session_name,
+                    model=model,
+                    event_outcome="invalid" if validation.invalid_ranks else "missing",
+                    reason=(
+                        f"invalid={list(validation.invalid_ranks)} "
+                        f"cited={len(validation.cited_ranks)}"
+                    ),
+                )
+
+            answer = citations_clean(answer, citation_ranks)
 
     session_append("user", user_prompt, session_name)
     session_append("assistant", answer, session_name)

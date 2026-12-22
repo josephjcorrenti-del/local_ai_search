@@ -8,68 +8,6 @@ def test_build_prompt_exists():
         pass
 
 
-def test_build_prompt_contains_one_authoritative_current_question():
-    query = "What is SQLite?"
-
-    prompt = build_prompt(
-        query,
-        {"results": []},
-    )
-
-    assert prompt.count(query) == 1
-    assert prompt.endswith(f"Current question: {query}")
-
-
-def test_build_prompt_contains_evidence_aware_instructions():
-    prompt = build_prompt(
-        "What is SQLite?",
-        {"results": []},
-    )
-
-    assert "accurately, concisely, and conversationally" in prompt
-    assert "Use it as your primary source of factual information" in prompt
-    assert "Compare the evidence items for agreement" in prompt
-    assert "describe the competing claims and the disagreement explicitly" in prompt
-    assert "Do not silently choose one conflicting claim." in prompt
-    assert "If one claim is better supported, explain why" in prompt
-    assert "separate what is established, what is uncertain" in prompt
-    assert "Cite factual claims supported by the selected evidence." in prompt
-    assert "If you use selected evidence, include at least one valid reference." in prompt
-    assert "Do not attribute common programming constructs to individual sources." in prompt
-
-
-def test_build_prompt_contains_inline_reference_contract():
-    prompt = build_prompt(
-        "Which databases are embedded?",
-        {
-            "results": [
-                {
-                    "rank": 1,
-                    "title": "SQLite",
-                    "url": "https://example.com/sqlite",
-                    "snippet": "SQLite is an embedded database.",
-                },
-                {
-                    "rank": 3,
-                    "title": "DuckDB",
-                    "url": "https://example.com/duckdb",
-                    "snippet": "DuckDB is designed for analytical workloads.",
-                },
-            ]
-        },
-    )
-
-    assert "such as [1]." in prompt
-    assert "such as [1][3]." in prompt
-    assert "Reference only ranks that appear in the selected evidence." in prompt
-    assert "Do not cite unsupported claims or invent references." in prompt
-    assert (
-        "Example: SQLite is an embedded database [1]. "
-        "DuckDB is designed for analytical workloads [2][3]."
-        in prompt
-    )
-
-
 def test_build_prompt_contains_evidence():
     prompt = build_prompt(
         "What is SQLite?",
@@ -88,36 +26,6 @@ def test_build_prompt_contains_evidence():
     assert "[1] SQLite" in prompt
     assert "https://example.com" in prompt
     assert "Embedded database" in prompt
-
-
-def test_build_prompt_preserves_competing_evidence_and_requires_qualified_synthesis():
-    prompt = build_prompt(
-        "How long should records be retained?",
-        {
-            "results": [
-                {
-                    "rank": 1,
-                    "title": "Thirty-day policy",
-                    "url": "https://example.com/thirty-days",
-                    "snippet": "Records should be retained for 30 days.",
-                },
-                {
-                    "rank": 2,
-                    "title": "Ninety-day policy",
-                    "url": "https://example.com/ninety-days",
-                    "snippet": "Records should be retained for 90 days.",
-                },
-            ]
-        },
-    )
-
-    assert "[1] Thirty-day policy" in prompt
-    assert "Records should be retained for 30 days." in prompt
-    assert "[2] Ninety-day policy" in prompt
-    assert "Records should be retained for 90 days." in prompt
-    assert "describe the competing claims and the disagreement explicitly" in prompt
-    assert "Do not silently choose one conflicting claim." in prompt
-    assert "If one claim is better supported, explain why" in prompt
 
 
 def test_run_query_calls_local_ai(monkeypatch):
@@ -176,9 +84,7 @@ def test_run_query_calls_local_ai(monkeypatch):
     assert user_prompt == "What is SQLite?"
     assert session_name is None
     assert citation_ranks == (1,)
-    assert orchestrator_context.endswith(
-        "Current question: What is SQLite?"
-    )
+    assert orchestrator_context.endswith("Question: What is SQLite?")
     assert "SQLite is an embedded database." in orchestrator_context
 
 
@@ -200,9 +106,7 @@ def test_build_prompt_places_selected_evidence_before_current_question():
         },
     )
 
-    assert prompt.index(snippet) < prompt.index(
-        f"Current question: {query}"
-    )
+    assert prompt.index(snippet) < prompt.index(f"Question: {query}")
 
 
 def test_run_query_uses_build_prompt(monkeypatch):
@@ -220,6 +124,7 @@ def test_run_query_uses_build_prompt(monkeypatch):
             session_name=None,
             orchestrator_context=None,
             history=None,
+            citation_ranks=None,
     ):
         calls.append(
             (
@@ -326,6 +231,7 @@ def test_run_query_delegates_named_session_persistence(monkeypatch):
             session_name=None,
             orchestrator_context=None,
             history=None,
+            citation_ranks=None,
     ):
         calls.append(
             (
@@ -378,3 +284,68 @@ def test_run_query_shows_history_only_when_related(monkeypatch):
 
     assert calls[0]["history"] == "auto"
     assert calls[0]["session_name"] == "default"
+
+
+SOURCES = {
+    "artifact_type": "web_search_results",
+    "results": [
+        {"rank": 1, "title": "Thirty-day policy", "url": "https://example.com/30",
+         "snippet": "Records should be retained for 30 days."},
+        {"rank": 3, "title": "Ninety-day policy", "url": "https://example.com/90",
+         "snippet": "Records should be retained for 90 days."},
+    ],
+}
+
+
+def test_prompt_with_sources_has_one_short_rule_set_and_one_question():
+    query = "How long should records be retained?"
+    prompt = build_prompt(query, SOURCES)
+
+    assert prompt.startswith("Answer the question using the numbered sources below.")
+    assert prompt.count(query) == 1
+    assert prompt.endswith(f"Question: {query}")
+    assert "[1] Thirty-day policy" in prompt
+    assert "[3] Ninety-day policy" in prompt
+    assert "like [1] or [1][3]. Use only the numbers listed below." in prompt
+    assert "If the sources disagree, say so and give both claims." in prompt
+    # Rules aimed at errors from the answer evaluation baseline.
+    assert "Do not calculate or estimate numbers the sources do not give." in prompt
+    assert "They are not about the user" in prompt
+    assert "say that you cannot know it" in prompt
+    assert "Do not repeat the question" in prompt
+    assert len(prompt.split("Sources:")[0]) < 1500
+
+
+def test_prompt_without_sources_forbids_references():
+    query = "What is SQLite?"
+    prompt = build_prompt(query, {"results": []})
+
+    assert prompt.startswith("Answer the question from your own knowledge.")
+    assert "Do not use bracketed reference numbers such as [1]." in prompt
+    assert "Do not invent names, numbers, or facts." in prompt
+    assert "Sources:" not in prompt
+    assert prompt.endswith(f"Question: {query}")
+
+
+def test_user_evidence_is_not_described_as_written_by_other_people():
+    session = {
+        "artifact_type": "session_context",
+        "results": [{"rank": 1, "title": "Session", "url": "session://default",
+                     "snippet": "Earlier we chose SQLite."}],
+    }
+
+    assert "They are not about the user" not in build_prompt("which database?", session)
+    assert "They are not about the user" in build_prompt("which database?", SOURCES)
+
+
+def test_run_query_sends_empty_citation_ranks_without_evidence(monkeypatch):
+    from local_ai_search import prompt_builder
+
+    calls = []
+    monkeypatch.setattr(prompt_builder.local_ai, "chat", lambda query, **kwargs: calls.append(kwargs) or "a")
+
+    prompt_builder.run_query("q", {"results": []})
+    prompt_builder.run_query("q", SOURCES)
+
+    assert calls[0]["citation_ranks"] == ()
+    assert calls[1]["citation_ranks"] == (1, 3)

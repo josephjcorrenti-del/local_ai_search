@@ -33,18 +33,65 @@ def evidence_freshness_notes(evidence: dict[str, Any]) -> list[str]:
     if not has_results and status == "zero_results":
         return [
             "- A web search found no relevant results for this question. "
-            "Answer from general knowledge and say that no current source "
-            f"confirmed the answer.{exception}"
+            "Answer it anyway from general knowledge, then add one short "
+            f"sentence saying no current source confirmed it.{exception}"
         ]
 
     if not has_results and status == "unavailable":
         return [
             "- Current web sources could not be checked for this question. "
-            "Answer from general knowledge and say that the answer could "
-            f"not be checked against current sources.{exception}"
+            "Answer it anyway from general knowledge, then add one short "
+            f"sentence saying it could not be checked against current sources.{exception}"
         ]
 
     return []
+
+
+# Evidence that is not from the web describes the user's own sessions,
+# workspaces, and files, so the "written by other people" rule does not
+# apply to it.
+_USER_EVIDENCE_TYPES = frozenset(
+    {"session_context", "workspace_context", "filesystem_context"}
+)
+
+# Kept short and concrete: small models follow a few direct rules better
+# than long lists. Each rule targets an error seen in the answer
+# evaluation, and the answer always comes first: a rule that ends with
+# "say the sources do not cover it" was followed by stopping there
+# (decisions.md, 2026-12-22 Evidence prompt).
+_SOURCE_RULES = [
+    "- Answer the question fully. Use the sources for the facts they state "
+    "and your own knowledge for the rest.",
+    "- If the sources are off topic, ignore them and answer from your own "
+    "knowledge, then add one short sentence saying the sources did not "
+    "cover it.",
+    "- Do not calculate or estimate numbers the sources do not give.",
+    "- If the sources disagree, say so and give both claims.",
+    "- After each fact from a source, put the source number in brackets, "
+    "like [1] or [1][3]. Use only the numbers listed below.",
+]
+
+_WEB_RULES = [
+    "- The sources were written by other people. They are not about the "
+    "user: never present them as the user's own life, history, or data.",
+]
+
+_NO_SOURCE_RULES = [
+    "- Do not use bracketed reference numbers such as [1].",
+    "- If you are not sure of a fact, say so. Do not invent names, numbers, "
+    "or facts.",
+]
+
+_ANSWER_RULES = [
+    "- If the question is about the user's own life (what they ate, where "
+    "they left something), say that you cannot know it. Do not use the "
+    "sources to guess.",
+    "- Give a complete answer: include the main facts, steps, or commands "
+    "that someone asking this question would need.",
+    "- Start with the answer. Do not repeat the question, and do not "
+    "describe how the sources were found.",
+    "- For code, give working code and only the explanation needed to use it.",
+]
 
 
 def build_prompt(
@@ -52,71 +99,49 @@ def build_prompt(
     evidence: dict[str, Any],
     session_name: str | None = None,
 ) -> str:
+    """Return the single system prompt for an evidence-backed answer."""
     del session_name
+    results = evidence.get("results", [])
+    freshness_notes = evidence_freshness_notes(evidence)
+
+    if not results:
+        parts = [
+            "Answer the question from your own knowledge. Give a complete answer.",
+            # The note goes before the rules: placed last, the model wrote
+            # only the note ("No current source confirmed it.").
+            *freshness_notes,
+            "",
+            "Rules:",
+            *_NO_SOURCE_RULES,
+            *_ANSWER_RULES,
+            "",
+            f"Question: {query}",
+        ]
+        return "\n".join(parts)
+
+    web = evidence.get("artifact_type") not in _USER_EVIDENCE_TYPES
     parts = [
-        "You are a helpful AI assistant.",
+        "Answer the question using the numbered sources below.",
         "",
-        "Your primary goal is to answer the user's question accurately, concisely, and conversationally.",
+        "Rules:",
+        *_SOURCE_RULES,
+        *(_WEB_RULES if web else []),
+        *_ANSWER_RULES,
+        *freshness_notes,
         "",
-        "Evidence:",
-        "- The evidence below has been selected for you.",
-        "- Use it as your primary source of factual information when it is relevant.",
-        "- Evidence supplied by the application may not be exhaustive.",
-        "- If the evidence is insufficient, combine it with general model knowledge when appropriate.",
-        "",
-        "Uncertainty and competing evidence:",
-        "- Compare the evidence items for agreement, disagreement, and missing detail before answering.",
-        "- When evidence conflicts, describe the competing claims and the disagreement explicitly.",
-        "- Do not silently choose one conflicting claim.",
-        "- If one claim is better supported, explain why and qualify the conclusion.",
-        "- When evidence is incomplete, separate what is established, what is uncertain, and what information is missing.",
-        '- Use clear language such as "the evidence suggests," "the sources disagree," or "the available evidence does not establish this."',
-        "- Do not present uncertain information as fact.",
-        "- Prefer acknowledging uncertainty over guessing.",
-        "",
-        "Inline evidence references:",
-        "- Cite factual claims supported by the selected evidence.",
-        "- Use the evidence rank in square brackets, such as [1].",
-        "- Cite multiple sources separately, such as [1][3].",
-        "- Place each reference immediately after the claim it supports.",
-        "- If you use selected evidence, include at least one valid reference.",
-        "- Reference only ranks that appear in the selected evidence.",
-        "- Do not cite unsupported claims or invent references.",
-        "- Example: SQLite is an embedded database [1]. DuckDB is designed for analytical workloads [2][3].",
-        "- Do not describe how many sources you used.",
-        "- Do not describe the retrieval process.",
-        "- Do not explain which evidence items you received.",
-        "",
-        "Conversation:",
-        "- Answer the user's question first.",
-        "- Avoid unnecessary preambles.",
-        "- Do not repeat the question.",
-        "- Prefer complete answers over verbose answers.",
-        "",
-        "Code:",
-        "- When asked for code, produce working code.",
-        "- Include only the explanation necessary to understand it.",
-        "- Do not attribute common programming constructs to individual sources.",
+        "Sources:",
         "",
     ]
 
-    freshness_notes = evidence_freshness_notes(evidence)
-
-    if freshness_notes:
-        parts.extend(["Evidence freshness:", *freshness_notes, ""])
-
-    parts.extend(["Selected evidence:", ""])
-
-    for result in evidence.get("results", []):
+    for result in results:
         parts.append(f"[{result['rank']}] {result['title']}")
         parts.append(f"URL: {result['url']}")
-        parts.append("Snippet:")
         parts.append(result["snippet"])
         parts.append("")
 
-    parts.append(f"Current question: {query}")
+    parts.append(f"Question: {query}")
 
-    return "\n".join(parts).rstrip()
+    return "\n".join(parts)
 
 
 def run_query(
@@ -139,14 +164,11 @@ def run_query(
         session_name=session_name,
     )
 
+    # Always sent: with no results the tuple is empty, and local_ai then
+    # removes any [n] the model writes anyway.
     citation_ranks = tuple(
         int(result["rank"])
         for result in evidence.get("results", [])
-    )
-    citation_options = (
-        {"citation_ranks": citation_ranks}
-        if citation_ranks
-        else {}
     )
 
     # Integrated answers show session history only when the question looks
@@ -158,7 +180,7 @@ def run_query(
         orchestrator_context=orchestrator_context,
         history=history,
         **({"model": model} if model is not None else {}),
-        **citation_options,
+        citation_ranks=citation_ranks,
     )
 
 

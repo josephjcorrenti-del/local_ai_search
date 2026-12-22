@@ -187,7 +187,7 @@ def test_prompt_has_no_freshness_section_for_fresh_evidence():
     item = web_evidence()
     item["web_retrieval"] = evidence.web_retrieval_info("fresh", source="web")
 
-    assert "Evidence freshness:" not in build_prompt("q", item)
+    assert "may be out of date" not in build_prompt("q", item)
 
 
 def test_prompt_warns_model_about_stale_evidence():
@@ -198,9 +198,9 @@ def test_prompt_warns_model_about_stale_evidence():
 
     prompt = build_prompt("q", item)
 
-    assert "Evidence freshness:" in prompt
+    assert "may be out of date" in prompt
     assert "2026-12-18T10:00:00+00:00" in prompt
-    assert prompt.index("Evidence freshness:") < prompt.index("Selected evidence:")
+    assert prompt.index("may be out of date") < prompt.index("Sources:")
 
 
 @pytest.mark.parametrize(
