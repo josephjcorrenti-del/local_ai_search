@@ -22,6 +22,7 @@ _SOURCE_TEXT = {
     "local_cache": "saved evidence for this exact question (no new search)",
     "related_cache": "saved evidence from a related earlier search (no new search)",
     "web": "a new web search",
+    None: "none: the intent gate sent the question to the model without a search",
 }
 
 

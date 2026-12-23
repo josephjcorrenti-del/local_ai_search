@@ -508,7 +508,8 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [ ] Latin-script pages in another language pass the script check (a Polish robots.txt guide); consider a language check on snippets
 - [ ] with no evidence the model invents game facts (CK3: "Vladimir Putin is a playable ruler in EU4"); the sub-question search design should find real sources for it
 - [ ] the model adds wrong details to correct evidence: Demon Slayer "tasty" (Umai!) is Kyojuro Rengoku, answered as "Rengoku Kageyama, also known as Master Kage"; Rust hello world said to compile a single file with `cargo run` (that needs a Cargo project; `rustc hello.rs` compiles one file)
-- [ ] code requests ("Can you write hello world in rust?") go to web search and the answer opens by describing an irrelevant source; decide whether the intent gate should answer code requests from the model
+- [x] code requests ("Can you write hello world in rust?") go to web search and the answer opens by describing an irrelevant source; decide whether the intent gate should answer code requests from the model (route `model_knowledge`: no search, no sources)
+- [x] personal questions ("what did I eat for breakfast yesterday?") went to web search because "yesterday" counted as a freshness word; they now take the `model_knowledge` route, checked before freshness words
 - [x] add a Tavily credit cap to `eval-answers` like `eval-retrieval --max-credits` (`--max-credits N`; after N new Tavily searches, later questions run with `local-search web-search --no-paid`)
 - [ ] retry `phi4-mini`, `llama3.2:3b`, and `hermes3:3b` after an Ollama upgrade: with `OLLAMA_GPU_OVERHEAD` = 1 GiB the qwen models load, but these still fail to allocate compute buffers with only half their layers on the GPU, so it is not VRAM alone; retry `gemma3:4b` too (0.15.2 cannot pull it)
 - [ ] reduce each evidence item to the passage that answers the question

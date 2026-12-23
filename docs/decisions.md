@@ -964,3 +964,24 @@ run-to-run variation. Recurring errors: the presidents' pet count, the
 credit card order (interest arithmetic the rule forbids), the star schema
 storage claim. "Uncited evidence" rose because the repair call used to
 force references; answers did not become less grounded.
+
+## 2026-12-23 - Questions answered without a search
+
+The intent gate sends two kinds of question to the model with no web
+search and no sources (route `model_knowledge`):
+
+* questions about the user's own life ("what did I eat for breakfast
+  yesterday?", "where did I park?"). The web cannot answer them; a search
+  returned forum posts about other people's meals, and the model presented
+  one as the user's breakfast. They are checked before the freshness words,
+  which include "yesterday". Session history still reaches the model, so
+  something the user said earlier can answer them.
+* requests to write code ("write hello world in Rust", "give me a regex
+  for ..."). A search added irrelevant sources. A code request with a
+  freshness word ("using the latest React API") still searches.
+
+Session evidence is not used for this route: with no session named it
+falls back to the default session and would present old chat turns as
+numbered sources. Questions about how to do something ("how do I create a
+python virtual environment?") still search.
+

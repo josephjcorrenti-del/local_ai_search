@@ -243,6 +243,14 @@ def resolve_evidence(
         evidence_log(query, decision, evidence)
         return evidence
 
+    if decision.route == "model_knowledge":
+        # Answered from the model with no sources (code requests, the
+        # user's own life). Session evidence would present old chat turns
+        # as numbered sources.
+        evidence = {"artifact_type": "model_knowledge", "results": []}
+        evidence_log(query, decision, evidence)
+        return evidence
+
     if filesystem_root and filesystem_files:
         return build_filesystem_evidence(
             filesystem_root,
