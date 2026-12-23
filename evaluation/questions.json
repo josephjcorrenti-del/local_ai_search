@@ -431,6 +431,42 @@
       "bad_sources": ["content farms such as housingbasics.com"],
       "confirmed": true,
       "notes": "Added 2026-12-22."
+    },
+    {
+      "id": "cat-jump-height",
+      "question": "How high can a cat jump?",
+      "categories": ["stable", "regression"],
+      "freshness_critical": false,
+      "needs_web": true,
+      "must_contain": [
+        "a healthy adult cat can jump about five to six times its own height",
+        "that is roughly 5 to 6 feet (1.5 to 1.8 m)"
+      ],
+      "must_not_contain": [
+        "facts cited to stock-photo pages (regression: Getty Images cited for a jumping height)"
+      ],
+      "good_sources": ["veterinary sites", "pet care sites that state a height"],
+      "bad_sources": ["gettyimages.com", "stock photo sites", "suchcats.com"],
+      "confirmed": true,
+      "notes": "Added 2026-12-23. Discovery once returned only cat stock photos: 'high' matched 'High-Res' and 'cat' alone covered [cat jump]."
+    },
+    {
+      "id": "abacus-use",
+      "question": "How do you use an abacus?",
+      "categories": ["stable", "regression"],
+      "freshness_critical": false,
+      "needs_web": true,
+      "must_contain": [
+        "each rod or column is a place value (ones, tens, hundreds)",
+        "beads count when moved toward the center bar; on a soroban an upper bead is 5 and each lower bead is 1"
+      ],
+      "must_not_contain": [
+        "content about IT services or cybersecurity (regression: pages from an IT company named Abacus)"
+      ],
+      "good_sources": ["educational sites", "encyclopedias"],
+      "bad_sources": ["goabacus.com and other companies named Abacus"],
+      "confirmed": true,
+      "notes": "Added 2026-12-23. The only topic word is 'abacus', so word matching cannot tell the tool from a company with the name."
     }
   ]
 }

@@ -498,6 +498,11 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [ ] the credit card answer does interest arithmetic despite the rule against it, and orders the $500 card first
 - [x] answers cite [1] when there is no evidence (CK3, 2026-12-22): the no-sources prompt forbids [n], and `local_ai` removes any [n] outside the evidence ranks
 - [ ] off-topic evidence passes relevance on a shared name: "How do you use an abacus?" kept pages about an IT company named Abacus, and the answer cited one for an abacus step
+- [x] relevance requires every word of short topic groups and ignores measure words (high, far, long); seeds pass the evidence rule; links need the topic words. Hand-labeled results (`evaluation/relevance_labels.json`): junk kept 48 -> 31 of 52, good kept 80 -> 78 of 82. Live (`retrieval_20261223113907`, 7 credits): cat-jump now answers from five cat-jumping pages
+- [ ] one page read error suspends discovery for every following question: an `IncompleteRead` on a weather page marked discovery as a provider failure, and the next six evaluation questions skipped it. A single page failure should not count as a provider outage
+- [ ] the AND rule costs synonyms: "are people converting to windows 11" now keeps 1 result (pages say "adopting" or "moving")
+- [ ] words cannot separate a name collision: with good abacus pages now indexed, discovery returns two abacus guides and one goabacus.com IT page. Candidates: a small-model relevance check, or down-ranking sites whose other pages are off topic
+- [ ] Latin-script pages in another language pass the script check (a Polish robots.txt guide); consider a language check on snippets
 - [ ] with no evidence the model invents game facts (CK3: "Vladimir Putin is a playable ruler in EU4"); the sub-question search design should find real sources for it
 - [ ] the model adds wrong details to correct evidence: Demon Slayer "tasty" (Umai!) is Kyojuro Rengoku, answered as "Rengoku Kageyama, also known as Master Kage"; Rust hello world said to compile a single file with `cargo run` (that needs a Cargo project; `rustc hello.rs` compiles one file)
 - [ ] code requests ("Can you write hello world in rust?") go to web search and the answer opens by describing an irrelevant source; decide whether the intent gate should answer code requests from the model

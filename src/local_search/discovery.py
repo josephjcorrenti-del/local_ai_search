@@ -50,6 +50,8 @@ from local_search.query_relevance import (
     passage_score,
     query_chunks,
     score_relevant,
+    text_words,
+    word_normalize,
 )
 from local_search.result_filter import domain_excluded
 from local_search.robots import (
@@ -254,17 +256,24 @@ class HostThrottle:
         self._last_request[origin] = self.clock()
 
 
+def link_words_needed(word_count: int) -> int:
+    """Topic words a link's URL and text must contain to be followed."""
+    if word_count <= 2:
+        return max(word_count, 1)
+
+    return -(-word_count // 2)
+
+
 def known_source_urls_from_index(query: str, limit: int) -> list[str]:
     """Return URLs of indexed web sources relevant to the query.
 
     The index is searched for the whole query and for each meaningful word,
     because it requires every word of a search to match. Each URL is then
     judged by its own title, URL, and snippet: the index also matches
-    artifact file paths, so a source is kept only when its own text covers
-    at least half of the question's chunks (see ``query_relevance``). That
-    is looser than the evidence rule on purpose: a known source is only a
-    starting point for the crawl, and every page found from it is checked
-    against the full rule before it is used.
+    artifact file paths, so a source is kept only when its own text passes
+    the same rule as evidence (see ``query_relevance``). Half the chunks
+    were enough before, so cat-photo sites became seeds for "how high can a
+    cat jump" on the word "cat" alone.
     """
     import sqlite3
 
@@ -276,7 +285,7 @@ def known_source_urls_from_index(query: str, limit: int) -> list[str]:
     if not terms or not chunks:
         return []
 
-    seed_needed = -(-len(chunks) // 2)
+    seed_needed = chunks_needed(len(chunks))
 
     scores: dict[str, PassageScore] = {}
 
@@ -309,7 +318,7 @@ def known_source_urls_from_index(query: str, limit: int) -> list[str]:
         return []
 
     ranked = sorted(
-        (url for url, score in scores.items() if score.covered >= seed_needed),
+        (url for url, score in scores.items() if score_relevant(chunks, score)),
         key=lambda url: scores[url],
         reverse=True,
     )
@@ -385,6 +394,12 @@ class _DiscoveryRun:
         self.limit = limit
         self.terms = query_terms(query)
         self.chunks = query_chunks(query)
+        # A link is followed when its URL and text contain the question's
+        # topic words: both of two, at least half of more. One word was
+        # enough before, so a cat-jumping question would crawl every cat
+        # page on a site.
+        self.link_words = frozenset(word for chunk in self.chunks for word in chunk)
+        self.link_words_needed = link_words_needed(len(self.link_words))
         self.started = provider.clock()
         self.frontier: list[_Candidate] = []
         self.queued: set[str] = set()
@@ -537,10 +552,13 @@ class _DiscoveryRun:
         via: str,
     ) -> None:
         for candidate in candidates:
-            score = relevance_score(
-                self.terms,
-                f"{candidate.url} {candidate.text}",
-            )
+            link_text = f"{candidate.url} {candidate.text}"
+            found = len(self.link_words & {word_normalize(word) for word in text_words(link_text)})
+
+            if found < self.link_words_needed:
+                continue
+
+            score = relevance_score(self.terms, link_text)
 
             if score > 0:
                 self.enqueue(

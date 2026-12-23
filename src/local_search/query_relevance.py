@@ -24,8 +24,9 @@ Ukraine?" were covered by Ukraine articles that never mention CK3.
 How much of a chunk must appear depends on how many chunks there are. With
 one chunk, it must carry the whole topic, so most of its words are
 required ("linux mint" needs both words; "mint tea" does not match). With
-several chunks, the chunks together pin the topic down, so about half of
-each chunk is enough ("people converting" + "windows 11").
+several chunks, every word of a short chunk is required and all but one
+word of a longer one ("cat jump" needs both words); in long questions
+about half of each chunk is enough.
 
 This is deliberately simple and dependency-free so it runs fast on small
 machines. It does not know synonyms ("venv" is not "virtual environment").
@@ -87,6 +88,12 @@ ASKING_WORDS = frozenset(
         "compared", "comparison", "versus", "vs", "best", "better", "good",
         "way", "ways", "thing", "things", "kind", "type", "types", "happen",
         "happens", "happened", "example", "examples",
+        # Measures describe what is asked about the topic, not the topic:
+        # "how high can a cat jump" is about [cat jump]. As a topic word,
+        # "high" matched "High-Res" on stock-photo pages and "Res. High.
+        # Educ." in a reference list, and good pages say "height".
+        "high", "far", "long", "tall", "fast", "old", "big", "large",
+        "heavy", "deep", "wide", "often",
     }
 )
 
@@ -246,11 +253,21 @@ def chunk_required(chunk_size: int, chunk_count: int) -> int:
     """Words of a chunk that a passage must contain.
 
     A lone chunk carries the whole topic: about two thirds of its words
-    (both words of a two-word chunk). With several chunks, about half of
-    each chunk.
+    (both words of a two-word chunk). In ordinary questions (up to three
+    chunks) every word of a one- or two-word chunk, and all but one word
+    of a longer chunk, so a misspelled word ("archetecture") does not drop
+    every page. Before, half a chunk was enough, so "cat" alone covered
+    [cat jump] and stock photos of cats answered "how high can a cat
+    jump". Long questions are mostly details: about half of each chunk.
+
+    Measured on hand-labeled results (evaluation/relevance_labels.json):
+    junk kept 48 -> 31 of 52, good kept 80 -> 78 of 82.
     """
     if chunk_count <= 1:
         return max(1, -(-2 * chunk_size // 3))
+
+    if chunk_count <= 3:
+        return chunk_size if chunk_size <= 2 else chunk_size - 1
 
     return max(1, -(-chunk_size // 2))
 

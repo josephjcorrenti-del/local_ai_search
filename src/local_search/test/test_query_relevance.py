@@ -94,8 +94,19 @@ RELEVANCE_CASES = [
      "Most U.S. presidents kept pets in the White House.", True),
     ("Linux Mint", "Mint tea", "Fresh mint leaves in hot water.", False),
     ("Linux Mint", "Linux Mint", "A Linux distribution based on Ubuntu.", True),
+    # Every word of a two-word chunk is required since 2026-12-23: the
+    # synonym "moving" no longer stands in for "converting". The accepted
+    # cost of dropping "cat" alone for [cat jump] (relevance_labels.json).
     ("are people converting to windows 11",
-     "3 reasons people are moving from Windows 11 back to Windows 10", "", True),
+     "3 reasons people are moving from Windows 11 back to Windows 10", "", False),
+    ("are people converting to windows 11",
+     "People converting to Windows 11 slowly", "", True),
+    # Regression: stock photos of cats answered "how high can a cat jump".
+    ("How high can a cat jump?",
+     "487,283 Cats Stock Photos and High-Res Images - Getty Images",
+     "Browse authentic cats stock photos, high-res images, and pictures.", False),
+    ("How high can a cat jump?", "How High Can Cats Jump? - Fluffy Tamer",
+     "According to experts, the average cat can jump up to six times its height.", True),
 ]
 
 

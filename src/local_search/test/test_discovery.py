@@ -479,7 +479,9 @@ def test_known_sources_come_from_the_index(tmp_path: Path) -> None:
 
     assert "https://news.test/python/3-14-release" in exact
     assert "https://garden.test/roses" not in exact
-    assert "https://news.test/python/3-14-release" in partial
+    # A seed must cover the question like evidence does: this page says
+    # nothing about what "changed", so it is not a starting point.
+    assert "https://news.test/python/3-14-release" not in partial
     assert "https://garden.test/roses" not in partial
 
 
@@ -822,3 +824,21 @@ def test_seed_choice_is_logged(tmp_path: Path, test_run_logs) -> None:
 
     assert seeds[-1]["details"]["words_looked_up"] == ["cat", "high", "jump"]
     assert seeds[-1]["details"]["candidates"] == []
+
+
+def test_links_need_the_question_words_to_be_followed(make_provider) -> None:
+    from local_search.discovery import link_words_needed
+
+    assert [link_words_needed(n) for n in range(0, 6)] == [1, 1, 2, 2, 2, 3]
+
+    site = default_site()
+    site["https://news.test/python/3-14-release"] = html(
+        "Python 3.14 release",
+        '<p>Python 3.14 release notes.</p><a href="/python/tips">Python tips</a>',
+    )
+    site["https://news.test/python/tips"] = html("Python tips", "<p>Python 3.14 release tips.</p>")
+
+    response = make_provider(site).search(QUERY, limit=10)
+
+    # "Python tips" has 1 of the 4 topic words (python, 3, 14, release).
+    assert "https://news.test/python/tips" not in {r.url for r in response.results}

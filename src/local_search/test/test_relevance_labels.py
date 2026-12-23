@@ -1,0 +1,48 @@
+"""The relevance rule against hand-labeled search results.
+
+evaluation/relevance_labels.json holds saved results for the evaluation
+questions, including ones the filter removed, each labeled by hand: would
+its title and snippet help answer the question? A rule change must not
+keep more junk or drop more good results than these floors allow.
+
+2026-12-23: the rule before the AND change kept 80 of 82 good results and
+48 of 52 junk; after it, 78 good and 31 junk. Most junk left cannot be
+told apart by words: an IT company named Abacus, pages in other
+languages, "Field of Mars" in Sydney, other people's breakfasts.
+"""
+
+import json
+from pathlib import Path
+
+from local_search.query_relevance import text_relevant
+
+LABELS = Path(__file__).resolve().parents[3] / "evaluation" / "relevance_labels.json"
+
+
+def _kept_counts() -> tuple[int, int, int, int]:
+    labels = json.loads(LABELS.read_text(encoding="utf-8"))["labels"]
+    good = [item for item in labels if item["relevant"]]
+    junk = [item for item in labels if not item["relevant"]]
+
+    def kept(item):
+        return text_relevant(item["question"], item["snippet"], title=item["title"])
+
+    return sum(map(kept, good)), len(good), sum(map(kept, junk)), len(junk)
+
+
+def test_rule_keeps_good_results_and_drops_junk() -> None:
+    good_kept, good_total, junk_kept, junk_total = _kept_counts()
+
+    assert (good_total, junk_total) == (82, 52)
+    assert good_kept >= 78
+    assert junk_kept <= 31
+
+
+def test_cat_jump_keeps_jumping_pages_and_drops_stock_photos() -> None:
+    labels = json.loads(LABELS.read_text(encoding="utf-8"))["labels"]
+
+    for item in labels:
+        if item["id"] == "cat-jump-height":
+            assert text_relevant(item["question"], item["snippet"], title=item["title"]) == item[
+                "relevant"
+            ], item["title"]

@@ -1,0 +1,1222 @@
+{
+ "description": "Hand-labeled search results: would this title and snippet help answer the question? Used to compare relevance rules (test_relevance_labels.py). Labeled 2026-12-23 from saved results, including results the filter removed.",
+ "labels": [
+  {
+   "id": "windows-11-adoption",
+   "question": "are people converting to windows 11",
+   "title": "People really don't want Windows 11 on their PCs, says Dell",
+   "url": "https://www.xda-developers.com/people-really-dont-want-windows-11-on-their-pcs-says-dell/",
+   "snippet": "Windows 11 is bad. They keep converting windows into a way to sell you junk and less of a tool for work Because Microsoft showed us in Windows 10 that they don't care about the consumer, taking control of the PC, auto-installing updates without permissions and removing our control to decide... it was because of that, I thought, windows 11 will just take further control of my device so, no thanks! Mac fans saying it's better than Windows never ever are comparing like for like. Of course a MacBook laptop is better than a Windows laptop when they won't have been using a $1000 Windows laptop. But the Surface Laptop 7 is easily as good as a MacBook. Is argue better but personally.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "windows-11-adoption",
+   "question": "are people converting to windows 11",
+   "title": "People aren't adopting Windows 11 as much as Microsoft likes, says StatCounter",
+   "url": "https://www.xda-developers.com/people-arent-adopting-windows-11-as-much-as-microsoft-likes-says-statcounter/",
+   "snippet": "When Windows 10's end-of-life date rolled around, people still using the operating system had two choices: they could either sign up for another year of support or migrate to Windows 11. While Microsoft did add some stipulations to extending Windows 10's support that benefited it, it likely would have preferred that everyone toss out their old hardware and purchase a shiny new PC. Get more XDA stories in your Google feed Unfortunately for it, it appears that people aren't deciding to do that. StatCounter's latest records show that the migration from Windows 10 to 11 has stalled, and it seems Microsoft just isn't shifting as many users as it may like. 5 ways Windows has gotten worse in recent years Windows 10 to 11 adoption has seemingly frozen since October 2025",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "windows-11-adoption",
+   "question": "are people converting to windows 11",
+   "title": "Now someone got Windows 11 running on a PS5 as people explore the jailbroken console",
+   "url": "https://www.xda-developers.com/now-someone-got-windows-11-running-on-a-ps5-as-people-explore-the-jailbroken-console/",
+   "snippet": "PSWloader runs Windows 11 natively on compatible, already-modded PS5s, without virtualization or WINE. It requires Windows with Custom Kernel Signers; Windows 11 Home is unsupported. Windows recognizes the PS5’s hardware and built-in connectivity, but gaming support is still a work in progress. People have been having a field day with the PS5 lately. First, people put Linux on it , and then jailbroken PS5s became a key part of GTA 6 piracy. And as much as Sony has tried to stymie progress, people have kept the scene alive by thwarting it at every step. Get more XDA stories in your Google feed Well, someone has taken things a step further and installed Windows 11 on Sony's flagship console. And the best part is, this isn't a reskinned Linux version or an emulation, either; it's native.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "windows-11-adoption",
+   "question": "are people converting to windows 11",
+   "title": "The creator of Task Manager explains why people hate Windows 11, and how Microsoft can fix it",
+   "url": "https://www.xda-developers.com/creator-task-manager-explains-why-people-hate-windows-11-and-how-microsoft-can-fix-it/",
+   "snippet": "Recently, Dave Plummer took a seat to discuss why people really don't like Windows 11, and what Microsoft can do to fix that. And while I don't the Redmond giant will actually adopt anything Dave discusses, I honestly believe it should , if only because Dave makes some excellent points. Dave Plummer discusses why Windows 11 \"sucks\" right now",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "windows-11-adoption",
+   "question": "are people converting to windows 11",
+   "title": "4 Windows commands I use every week that most people have never typed",
+   "url": "https://www.xda-developers.com/4-windows-commands-i-use-every-week-that-most-people-have-never-typed/",
+   "snippet": "Annoyingly enough, every app on Windows wants its own updater, and too many of them sit in the background and hog system resources to do it. Microsoft comes in clutch to solve this problem, though, with winget, which is the default package manager. It comes with Windows 11 through the App Installer package and checks everything it recognizes against its catalog in one pass. Typing winget upgrade alone lists what's waiting, and appending --all works through the whole thing while you get on with your day:",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "capital-australia",
+   "question": "capital of australia",
+   "title": "Capital of Australia: Canberra — Capitalle",
+   "url": "https://capitalle.app/capitals/australia",
+   "snippet": "What is the Capital of Australia ? The capital of Australia is Canberra . Australia is a Australia and New Zealand nation of approximately 26 million people, bordered by Papua New Guinea. Canberra was purpose-built as Australia's capital in 1913 as a compromise between rivals Sydney and Melbourne — its name is thought to derive from an Aboriginal word meaning 'meeting place' and the city was designed around a central artificial lake. Canberra is home to approximately 460,000 people, making it a mid-sized capital by global standards . The city serves as the seat of Australia 's government and is the country's political and administrative heart. Australia is located in Australia and New Zealand , in the Oceania region. It shares land borders with Papua New Guinea .",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "capital-australia",
+   "question": "capital of australia",
+   "title": "World Capital Cities Quiz — How Well Do You Know Your Capitals?",
+   "url": "https://capitalle.app/blog/capital-cities-quiz",
+   "snippet": "The biggest trap is assuming the largest or most famous city is the capital. It often is not. The capital of Australia is Canberra, not Sydney. The capital of Turkey is Ankara, not Istanbul. Brazil's capital is Brasília, not São Paulo or Rio de Janeiro. Myanmar's capital is Naypyidaw, not Yangon. These \"not the obvious city\" capitals trip up even geography enthusiasts. Another challenge is countries that have changed their capital relatively recently. Kazakhstan moved its capital from Almaty to what is now Astana. Tanzania is in the process of shifting government functions from Dar es Salaam to Dodoma. If your knowledge comes from an older atlas, some of your answers might be out of date.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "python-venv",
+   "question": "how do I create a python virtual environment?",
+   "title": "Python Hello World",
+   "url": "https://www.pythontutorial.net/getting-started/python-hello-world/",
+   "snippet": "Python Virtual Environments Pythontutorial.net helps you master Python programming from scratch fast. Copyright © 2021 - Present, By Python Tutorial . All Rights Reserved.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "python-venv",
+   "question": "how do I create a python virtual environment?",
+   "title": "How to Create a New Text File in Python",
+   "url": "https://www.pythontutorial.net/python-basics/python-create-text-file/",
+   "snippet": "Python Virtual Environments Pythontutorial.net helps you master Python programming from scratch fast. Copyright © 2021 - Present, By Python Tutorial . All Rights Reserved.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "python-venv",
+   "question": "how do I create a python virtual environment?",
+   "title": "Python Virtual Environments",
+   "url": "https://www.pythontutorial.net/python-basics/python-virtual-environments/",
+   "snippet": "Home » Python Basics » Python Virtual Environments You track variables. Now track what you’re worth. Bring your accounts, assets, and debts together in one clear net worth view. Summary : in this tutorial, you’ll learn about Python virtual environments and how to use the venv module to create a virtual environment. Why do you need Python virtual environments # Python stores all system packages in a specified folder when installing Python . Typically, most system packages are located in subfolders of a path specified in sys.prefix . To find this path, you can import the sys module and display it as follows: It’ll show something like this on Windows:",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "python-venv",
+   "question": "how do I create a python virtual environment?",
+   "title": "Hello World in Python 3 on Microsoft Windows",
+   "url": "https://introcs.cs.princeton.edu/python/windows3/",
+   "snippet": "This page tells you how to setup a Python programming environment for your Microsoft Windows computer and provides a step-by-step guide for composing and running a simple \"Hello, world\" Python program. All of the software is freely available on the Web. These instructions are for Windows 10, but the instructions for other recent versions of Windows are similar. The Python programming environment required by this booksite consists of: Python , that is, the Python compiler/interpreter. IDLE , the Python I ntegrated D eve L opment E nvironment. The Tkinter , NumPy , and Pygame libraries, which are used by the booksite programs that do graphics or audio processing. The booksite library, that is, a set of modules that we developed specifically to support this booksite.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "python-venv",
+   "question": "how do I create a python virtual environment?",
+   "title": "Introduction to Programming in Python: An Interdisciplinary Approach",
+   "url": "https://introcs.cs.princeton.edu/python/home/",
+   "snippet": "To get started you must install either a Python 3 or a Python 2 programming environment. Here are instructions for installing a Python 3 programming environment [ Windows · Mac OS X · Linux ]. We recommend that you install and use the Python 3 programming environment. Here are instructions for installing a Python 2 programming environment [ Windows · Mac OS X · Linux ]. We recommend that you use the Python 2 programming environment only if you have a compelling reason (external to the requirements of this book and booksite) to do so. We also provide I/O libraries for reading and writing text, drawing graphics, and producing sound. You can request an examination copy from Pearson. Copyright © 2000–2015 by Robert Sedgewick, Kevin Wayne, and Robert Dondero.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "abacus-use",
+   "question": "How do you use an abacus?",
+   "title": "How Much Does a Server Cost for a Small Business? - Abacus",
+   "url": "https://goabacus.com/how-much-does-a-server-cost-for-a-small-business/",
+   "snippet": "Equip Your Small Business with a Server Today, with Abacus Abacus makes complex decisions like getting one server or multiple servers for your small business easy, because we offer the best and most trusted managed IT services around. Make sure you choose the right one, whether you could use servers for storage requirements or servers for safety requirements, or anything else, and understand all server options available. Call us today and see what our IT experts advise about your small business server, and let us deal with all your IT needs right away.",
+   "provider": "discovery",
+   "relevant": false,
+   "note": "IT company named Abacus"
+  },
+  {
+   "id": "abacus-use",
+   "question": "How do you use an abacus?",
+   "title": "The MFA Level-Up: Why SMS Codes Are No Longer Enough (and What to Use Instead) - Abacus",
+   "url": "https://goabacus.com/the-mfa-level-up-why-sms-codes-are-no-longer-enough-and-what-to-use-instead/",
+   "snippet": "At Abacus IT, our blog is authored by a team of IT experts with a wealth of experience in various facets of technology. Our primary blog author is a seasoned IT professional with over 20 years of experience in the industry. With a deep understanding of cybersecurity, cloud solutions, network infrastructure, and IT management, our author provides valuable insights and actionable tips to help you optimize your IT operations. Keep your organization secure, supported, and stable with Abacus To comply with the Transparency in Coverage Rule, click here to view our health plan's machine-readable files containing negotiated rates and historical payments. Abacus IT 1000 S. Lenola Rd Bldg 2, Suite 101 Maple Shade, NJ 08052 © 2026 Abacus. All rights reserved.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "abacus-use",
+   "question": "How do you use an abacus?",
+   "title": "How to Use Conditional Access to Grant and Revoke Contractor Access in 60 Minutes - Abacus",
+   "url": "https://goabacus.com/how-to-use-conditional-access-to-grant-and-revoke-contractor-access-in-60-minutes/",
+   "snippet": "At Abacus IT, our blog is authored by a team of IT experts with a wealth of experience in various facets of technology. Our primary blog author is a seasoned IT professional with over 20 years of experience in the industry. With a deep understanding of cybersecurity, cloud solutions, network infrastructure, and IT management, our author provides valuable insights and actionable tips to help you optimize your IT operations. Keep your organization secure, supported, and stable with Abacus To comply with the Transparency in Coverage Rule, click here to view our health plan's machine-readable files containing negotiated rates and historical payments. Abacus IT 1000 S. Lenola Rd Bldg 2, Suite 101 Maple Shade, NJ 08052 © 2026 Abacus. All rights reserved.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "abacus-use",
+   "question": "How do you use an abacus?",
+   "title": "How to Use a Password Manager and Virtual Cards for Zero-Risk Holiday Shopping - Abacus",
+   "url": "https://goabacus.com/how-to-use-a-password-manager-and-virtual-cards-for-zero-risk-holiday-shopping/",
+   "snippet": "At Abacus IT, our blog is authored by a team of IT experts with a wealth of experience in various facets of technology. Our primary blog author is a seasoned IT professional with over 20 years of experience in the industry. With a deep understanding of cybersecurity, cloud solutions, network infrastructure, and IT management, our author provides valuable insights and actionable tips to help you optimize your IT operations. Keep your organization secure, supported, and stable with Abacus To comply with the Transparency in Coverage Rule, click here to view our health plan's machine-readable files containing negotiated rates and historical payments. Abacus IT 1000 S. Lenola Rd Bldg 2, Suite 101 Maple Shade, NJ 08052 © 2026 Abacus. All rights reserved.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "abacus-use",
+   "question": "How do you use an abacus?",
+   "title": "How to Use AI for Business Productivity While Staying Cyber-Secure - Abacus",
+   "url": "https://goabacus.com/how-to-use-ai-for-business-productivity-while-staying-cyber-secure/",
+   "snippet": "At Abacus IT, our blog is authored by a team of IT experts with a wealth of experience in various facets of technology. Our primary blog author is a seasoned IT professional with over 20 years of experience in the industry. With a deep understanding of cybersecurity, cloud solutions, network infrastructure, and IT management, our author provides valuable insights and actionable tips to help you optimize your IT operations. Keep your organization secure, supported, and stable with Abacus To comply with the Transparency in Coverage Rule, click here to view our health plan's machine-readable files containing negotiated rates and historical payments. Abacus IT 1000 S. Lenola Rd Bldg 2, Suite 101 Maple Shade, NJ 08052 © 2026 Abacus. All rights reserved.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "robots-txt",
+   "question": "how does robots.txt work",
+   "title": "robots.txt File - Complete Configuration Guide",
+   "url": "https://uper.pl/en/blog/robots-txt/",
+   "snippet": "The robots.txt file controls search engine robot access to your site. Learn how to configure it correctly, understand modern directives, and apply best practices. Pagination: why you shouldn’t block it 1. Accidentally Blocking the Entire Site 3. Blocking Resources Needed for Rendering 4. Expecting robots.txt to Protect Data 7. Blocking Pagination Along with Filters The robots.txt file is a text file in the root directory of a website that tells search engine robots (crawlers) which parts of the site they may fetch and which they should skip. It controls crawling, not indexing, and that difference is behind most of the mistakes I describe below.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "robots-txt",
+   "question": "how does robots.txt work",
+   "title": "What is robots.txt and does it affect web scraping? - Openindex",
+   "url": "https://www.openindex.io/blog/what-is-robots-txt-and-does-it-affect-web-scraping/",
+   "snippet": "Robots.txt is a plain text file that website owners place at the root of their domain to communicate with web crawlers and bots. It tells automated programs which parts of a site they are allowed to access and which parts they should leave alone. For anyone working with web scraping or data extraction , understanding robots.txt is essential before you send a single request. Ignoring robots.txt signals is quietly damaging your scraping reputation",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "robots-txt",
+   "question": "how does robots.txt work",
+   "title": "What Is robots.txt? Definition, Format & How to Respect It | Shifter",
+   "url": "https://shifter.io/glossary/robots-txt",
+   "snippet": "robots.txt is a plain-text file at the root of a website (e.g. example.com/robots.txt) that tells web crawlers which URLs the site owner does or doesn't want them to access, following the Robots Exclusion Protocol. Understand the Robots Exclusion Protocol, what robots.txt actually enforces (and doesn't), and how scrapers should treat it for both legal and operational reasons. robots.txt is a convention dating back to 1994: a plain-text file at the root of a domain that lists which user-agents (crawlers) are allowed or disallowed from accessing which URL paths. Search engines (Google, Bing) and well-behaved crawlers honor it. The file is publicly readable — you can fetch any site's robots.txt directly (`curl https://example.com/robots.txt`) and read what the site owner wants crawlers to do.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "robots-txt",
+   "question": "how does robots.txt work",
+   "title": "Plik robots.txt - kompletny przewodnik po konfiguracji",
+   "url": "https://uper.pl/blog/robots-txt/",
+   "snippet": "Plik robots.txt kontroluje dostęp robotów wyszukiwarek do Twojej strony. Dowiedz się jak go poprawnie skonfigurować, poznaj nowoczesne dyrektywy i najlepsze praktyki. 3. Blokowanie zasobów potrzebnych do renderowania 4. Oczekiwanie, że robots.txt ochroni dane 7. Blokowanie paginacji razem z filtrami Plik robots.txt to plik tekstowy w głównym katalogu witryny, który mówi robotom wyszukiwarek (crawlerom), które części serwisu mogą pobierać, a które mają pominąć. Steruje crawlowaniem, a nie indeksowaniem, i ta różnica odpowiada za większość błędów, które opisuję niżej. Plik robots.txt opiera się na Robots Exclusion Protocol (REP) , standardzie z 1994 roku, który stosują wszystkie główne wyszukiwarki. Od 2022 roku protokół jest opisany jako oficjalny standard internetowy RFC 9309.",
+   "provider": "discovery",
+   "relevant": false,
+   "note": "Polish"
+  },
+  {
+   "id": "robots-txt",
+   "question": "how does robots.txt work",
+   "title": "Robots.txt in Google: what works and what doesn’t (AI, emoji)",
+   "url": "https://uper.pl/en/blog/google-robots-txt-what-you-can-put-in-it/",
+   "snippet": "What can you put in robots.txt? — rules for AI crawlers, emoji and URLs with non-ASCII characters Google explains what robots.txt supports: four fields, rule precedence, encoding characters in paths, AI crawler tokens and the file’s response codes. Four fields and silently discarded lines Fields that only look like they work Which group of rules applies to a given bot Allow versus disallow: the longer path wins Emoji and non-ASCII characters: tokens versus paths AI crawlers: a token, not a decorative rule When Google can’t fetch the file How to check that a rule works",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "debt-snowball-vs-avalanche",
+   "question": "how does the debt snowball method compare to the avalanche method",
+   "title": "Debt Snowball vs. Avalanche: How to Choose a Payoff Method - Ramsey",
+   "url": "https://www.ramseysolutions.com/debt/debt-snowball-vs-debt-avalanche",
+   "snippet": "When it comes to the debt snowball vs. the debt avalanche , both methods have the same goal: kicking debt to the curb. But the way you get there can feel pretty different. The biggest difference between the debt snowball and the debt avalanche is the order you pay off your debts: smallest balance first or highest interest rate first. That choice can affect how much interest you pay and how soon you get your first win. Smallest to largest balance, regardless of interest rate Highest to lowest interest rate, regardless of balance Doesn’t take interest rates into account Paying off higher-interest debts first can save money in interest Time it takes to get a first win Often gives an earlier win by targeting the smallest balance",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "debt-snowball-vs-avalanche",
+   "question": "how does the debt snowball method compare to the avalanche method",
+   "title": "Debt snowball method vs. debt avalanche method: Which is right for you? | Fidelity",
+   "url": "https://www.fidelity.com/learning-center/personal-finance/avalanche-snowball-debt",
+   "snippet": "The debt snowball vs. avalanche methods Clicking a link will open a new window. Which way to pay off debt is right for you? If you have multiple loans and credit cards and want to pay off your debt faster, it can make sense to focus your accelerated paydown efforts on one debt at a time—while continuing to make the minimum payment on all your other debts. Strategies for deciding how to apply extra payments: The avalanche method begins with the highest interest rate. The snowball method starts with the lowest balance. You'll save more on interest with the avalanche method, but using the snowball method can be emotionally satisfying as you clear smaller, lingering debts first.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "debt-snowball-vs-avalanche",
+   "question": "how does the debt snowball method compare to the avalanche method",
+   "title": "Snowball vs. avalanche method for paying down debt | Navy Federal Credit Union",
+   "url": "https://www.navyfederal.org/makingcents/credit-debt/snowball-vs-avalanche-for-paying-down-debt.html",
+   "snippet": "The debt avalanche method is different from the snowball method in that it focuses on the largest payments first. Think of it like an avalanche that starts at the top of a mountain and gains power as it moves down. You start with your highest-interest debts and work your way down. Here’s how to use this method: List all your debts, ordering them from highest interest rate to lowest. Make minimum monthly payments on all debts. Put any extra money toward the debt with the highest interest rate. Once you pay off the highest-interest debt, move to the next highest. Continue this process until all debts are paid off.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "debt-snowball-vs-avalanche",
+   "question": "how does the debt snowball method compare to the avalanche method",
+   "title": "Managing debt | Credit and debt strategies | Fidelity",
+   "url": "https://www.fidelity.com/learning-center/personal-finance/managing-debt",
+   "snippet": "Debt snowball vs. avalanche methods Both approaches can help you pay off your debt. Which is right for you? Should you pay down debt or invest? A simple guideline to help you decide which to prioritize. 7 steps to take control of your finances If you're unsure about the future, it can make sense to save more and spend less. What's going on with student loans? The latest on student loans—plus moves to consider. How you take on--and pay off--student loans should be part of your financial plan. Calculate your discretionary income in 3 steps. Can you deduct student loan interest? You could save on your tax bill—if you qualify. Get a free credit counseling session. To see how debt affects you now and later, try our Student Debt Dashboard.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "debt-snowball-vs-avalanche",
+   "question": "how does the debt snowball method compare to the avalanche method",
+   "title": "What to know about the debt snowball vs avalanche method — Wells Fargo",
+   "url": "https://www.wellsfargo.com/goals-credit/smarter-credit/manage-your-debt/snowball-vs-avalanche-paydown/",
+   "snippet": "Comparing the snowball and the avalanche methods of paying down debt Trying to pay off your debt can seem overwhelming, but there are strategies that can help. There are generally two different approaches to take to help pay down your debt, and each method has its pros and cons. There is no right or wrong answer when it comes to which method is best because every person’s debt situation differs. Sometimes it might even be a combination of both methods. It is up to you to determine what motivates you and which process may be the best fit for your situation. What to know about the snowball vs. the avalanche method",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "cat-jump-height",
+   "question": "How high can a cat jump?",
+   "title": "Free Stock Images of Cats – High-Quality, Searchable Cat Photos – SuchCats",
+   "url": "https://suchcats.com/such-cats-free-stock-images/",
+   "snippet": "SuchCats offers a searchable database of high-resolution cat photos, suitable for personal and commercial use on blogs, websites, and social media platforms. Explore the SuchCats free stock image database featuring high-resolution cat photos. From playful kittens to majestic felines, our searchable collection offers royalty-free cat images for personal and commercial use. Ideal for blogs, websites, and social media. If you use one of our images, please link to https://suchcats.com/such-cats-free-stock-images/ .",
+   "provider": "discovery",
+   "relevant": false,
+   "note": "stock photos"
+  },
+  {
+   "id": "cat-jump-height",
+   "question": "How high can a cat jump?",
+   "title": "26,305 Funny Cats Stock Photos and High-Res Images - Getty Images",
+   "url": "https://www.gettyimages.com/photos/funny-cats",
+   "snippet": "Browse 26,305 authentic funny cats stock photos, high-res images, and pictures, or explore additional dog or dog and cat stock images to find the right photo at the right size and resolution for your project. rich cat in a blue hoodie, with a gold chain and sunglasses sits near money. orange background - funny cats stock pictures, royalty-free photos & images Rich cat in a blue hoodie, with a gold chain and sunglasses sits near money. Orange background Domestic Cat , Meme , Currency big-eyed naughty obese cat showing paws on wooden table - funny cats stock pictures, royalty-free photos & images Big-eyed naughty obese cat showing paws on wooden table Domestic Cat , Cute , Curiosity grumpy persian waiting on food - funny cats stock pictures, royalty-free photos & images",
+   "provider": "discovery",
+   "relevant": false,
+   "note": "stock photos"
+  },
+  {
+   "id": "cat-jump-height",
+   "question": "How high can a cat jump?",
+   "title": "487,283 Cats Stock Photos and High-Res Images - Getty Images",
+   "url": "https://www.gettyimages.com/photos/cats",
+   "snippet": "Browse 487,283 authentic cats stock photos, high-res images, and pictures, or explore additional dog or dog and cat stock images to find the right photo at the right size and resolution for your project. beautiful short hair cat lying on the bed at home - cats stock pictures, royalty-free photos & images Beautiful short hair cat lying on the bed at home Domestic Cat , Pets , Domestic Life ginger cat sleeping peacefully on woman's chest while being petted - cats stock pictures, royalty-free photos & images Ginger cat sleeping peacefully on woman's chest while being petted Domestic Cat , Pets , Embracing cat taking a selfie - cats stock pictures, royalty-free photos & images Domestic Cat , Selfie , Cute",
+   "provider": "discovery",
+   "relevant": false,
+   "note": "stock photos"
+  },
+  {
+   "id": "cat-jump-height",
+   "question": "How high can a cat jump?",
+   "title": "Unwanted Scratching Behavior in Cats: Influence of Management Strategies and Cat and Owner Characteristics",
+   "url": "https://www.mdpi.com/2076-2615/12/19/2551",
+   "snippet": "Sax, L.J.; Gilmartin, S.K.; Bryant, A.N. Assessing response rates and nonresponse bias in web and paper surveys. Res. High. Educ. 2003 , 44 , 409–432. [ Google Scholar ] [ CrossRef ] [ Scilit ]",
+   "provider": "discovery",
+   "relevant": false,
+   "note": "reference list"
+  },
+  {
+   "id": "cat-jump-height",
+   "question": "How high can a cat jump?",
+   "title": "How high can a cat jump?",
+   "url": "https://www.quora.com/How-high-can-a-cat-jump",
+   "snippet": "*   Domestic adult cats (healthy, well-muscled): routinely jump 4–6 times their body length vertically — roughly 1.5–2 meters (5–6.5 feet) from a standing start.\n*   Athletic or highly motivated cats: can clear 2.4–3 meters (8–10 feet) in exceptional cases, especially with a running start or to reach a favored perch.\n*   Kittens and elderly or overweight cats: substantially lower — often under 1 meter (3 feet), with capacity increasing through adolescence and declining with age or joint disease. [...] \n*   Laboratory and field observations: vertical leaps of 1.5–2 m are common for healthy adults; peak recorded/credible anecdotal jumps approach 2.4–3 m.\n*   Comparative biomechanics: cats generate large peak vertical accelerations relative to mass, enabling those multiple-body-length jumps.\nPractical notes",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "cat-jump-height",
+   "question": "How high can a cat jump?",
+   "title": "How Far and High Can a Cat Jump? Facts and Safety | Dr. Zubair Khalid",
+   "url": "https://www.zubairkhalid.com/knowledge/veterinary-medicine/behavior/how-far-high-can-cat-jump",
+   "snippet": "# How Far and High Can a Cat Jump? Facts and Safety\nMost healthy adult cats can jump roughly five to six times their own body height, which works out to about 5 to 6 feet straight up, and they can cover around 8 feet horizontally from a standing start. That is why your cat can appear on top of the refrigerator without warning. How far can a cat jump depends on age, body condition, joint health, and confidence, so the range varies a lot from one cat to the next. [...] \n## Quick Answer\n- A healthy adult cat typically jumps 5 to 6 feet high and up to about 8 feet long, though individual cats vary widely.\n- Kittens and senior cats jump lower and shorter distances because their muscles, balance, and joints are still developing or have aged. [...] \n## How High and How Far Can a Cat Jump?\n### Height\nFor a healthy adult cat, 5 to 6 feet is a reasonable expectation. Some athletic cats reach higher, and some cats never clear 3 feet. Body condition matters more than breed. A lean cat with strong hind legs will usually outjump a heavier cat of the same size.",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "cat-jump-height",
+   "question": "How high can a cat jump?",
+   "title": "How High Can Cats Jump? - Fluffy Tamer",
+   "url": "https://fluffytamer.com/how-high-can-cats-jump",
+   "snippet": "# How High Can Cats Jump?\nAccording to experts, the average cat can jump up to six times its height. This means that a healthy adult cat, with an average height of 30 cm (12 inches), can jump between 150 cm (4.9 feet) and 180 cm (5.9 feet). However, every cat is different, and factors like age, breed, and health can impact how high a cat can jump.\n\nCats have powerful leg muscles and a flexible spine that allows them to jump with ease.",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "cat-jump-height",
+   "question": "How high can a cat jump?",
+   "title": "How High Can Cats Jump? Exploring Feline Agility & Speed Secrets -",
+   "url": "https://mfunpet.com/how-high-can-cats-jump-exploring-feline-agility-speed-secrets",
+   "snippet": "# How High Can Cats Jump? Exploring Feline Agility & Speed Secrets\n## How High Can Cats Jump? Data, Records & Evolutionary Reasons\n### 1. Average Jump Height for Domestic Cats\n* Vertical jump: A healthy adult domestic cat can jump 5–6 times their own height. For a typical 10-inch tall cat (from paw to shoulder), that’s 50–60 inches (4.1–5 feet) straight up. Some exceptional cats have been recorded jumping 7 feet or more.\n* Horizontal jump: Cats excel at horizontal leaps too, covering 8–10 feet in a single bound. This helps them cross gaps, pounce on prey, or navigate cluttered spaces with ease.",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "cat-jump-height",
+   "question": "How high can a cat jump?",
+   "title": "How high can a cat jump straight up?",
+   "url": "https://www.quora.com/How-high-can-a-cat-jump-straight-up",
+   "snippet": "*   Average housecat: ~1.2–1.8 m (4–6 ft) vertical from standing start.\n    *   Athletic cats (young, fit, motivated): 1.8–2.4 m (6–8 ft) in exceptional cases.\n*   Physiology enabling the jump:\n    *   Powerful hind-leg musculature (fast-twitch fibers).\n    *   Flexible spine that stores and releases elastic energy.\n    *   Strong tendon recoil and coordinated fore/hind limb extension.\n*   Influencing var [...] \nContinue Reading\n\nAdult domestic cats typically jump straight up between 4 and 6 times their standing body length (measured from paws to shoulders), which for most housecats translates to about 1.5 to 2 meters (5–6.5 feet). Factors and specifics:\n*   Typical range:\n    *   Average housecat: ~1.2–1.8 m (4–6 ft) vertical from standing start.\n    *   Athletic cats (young, fit, motivated): 1.8–2.4 m (6–8 ft) in exceptional cases.\n*   Physiology enabling the jump:",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "presidents-pets",
+   "question": "how many presidents had pets?",
+   "title": "Most Memorable Presidential Pets : Keeping It Pawsome",
+   "url": "https://www.keepingitpawsome.com/presidential-pets/",
+   "snippet": "The United States has had 45 presidents, but way more presidential pets. Some presidents have had dozens of animal companions during their time in the White House; others just one or two. Of 45, there have been only four presidents without pets. What animals have been most popular has changed over the past 246 years. It’s been quite some time since a president housed a horse on the White House property, and birds, once quite popular, haven’t lived in the White House since the 60s.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "presidents-pets",
+   "question": "how many presidents had pets?",
+   "title": "Presidential Pets Through the Years, and Some Are Shockingly Strange!",
+   "url": "https://www.pointvicentevet.com/services/dogs/blog/presidential-pets-through-years-and-some-are-shockingly-strange",
+   "snippet": "The third Monday of February is President's Day, a day to celebrate the birthdays of George Washington and Abraham Lincoln. Taking nothing away from their birthdays, we decided to look into the four-legged, sometimes three-legged, pets that roamed the yards at 1600 Pennsylvania Avenue!",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "presidents-pets",
+   "question": "how many presidents had pets?",
+   "title": "Types of Pets | Presidents of the United States (POTUS)",
+   "url": "https://potus.com/presidential-facts/types-of-pets/",
+   "snippet": "Owned by 33 out of 45 presidents (73%), dogs are the most popular pet. Donald Trump was the first president since William McKinley to not own a dog (115 years). James K. Polk and Donald Trump were the only presidents to not own a pet. Andrew Johnson 's only pets were some White House mice he started to care for during his impeachment proceedings. Theodore Roosevelt had the most diverse pets with 14 different types, including a black bear, a badger, a garter snake, and a laughing hyena. Not one, but two presidents had pet alligators - John Quincy Adams and Herbert Hoover . Rank # President # of Presidents 45 & 47 Donald J. Trump Copyright © 1996-2026. Robert S. Summers. All rights reserved.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "credit-card-payoff",
+   "question": "I have three credit cards: $500 at 22% APR, $2,000 at 18% APR, and $4,000 at 25% APR. If I want to pay the least total interest, which card should I pay off first, and why?",
+   "title": "Best Way to Pay Off Multiple Credit Cards at Once",
+   "url": "https://www.stackeasy.ai/blog/pay-off-multiple-cards",
+   "snippet": "Here is how this plays out in real numbers. Say you have three cards: Card A at 24.99% APR with a $2,500 balance, Card B at 18.99% APR with a $4,000 balance, and Card C at 14.99% APR with a $3,000 balance. You have $600 extra per month beyond minimums. The avalanche method directs that $600, plus Card A's own minimum payment, entirely to Card A first. You will have it paid off in about 5 months. Split that same $600 evenly across all three cards instead, and Card A alone takes roughly 12 months to clear, because you are only chipping away at it with a third of the extra money while its 24.99% APR keeps adding interest back on. The interest savings on the remaining balance can easily exceed $300 to $500 depending on your exact APRs and how long you carry the debt.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "credit-card-payoff",
+   "question": "I have three credit cards: $500 at 22% APR, $2,000 at 18% APR, and $4,000 at 25% APR. If I want to pay the least total interest, which card should I pay off first, and why?",
+   "title": "Which Credit Cards Should I Pay Off First to Debt Freedom",
+   "url": "https://www.cgaa.org/article/which-credit-cards-should-i-pay-off-first",
+   "snippet": "Credit Card Total Amount of Debt APR Minimum Monthly Payment Amex $4,900 19% $250 Visa $2,500 15% $100 Mastercard $1,800 18% $150 Remember, you can pay any amount between the minimum set by your issuer and your entire balance. Credit: youtube.com , How to Make a Monthly Budget Excel Spreadsheet | Cashflow, Income, Fixed and Variable Expenses Calculating your monthly expenses is a crucial part of managing your finances. To start, you'll want to calculate your monthly credit card payment. This can be done by multiplying the monthly interest rate by the outstanding balance .",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "credit-card-payoff",
+   "question": "I have three credit cards: $500 at 22% APR, $2,000 at 18% APR, and $4,000 at 25% APR. If I want to pay the least total interest, which card should I pay off first, and why?",
+   "title": "Credit Cards Payoff – Debt Free Strategy | CalcFinex",
+   "url": "https://www.calcfinex.com/credit-cards-payoff-calculator",
+   "snippet": "To pay off credit card debt quickly, pay as much as possible above the minimum payment. For example, on a $5,000 balance at 18% APR: paying only the $100 minimum takes 7+ years and costs $3,200+ in interest. Paying $200/month takes 2.5 years and costs $1,100 in interest. Paying $300/month takes 1.5 years and costs $700 in interest. Even $50-100 extra per month makes a huge difference. What is a good APR for a credit card? A good credit card APR is below 15%, excellent is below 12%. The average credit card APR in the US is 20-24%. Cards for excellent credit (750+ score) offer 12-15% APR, good credit (700-749) gets 15-20%, fair credit (650-699) gets 20-25%, and poor credit (below 650) may see 25-30%. Balance transfer cards often offer 0% APR for 12-21 months, which is ideal for debt payoff.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "credit-card-payoff",
+   "question": "I have three credit cards: $500 at 22% APR, $2,000 at 18% APR, and $4,000 at 25% APR. If I want to pay the least total interest, which card should I pay off first, and why?",
+   "title": "Which credit card should you pay off first? | Chase",
+   "url": "https://www.chase.com/personal/credit-cards/education/basics/how-to-calculate-which-credit-card-to-pay-off-first",
+   "snippet": "Paying off your credit card with the highest APR first, and then moving on to the one with the next highest APR, allows you to reduce the amount of interest you will pay throughout the life of your credit cards. This method will rid you of your balances slightly quicker than the snowball method, but the principle is the same: You calculate a monthly payment in the same fashion; pay off your highest APR credit card, and then add that first card's monthly payment amount to the minimum payment due on the next card in line, to determine its monthly payment amount. Pay that off and repeat, until you've reduced all of your credit card balances to zero.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "credit-card-payoff",
+   "question": "I have three credit cards: $500 at 22% APR, $2,000 at 18% APR, and $4,000 at 25% APR. If I want to pay the least total interest, which card should I pay off first, and why?",
+   "title": "How to Pay Off High Interest Credit Cards with a Budget Plan",
+   "url": "https://www.cgaa.org/article/how-to-pay-off-high-interest-credit-cards",
+   "snippet": "Option Description Ask for Lower Interest Rate Request a lower interest rate from your credit card issuer Temporary Rate Reduction Ask for a temporary rate reduction if you're not eligible for a lower interest rate Balance Transfer Transfer your balance to a card with a 0% introductory APR period Remember, paying off the card with the highest interest rate first can save you the most money in interest charges. This approach is called the debt avalanche method. By prioritizing your payments, you can make significant progress on your debt and save money in the long run . You might enjoy: Payment for Account Number Money Order How to pay $30,000 debt in one year?",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "coffee-health",
+   "question": "is coffee bad for you",
+   "title": "Is coffee bad for you? Health Benefits & Disadvantages | Elizabeth Rider",
+   "url": "https://www.elizabethrider.com/is-coffee-bad-for-you/",
+   "snippet": "Is coffee bad for you? Regular coffee is not bad for you and may offer substantial health benefits. 1-4 cups per day are considered safe and beneficial for healthy adults, according to the FDA. But drinking too much coffee, low-quality coffee, or a massive quantity of sugar disguised as coffee can be bad for your health. Coffee and caffeine consumption are linked to some incredible benefits, from a hefty dopamine boost to reduced cancer risk. One reason for this is that coffee is rich in antioxidants that positively impact our health. But—and this is a BIG BUT that does not lie—vanilla lattes, Coffeemate, and frappuccinos are NOT full of antioxidants. They’re full of sugar, empty calories, and unhealthy fats.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "coffee-health",
+   "question": "is coffee bad for you",
+   "title": "Is Coffee Bad for You? The Answer May Surprise You – MUD\\WTR",
+   "url": "https://mudwtr.com/blogs/trends-with-benefits/is-coffee-bad-for-you",
+   "snippet": "Coffee is one of the most widely consumed drinks in the world. It has been praised for its benefits and, at the same time, mocked for its negative effects . It has been touted as the beverage that can uplift your spirits in no time and is blamed for insomnia and anxiety. But the question remains: Is coffee bad for you? Like most things, coffee has its risks and its benefits. While we always say it’s better to err on the side of caution and just drink something equally delicious, like mud, we’re here to give you all the details.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "coffee-health",
+   "question": "is coffee bad for you",
+   "title": "Is Coffee Bad for You? Its Real Effect on Weight Loss, Cholesterol and More",
+   "url": "https://health.yahoo.com/wellness/nutrition/articles/coffee-bad-real-effect-weight-125050555.html",
+   "snippet": "If your morning doesn't truly begin until that first warm (or iced!) sip, you're in good company . But between the headlines warning about caffeine and the studies celebrating its perks, one question keeps brewing: Is coffee bad for you? The reassuring news is that coffee itself isn't inherently bad, and for women over 50, a moderate daily habit may actually do your body and mind a world of good. As with most things in life, the magic is in the balance. Here's what you need to know. Is coffee bad for you? The good news first",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "coffee-health",
+   "question": "is coffee bad for you",
+   "title": "Is Coffee Good or Bad for You?",
+   "url": "https://www.healthline.com/nutrition/coffee-good-or-bad",
+   "snippet": "Benefits and Side Effects of Drinking Coffee Medically reviewed by Alana Biggers, M.D., MPH — Written by Kris Gunnars, BSc — Updated on October 15, 2026 Coffee provides essential nutrients including B vitamins, manganese, potassium, and magnesium. It may support brain function, lower the risk of Parkinson’s disease, type 2 diabetes, liver disease, and depression. Caffeine in coffee can cause side effects such as jitteriness, anxiety, heart palpitations, and sleep problems, especially in people sensitive to caffeine or if you consume too much. To maximize coffee’s health benefits, avoid adding sugar to your drink. Brew with a paper filter to remove diterpenes, compounds that can increase cholesterol levels.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "linux-mint",
+   "question": "Linux Mint",
+   "title": "About Linux Mint - Linux Mint",
+   "url": "https://linuxmint.com/about.php",
+   "snippet": "Follow the guide to learn how to download and install Linux Mint. Every little helps, don't hesitate to get involved. Websites in the right column are maintained by the community. Linux Mint is one of the most popular desktop Linux distributions and used by millions of people. It is one of the best alternatives to Microsoft Windows and Apple MacOS. The purpose of Linux Mint is to produce a modern, elegant and comfortable operating system which is both powerful and easy to use. Some of the reasons for the success of Linux Mint are: It works out of the box, with full multimedia support and is extremely easy to use. It's both free of cost and open source. It's community-driven. Users are encouraged to send feedback to the project so that their ideas can be used to improve Linux Mint.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "linux-mint",
+   "question": "Linux Mint",
+   "title": "Linux Mint Archives - Tech2Geek",
+   "url": "https://www.tech2geek.net/tag/linux-mint-en/",
+   "snippet": "10 Reasons Why Linux Mint Is More Popular Than Ubuntu In the past, we’ve published articles highlighting reasons to use a variety of Linux distributions—such as 10 Reasons to Use Arch Linux, 10 Reasons to Use Manjaro Linux, and The… Winuxos Review: The Linux Distro That Looks Just Like Windows 11 In the ever-evolving landscape of operating systems, where innovation and familiarity often clash, a peculiar contender has emerged: Winuxos. This Linux distribution boldly attempts to bridge the gap between the… How to Speed Up Linux Mint: Latest System Performance Tweaks That Work Is your Linux Mint system feeling sluggish? Boot times dragging? Applications lagging? Don’t despair! This comprehensive guide reveals the secrets to unlocking blazing-fast performance in your Linux Mint setup. We’ll…",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "linux-mint",
+   "question": "Linux Mint",
+   "title": "Home - Linux Mint",
+   "url": "https://linuxmint.com/",
+   "snippet": "Follow the guide to learn how to download and install Linux Mint. Every little helps, don't hesitate to get involved. Websites in the right column are maintained by the community. The latest version of the friendly operating system is here. Install it on your computer today! Linux Mint is an operating system for desktop and laptop computers. It is designed to work 'out of the box' and comes fully equipped with the apps most people need. Work in 3D with Blender, draw or edit pictures in Gimp, use Inkscape for vector graphics. With LibreOffice's complete office suite, use the word processor, make presentations, drawings, spreadsheets or even databases. Easily import from or export to PDF or Microsoft Office documents.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "linux-mint",
+   "question": "Linux Mint",
+   "title": "10 Reasons Why Linux Mint Is More Popular Than Ubuntu - Tech2Geek",
+   "url": "https://www.tech2geek.net/10-reasons-why-linux-mint-is-more-popular-than-ubuntu/",
+   "snippet": "In the past, we’ve published articles highlighting reasons to use a variety of Linux distributions —such as 10 Reasons to Use Arch Linux , 10 Reasons to Use Manjaro Linux , and The 07 Best Reasons to Use Fedora Linux . Today, however, we’re shifting our focus to another fan favorite: Linux Mint. As of 2025, Linux Mint is a community-driven Linux distribution designed to make open-source software freely available in an elegant, user-friendly desktop operating system. Its main editions are based on Ubuntu , using the dpkg / APT package management system, and officially supported on x86-64 . There is also a Debian-based edition LMDE . ARM64 support is experimental/community-driven (or in development) rather than fully official for all desktop releases.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "linux-mint",
+   "question": "Linux Mint",
+   "title": "Download Linux Mint 27 - Linux Mint",
+   "url": "https://linuxmint.com/download.php",
+   "snippet": "Follow the guide to learn how to download and install Linux Mint. Every little helps, don't hesitate to get involved. Websites in the right column are maintained by the community. Linux Mint is available in different flavors. Choose an edition below. For more information read the installation instructions. The most popular version of Linux Mint is the Cinnamon edition. Cinnamon is primarily developed for and by Linux Mint. It is slick, beautiful, and full of new features. Xfce is a lightweight desktop environment. It doesn’t support as many features as Cinnamon but it’s lighter on resource usage. MATE is a classic desktop environment. It is the continuation of GNOME 2, which was Linux Mint’s default desktop between 2006 and 2011. Support for the most modern hardware",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "ollama-vs-llamacpp",
+   "question": "ollama vs llama.cpp",
+   "title": "Ollama vs llama.cpp（2026）：功能比較 | Ertas AI",
+   "url": "https://www.ertas.ai/zh-Hant/compare/ollama-vs-llama-cpp",
+   "snippet": "比較 Ollama 和 llama.cpp 用於本地 LLM 推理。了解 Ollama 的簡單性和 llama.cpp 對模型執行的精細控制之間的取捨。 Ollama 和 llama.cpp 有深層聯繫：Ollama 使用 llama.cpp 作為其核心推理後端。然而，這兩個專案提供了非常不同的使用者體驗和控制級別。Ollama 將 llama.cpp 包裝在一個精緻的使用者友善層中，自動處理模型管理、量化選擇和 API 服務。對於大多數想要快速運行本地模型的開發者，Ollama 提供了從安裝到推理的最短路徑，無需編譯程式碼或手動管理模型檔案。 llama.cpp 由 Georgi Gerganov 創建，現由 ggml-org 社群維護，是開創了高效 CPU LLM 推理和 GGUF 模型格式的基礎 C++ 程式庫。它讓使用者完全控制每個推理參數：量化類型、上下文長度、執行緒數、GPU 層卸載、批次大小等。需要針對特定硬體配置進行最佳化、將 LLM 推理整合到 C/C++ 應用程式中，或貢獻前沿量化研究的開發者通常直接使用 llama.cpp。它也作為上游引擎不僅驅動 Ollama，還驅動 LM Studio、GPT4All 和許多其他本地推理工具。 Feature Ollama llama.cpp 設置容易度 一行安裝，託管二進位 需要編譯或\u0000預建二進位 模型管理 內建拉取/列表/移除命令 手動 GGUF 檔案管理 API 伺服器 內建 OpenAI 相容 API 獨立伺服器二進位（llama-server） 量化控制 自動選擇 完全控制量化類型和參數 GPU 層卸載 自動 手動逐層配置 CPU 推理 Vulkan 後端在 AMD 和 Intel GPU 上啟用 GPU 加速 透過 Vulkan 在 AMD 或 Intel GPU 上運行模型 llama.cpp",
+   "provider": "discovery",
+   "relevant": false,
+   "note": "Chinese"
+  },
+  {
+   "id": "ollama-vs-llamacpp",
+   "question": "ollama vs llama.cpp",
+   "title": "Llama CPP vs Ollama - Performance & Ease of Use Compared",
+   "url": "https://khired.com/llama-cpp-vs-ollama/",
+   "snippet": "Llama CPP vs Ollama: Performance, Features & Ease of Use Compared Jul 23, 2026 | AI Development | 0 comments Ollama runs on llama.cpp. The comparison is about wrapper overhead, not competing engines. Performance gap is 8–14%. Llama.cpp: 95 tok/s vs Ollama: 82 tok/s on RTX 5090 with Llama 3 8B. Context window difference matters. Llama.cpp allows 32,768 tokens vs Ollama’s 11,288 on the same hardware. This is critical for RAG and long documents. Ollama’s popularity is massive. 172,000 GitHub stars and tens of millions of monthly downloads in 2026. 42% of developers run LLMs locally by 2026 for privacy, cost, and performance control. Start with Ollama. Migrate to llama.cpp when you hit performance limits or need production-grade control.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "ollama-vs-llamacpp",
+   "question": "ollama vs llama.cpp",
+   "title": "Running LLMs Locally in 2026: Ollama, llama.cpp, and Self-Hosted AI for Developers | daily.dev",
+   "url": "https://daily.dev/blog/running-llms-locally-ollama-llama-cpp-self-hosted-ai-developers/",
+   "snippet": "Run LLMs on local hardware for privacy, lower costs, and faster inference—this guide covers Ollama, llama.cpp, hardware, quantization, and deployment tips. Running large language models (LLMs) locally on your own hardware is now a practical and cost-effective alternative to cloud-based APIs. This approach offers advantages like full data privacy, offline functionality, and significant cost savings. Tools such as Ollama and llama.cpp make it easy to deploy models on devices like laptops, workstations, or servers, even with modest hardware. Why Go Local : Avoid data privacy concerns, eliminate recurring API costs, and maintain uninterrupted access.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "ollama-vs-llamacpp",
+   "question": "ollama vs llama.cpp",
+   "title": "Run GGUF Models on iOS and Android with llama.cpp - Ertas AI",
+   "url": "https://www.ertas.ai/blog/gguf-llama-cpp-mobile-app-guide",
+   "snippet": "The single-file design makes GGUF ideal for mobile deployment. You reference one path, load one file, and inference starts. No multi-file configuration needed. llama.cpp reads GGUF natively, and Ollama uses GGUF as its internal storage format. Quantization compresses model weights from 32-bit or 16-bit floats to lower-precision integers. This reduces file size and memory footprint substantially, at a modest quality cost that is often imperceptible for domain-specific tasks. Format Bits per weight Quality vs FP16 Notes Q4_K_M ~4.5 bits -2 to 4% on benchmarks Best size-quality tradeoff for mobile Q5_K_M ~5.5 bits -1 to 2% on benchmarks Noticeably better coherence, ~20% larger Q8_0 8 bits Negligible loss Near-lossless, 2x size of Q4_K_M F16 16 bits Baseline Too large for most mobile targets",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "chmod-600",
+   "question": "what does chmod 600 do",
+   "title": "Linux - パーミッション:chmod 600の権限について解説",
+   "url": "https://af-e.net/linux-chmod-600/",
+   "snippet": "ホーム / シェル / Bash / Linux – パーミッション:chmod 600の権限について解説 読み取り (4) + 書き込み (2) = 6 例えば、 myfile.txt というファイルに対して chmod 600 を適用する場合、以下のようにコマンドを入力します。 -rw------- 1 user group 0 Jan 1 12:00 myfile.txt 権限設定 所有者 グループ その他 説明 600 読み取り・書き込み なし なし 所有者のみが読み書き可能 644 読み取り・書き込み 読み取り 読み取り 所有者が読み書き、他は読み取りのみ 700 読み取り・書き込み・実行 なし なし 所有者のみが読み書き・実行可能 755 読み取り・書き込み・実行 読み取り・実行 読み取り・実行 所有者が全権限、他は読み・実行可能 777 読み取り・書き込み・実行 読み取り・書き込み・実行 読み取り・書き込み・実行 全ユーザーが全権限を持つ © Copyright 2022-2026, All Rights Reserved",
+   "provider": "discovery",
+   "relevant": false,
+   "note": "Japanese"
+  },
+  {
+   "id": "chmod-600",
+   "question": "what does chmod 600 do",
+   "title": "chmod 600 Meaning, With SSH and .env Examples - TechCompare",
+   "url": "https://www.techcompare.app/chmod-calculator/chmod-600",
+   "snippet": "What does chmod 600 mean? Private key permissions for SSH and secrets By TechCompare · Updated December 2026 · How we check chmod 600 gives -rw------- in ls -l: the owner can read and write, while the group and others get no access. Use it for SSH keys and other secrets. chmod 600 shows as -rw------- in an ls -l listing: only the owner can read and write the file. The group and everyone else get no access at all. This is a common default for SSH private keys. Mode 400 is also valid when the owner only needs read access, as chmod 400 vs 600 explains. OpenSSH rejects user-owned private keys accessible by group or others. Symbolic rw------- Owner / Group / Others What each digit of chmod 600 allows",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "chmod-600",
+   "question": "what does chmod 600 do",
+   "title": "CHMOD Calculator: Linux File Permissions - TechCompare",
+   "url": "https://www.techcompare.app/chmod-calculator?perm=600",
+   "snippet": "chmod 600 rw-------, for SSH private keys and other secret files r--------, read only keys and files nobody should edit rw-r-----, config files a service group reads rwxr-x---, the group can enter and read, others get nothing rwxrwxrwx, why it is almost never the right answer Add the execute bit, and why the result depends on your umask Show all 10 scenarios ( 7 more) It makes the file or directory readable, writable, and executable by everyone (Owner, Group, and Public). That's highly insecure. Use it only as a temporary troubleshooting step, never in production. A permission of 755 is standard for web server directories and executable scripts. It means the Owner has full rights (Read, Write, Execute), while the Group and Public can only Read and Execute (but not modify) the file.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "chmod-600",
+   "question": "what does chmod 600 do",
+   "title": "chmod 400 vs 600: Read-Only Key Permissions - TechCompare",
+   "url": "https://www.techcompare.app/chmod-calculator/chmod-400",
+   "snippet": "chmod 600 shows as -rw------- in an ls -l listing: only the owner can read and write the file. Mode 700 is the owner-only folder setting. 775 is the mode for a folder that a team has to write to. In ls -l, a folder with this mode shows as drwxr-x---. In ls -l, the file shows as -rw-r-----. Adds the execute bit so a script can run, and the umask decides which of owner, group and others get it. Changes a folder and everything in it, so folders and files usually need separate passes. Show all 10 scenarios (7 more) The write-capable option, for a key or file the owner has to change. The owner-only mode for a folder, with execute so you can enter it. Readable by others and writable by the owner, for files that aren't secret. chmod 400 or 600 for an SSH key?",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "chmod-600",
+   "question": "what does chmod 600 do",
+   "title": "chmod 640: Config File Access for a Group - TechCompare",
+   "url": "https://www.techcompare.app/chmod-calculator/chmod-640",
+   "snippet": "Why chmod 640 fits where 644 and 600 don't Each digit adds up its bits. The owner's 6 is 4+2, read and write. The group's 4 means read only, so group members can open the file but can't change it. Others get 0, which is no bits at all. Put simply, 640 is 600 with read added for the group. The names in this example are made up. Say a config file at /etc/myapp/app.conf belongs to root, and the group is appgroup. Run chown root:appgroup /etc/myapp/app.conf , then chmod 640 /etc/myapp/app.conf . The service runs as a user in appgroup, so it can read the file, and accounts outside the owner and the group can't.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "what-is-sqlite",
+   "question": "what is sqlite?",
+   "title": "What is SQLite?",
+   "url": "https://www.sqlitetutorial.net/what-is-sqlite/",
+   "snippet": "Home » SQLite Getting Started » What is SQLite Your data has a schema. Your finances should too. Track accounts, assets, debts, and net worth in one clear view. Summary : This tutorial provides a brief overview of SQLite and its unique features that make it the most widely deployed SQL database engine. SQLite is a software library that provides a relational database management system . The “lite” in SQLite means lightweight nature regarding setup, database administration, and required resources. SQLite has the following notable features: An RDBMS such as MySQL or PostgreSQL typically requires a separate server process to run. The applications that need to access the database server use TCP/IP protocol to send and receive requests. This setup is known as client/server architecture.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "what-is-sqlite",
+   "question": "what is sqlite?",
+   "title": "What is SQLite? – Complete Intro to SQLite",
+   "url": "https://sqlite.holt.courses/lessons/welcome/what-is-sqlite",
+   "snippet": "Let's take a look back at where SQLite came from, as that can help us understand why SQLite was created in the first place and what place it has in the world of development. SQLite was written by Dr. D. Richard Hipp in 2000 while he was working on a contract for the United States Navy writing software for destroyers. He evaluated other database engines but ended up designing his own implementation.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "what-is-sqlite",
+   "question": "what is sqlite?",
+   "title": "What is SQLite? And When to Use It?",
+   "url": "https://www.simplilearn.com/tutorials/sql-tutorial/what-is-sqlite",
+   "snippet": "Home Resources Software Development What is SQLite? Everything You Need to Know How to Install SQLite on Windows? What is SQLite? Everything You Need to Know Last updated on Jul 14, 2026 36346 SQLite is one of the most popular and easy-to-use relational database systems. It possesses many features over other relational databases. Many big MNCs such as Adobe, use SQLite as the application file format for their Photoshop Lightroom product. Airbus, a European multinational aerospace corporation, uses SQLite in the flight software for the A350 XWB family of aircraft. You will learn various concepts and get hands-on practice in this SQLite tutorial. Want a Top Software Development Job? Start Here! AI-Powered Full Stack Developer Program Explore Program",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "what-is-sqlite",
+   "question": "what is sqlite?",
+   "title": "When and How to Use the SQLite NULLIF Function",
+   "url": "https://www.sqlitetutorial.net/sqlite-functions/sqlite-nullif/",
+   "snippet": "Home » SQLite Functions » SQLite NULLIF Your data has a schema. Your finances should too. Track accounts, assets, debts, and net worth in one clear view. The SQLite NULLIF function accepts two arguments and returns a NULL value if they are equal. If the first argument is not equal to the second one, the NULLIF function returns the first argument. In case both arguments are NULL, the NULLIF function returns a NULL value. The following illustrates the syntax of the NULLIF function: Logically, the NULLIF function is equivalent to the CASE expression: CASE WHEN parameter_1 = parameter_2 THEN NULL ELSE expr1 END Copy The NULLIF function accepts exactly two arguments. The NULLIF function returns a value with the type of the first argument or NULL.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "what-is-sqlite",
+   "question": "what is sqlite?",
+   "title": "SQLite IFNULL",
+   "url": "https://www.sqlitetutorial.net/sqlite-functions/sqlite-ifnull/",
+   "snippet": "Home » SQLite Functions » SQLite IFNULL Your data has a schema. Your finances should too. Track accounts, assets, debts, and net worth in one clear view. The SQLite IFNULL function accepts two arguments and returns the first non-NULL argument. If both arguments are NULL, the IFNULL function returns NULL. The following illustrates the syntax of the IFNULL function. The IFNULL function has exactly two arguments. The IFNULL function is equivalent to the COALESCE function with two arguments. Note that the COALESCE function can have more than two arguments. The IFNULL function returns the type of the argument or NULL. See the following customers table in the sample database . The following query returns the first name, last name, fax, and phone data of the customers.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "boiling-point-water",
+   "question": "what is the boiling point of water at sea level?",
+   "title": "What Is the Boiling Point of Water? (°F, °C and Altitude)",
+   "url": "https://completewaterguide.com/what-is-the-boiling-point-of-water/",
+   "snippet": "The boiling point of water is 212°F (100°C) at sea level and drops as you climb. Altitude chart, why it happens, and how long to boil water to make it safe. The boiling point of water is 212°F (100°C) at sea level. The U.S. Geological Survey puts it simply: water “boils at 212 °F (100 °C) at sea level. However, the boiling point decreases at higher altitudes.” Higher up, there is less air pressing down on the water, so it boils at a lower temperature. In Denver it boils at about 202°F; on top of Mount Everest, at about 160°F. Below is a chart by altitude, the reason it changes, and the practical part: how long to boil water to make it safe to drink, which is a different question from what temperature it boils at. Boiling point of water by altitude",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "boiling-point-water",
+   "question": "what is the boiling point of water at sea level?",
+   "title": "Ideal TDS Level for Safe Drinking Water – Complete Water Guide",
+   "url": "https://completewaterguide.com/ideal-tds-level-for-safe-drinking-water/",
+   "snippet": "A TDS meter does not identify any of these individually. It measures the water’s electrical conductivity and converts that reading into an estimated solids figure, so it tells you how much is dissolved and nothing about what. Harmless calcium and a heavy metal can produce the same number, which is why a TDS reading is a starting point rather than a safety verdict. Very low TDS water (below 50 ppm) is often produced by reverse osmosis systems. While it is free from contaminants, it may lack essential minerals and taste bland. Some experts suggest remineralizing water to improve taste and health benefits . High TDS itself is not always harmful, but it may indicate the presence of unwanted substances like: Water above 500 ppm should be tested and treated before consumption.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "boiling-point-water",
+   "question": "what is the boiling point of water at sea level?",
+   "title": "Does Boiling Water Remove PFAS? (No — Here’s Why) – Complete Water Guide",
+   "url": "https://completewaterguide.com/does-boiling-water-remove-pfas-no-heres-why-2/",
+   "snippet": "Whole-house systems: treat all water entering the home, useful where PFAS levels are high, though drinking-water-focused systems are usually enough for ingestion concerns. Whatever you choose, follow the replacement schedule strictly. A spent filter can stop working — and in some cases release accumulated contaminants — so lapsed maintenance undermines the whole point. If you are concerned about PFAS, testing tells you whether you have a problem and how big it is before you spend on filtration. Start with your local water utility’s annual water quality report, which increasingly includes PFAS data.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "boiling-point-water",
+   "question": "what is the boiling point of water at sea level?",
+   "title": "Does Boiling Water Remove Chlorine or Fluoride? – Complete Water Guide",
+   "url": "https://completewaterguide.com/boiling-water-chlorine-fluoride/",
+   "snippet": "No, boiling does not reduce fluoride levels. How long should I boil water to reduce chlorine? Boiling for about 10 to 15 minutes removes most free chlorine. This will not remove chloramine. Does boiling make water safe from microbes? Yes, boiling kills bacteria, viruses, and protozoa. Bring water to a rolling boil for at least 1 minute (or 3 minutes at high altitude) during boil-water advisories. Most carbon filters do not remove fluoride. Use reverse osmosis , distillation, or activated alumina to reduce fluoride. Will boiling change the taste of water? Yes, boiling often reduces chlorine taste and smell, but it may concentrate minerals slightly, which can alter flavor.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "snowflake-vs-star-schema",
+   "question": "What is the difference between snowflake and star data archetecture?",
+   "title": "Star Schema vs Snowflake Schema - GeeksforGeeks",
+   "url": "https://www.geeksforgeeks.org/dbms/difference-between-star-schema-and-snowflake-schema/",
+   "snippet": "Star Schema and Snowflake Schema are two approaches to data warehouse design. Both organize data using fact tables and dimension tables, but they differ in structure, normalization, and query complexity. Star Schema is a data warehouse design in which a central fact table is connected directly to dimension tables. Snowflake Schema is a data warehouse design in which dimension tables are normalized into multiple related tables. Central fact table connected to dimension tables Fact table connected to normalized dimension tables Faster query execution due to fewer joins Slower query performance due to multiple joins Complex design with multiple levels of relationships Uses more storage due to denormalization Uses less storage due to normalization",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "snowflake-vs-star-schema",
+   "question": "What is the difference between snowflake and star data archetecture?",
+   "title": "Difference Between Star and Snowflake Schema (with Example, Diagram and Comparison Chart) - Tech Differences",
+   "url": "https://techdifferences.com/difference-between-star-and-snowflake-schema.html",
+   "snippet": "Star and snowflake schemas are the most popular multidimensional data models used for a data warehouse. The crucial difference between Star schema and snowflake schema is that star schema does not use normalization whereas snowflake schema uses normalization to eliminate redundancy of data. Fact and dimension tables are essential requisites for creating schema. You can also refer our previously published article on the difference between fact and dimension table to understand it thoroughly.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "snowflake-vs-star-schema",
+   "question": "What is the difference between snowflake and star data archetecture?",
+   "title": "Difference Between Data Warehouse and Data Mart (with Comparison Chart) - Tech Differences",
+   "url": "https://techdifferences.com/difference-between-data-warehouse-and-data-mart.html",
+   "snippet": "As star and snowflake schema are driven towards single subject modelling that is why these are commonly used in the data mart. Although, the star schema is more popular than snowflake schema. Depending on the data source the data marts can be classified into two types: dependent and independent data marts. Key Differences Between Data Warehouse and Data Mart Data warehouse is application independent whereas data mart is specific to decision support system application. The data is stored in a single, centralised repository in a data warehouse. As against, data mart stores data decentrally in the user area. Data warehouse contains a detailed form of data. In contrast, data mart contains summarized and selected data.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "snowflake-vs-star-schema",
+   "question": "What is the difference between snowflake and star data archetecture?",
+   "title": "Snowflake Schema in Data Warehouse Model - GeeksforGeeks",
+   "url": "https://www.geeksforgeeks.org/dbms/snowflake-schema-in-data-warehouse-model/",
+   "snippet": "A Snowflake Schema is a data warehouse modeling technique where dimension tables are normalized into multiple related sub-tables. It is an extension of the Star Schema, designed to handle complex hierarchies and reduce data redundancy. The snowflake effect applies only to dimension tables, not the fact table. Dimension tables are normalized into multiple related tables, creating a hierarchical or \"snowflake\" structure. Fact table is still located at the center of the schema, surrounded by the dimension tables. However, each dimension table is further broken down into multiple related tables, creating a hierarchical structure that resembles a snowflake. For example : a Customer Dimension may contain a CityID that links to a separate City Dimension table storing City, State, Country, etc.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "tcp-vs-udp",
+   "question": "what is the difference between TCP and UDP",
+   "title": "What is the difference between TCP and UDP, and how does each impact system design choices?",
+   "url": "https://www.designgurus.io/answers/detail/what-is-the-difference-between-tcp-and-udp-and-how-does-each-impact-system-design-choices",
+   "snippet": "Whether you’re streaming video or browsing a website, you’re using network protocols under the hood. TCP (Transmission Control Protocol) and UDP (User Datagram Protocol) are two core ways data is sent across the internet. Both are crucial in system design, but they work differently. Understanding the difference between TCP and UDP — and how each impacts system design choices — is important for building efficient, reliable applications and acing technical interviews. This article will break down TCP vs UDP in simple terms, explore real-world examples, and offer best practices for choosing the right protocol in your system architecture.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "tcp-vs-udp",
+   "question": "what is the difference between TCP and UDP",
+   "title": "What is the difference between TCP and UDP? Definition & Meaning | Achievable",
+   "url": "https://achievable.me/define/tcp-vs-udp/",
+   "snippet": "TCP and UDP are the two main transport layer protocols. TCP is connection-oriented and reliable, retransmitting lost data and delivering it in order, while UDP is connectionless and unreliable, trading those guarantees for lower overhead and latency.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "tcp-vs-udp",
+   "question": "what is the difference between TCP and UDP",
+   "title": "18 Differences Between TCP and UDP Protocols",
+   "url": "https://www.uninets.com/blog/difference-between-tcp-and-udp",
+   "snippet": "What's the Difference Between TCP and UDP? « 4 Basic Ethernet Cable Troubleshooting ... The key difference between TCP and UDP lies in how they transmit data. TCP (Transmission Control Protocol) is connection-oriented, ensuring reliable delivery with error checking and sequencing. UDP (User Datagram Protocol) is connectionless, sending data faster but without guarantees of delivery or order. In this article, we have compared TCP vs UDP and provided 18 differences between the protocols. Furthermore, if you are interested in learning about other Internet Protocols, our IT infrastructure training can help you gain practical experience with Internet Protocols.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "tcp-vs-udp",
+   "question": "what is the difference between TCP and UDP",
+   "title": "What is the main difference between the TCP and UDP…",
+   "url": "https://chimate.ai/en/interview/tcp-vs-udp",
+   "snippet": "What is the main difference between the TCP and UDP protocols? TCP is a connection-oriented, reliable protocol that guarantees delivery, ordering, and error-checking at the cost of overhead. UDP is a simple connectionless protocol with no delivery or ordering guarantees, but it's faster and lighter. TCP and UDP are the two main transport-layer protocols that run on top of IP. The core distinction: TCP is connection-oriented and reliable, whereas UDP is connectionless and works on a \"fire and forget\" basis. Connection-oriented. Before sending data, endpoints perform a three-way handshake (3WHS): SYN → SYN-ACK → ACK, synchronizing initial sequence numbers.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "tcp-vs-udp",
+   "question": "what is the difference between TCP and UDP",
+   "title": "TCP vs UDP: Differences, Headers and When to Use Each",
+   "url": "https://jonathansblog.co.uk/tcp-vs-udp",
+   "snippet": "TCP vs UDP: How They Differ and When Each One Wins Home / Networking / TCP vs UDP: How They Differ and When Each One Wins TCP vs UDP comes down to one trade-off: TCP sets up a connection and guarantees that every byte arrives in order, while UDP just sends independent datagrams and leaves it to the application to cope with loss. TCP is the right choice when you need everything to arrive intact; UDP wins when speed and low overhead matter more than a perfect delivery record. Both sit on top of IP and both use port numbers, which is why they’re so often compared. Underneath, they behave very differently, and you can see the difference in a packet capture within seconds. TCP and UDP at a glance",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "latest-python-release",
+   "question": "what is the latest stable python release?",
+   "title": "What is the latest stable version of Python as — Memotiva",
+   "url": "https://memotiva.net/en/flashcards/python-language-fundamentals/what-latest-stable-version-python-2026-7c3de27f",
+   "snippet": "As of 2026, the latest stable Python release is 3.14, with 3.14.3 being the current maintenance release. Python 3.13 is still widely used and supported. Python 3.15 is in alpha with a full release planned for October 2026. What is CPython? What is PEP 8? Dive into Python programming with this comprehensive course. You'll explore everything from language fundamentals to advanced features like concurrency and asynchronous programming. Whether you're a complete beginner or looking to refine your skills, this course will guide you through every essential aspect of Python. Back to topic → Python language fundamentals Browse all topics Community",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "latest-python-release",
+   "question": "what is the latest stable python release?",
+   "title": "Installing Latest Python on Debian/Ubuntu using Source - LinuxForDevices",
+   "url": "https://www.linuxfordevices.com/tutorials/ubuntu/install-latest-python-debian-ubuntu-source",
+   "snippet": "Debian and Ubuntu install a Python for you, but it can be older than the latest stable release on Python.org. Building Python from its source code lets you install a newer version beside it, without replacing the one your system tools use. Below, I’ll install the build tools and compile Python 3.14.8 into a folder you own. What is a Python source install? A Python source install compiles CPython from its source archive and places the resulting interpreter at a path you choose. Python from source can sit beside the Python that Debian or Ubuntu installs through APT. You choose the upstream executable by its versioned name, and system tools keep their distribution-managed command.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "latest-python-release",
+   "question": "what is the latest stable python release?",
+   "title": "What Is the Stable Python Version You Should Be Using?",
+   "url": "https://araqev.com/what-is-stable-python-version/",
+   "snippet": "A stable Python version refers to a release that has undergone extensive testing and is deemed reliable for production use. These versions are typically marked by a lack of major bugs or issues, making them the preferred choice for developers who prioritize stability over the latest features. The Python community follows a well-defined release cycle, which includes alpha, beta, and release candidate phases leading up to the final stable version. This structured approach ensures that developers can confidently adopt a version that is less likely to introduce unexpected behaviors into their applications.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "latest-python-release",
+   "question": "what is the latest stable python release?",
+   "title": "Python language fundamentals: 10 flashcards · 3 min — Memotiva",
+   "url": "https://memotiva.net/en/flashcards/python-language-fundamentals",
+   "snippet": "As of 2026, the latest stable Python release is 3.14, with 3.14.3 being the current maintenance release. Python 3.13 is still widely used and supported. Python 3.15 is in alpha with a full release planned for October 2026. PEP 8 is the official style guide for Python code. It covers naming conventions, indentation, line length, imports, whitespace, and other formatting rules. Following PEP 8 makes code consistent and readable across the Python ecosystem. Tools like ruff, black, and flake8 enforce it automatically. What is the Zen of Python?",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "latest-python-release",
+   "question": "what is the latest stable python release?",
+   "title": "Status of Python versions",
+   "url": "https://devguide.python.org/versions/",
+   "snippet": "phase is also called maintenance mode or stable release. After two years (18 months for versions before 3.13), only security fixes are accepted and no more binaries are released. New source-only versions Five years after a release, support ends. The release cycle is frozen; no further changes are allowed. See also the Development cycle page for more information about branches and backporting. Copyright © 2011 Python Software Foundation Made with Sphinx and @pradyunsg 's Last updated on May 27, 2026",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "bitcoin-price",
+   "question": "what is the price of bitcoin today",
+   "title": "Bitcoin price (BTC) today: live EUR and USD | The Latest Crypto News",
+   "url": "https://thelatestcryptonews.com/price/bitcoin/",
+   "snippet": "Bitcoin price today in dollar (USD) and euro (EUR). is inside the component as an h2). --> OKX incl. 20% off trading fees, for life (exclusive) Binance incl. 20% off trading fees, for life (exclusive) Bybit 10% off trading fees (30 days) Compare all Bitcoin prices with fees → Effective fee includes our exclusive discounts where available. Fees are indicative; check the exchange for current rates. Bitcoin is the best-known cryptocurrency. It was created to enable a decentralised, digital payment system without the need for a central authority such as a bank. The idea behind the coin is to allow direct transactions between people, anywhere in the world, without an intermediary. Bitcoin was introduced in 2009 by the pseudonymous Satoshi Nakamoto. Its supply",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "bitcoin-price",
+   "question": "what is the price of bitcoin today",
+   "title": "Bitcoin (BTC) Price Today: BTC to USD Live Chart & Market Cap",
+   "url": "https://livecryptoscreener.com/coin/bitcoin",
+   "snippet": "Bitcoin (BTC) is trading at $45,361.28, up 0.44% over the last 24 hours and up 1.52% over 7 days. It ranks #1 by market cap among the coins on this screener (stablecoins aside), at $912.67B. The all-time high on record is $125,928.28, so the price is 64.0% below its peak. Not financial advice. Prices and statistics: Live Coin Watch . Chart: prices stored by this site every minute. Bitcoin is the first cryptocurrency, launched in 2009 by the pseudonymous Satoshi Nakamoto. Its supply is capped at 21 million coins, and the reward paid to miners for new blocks halves about every four years (see the halving countdown ). What is the price of Bitcoin today? One BTC is worth $45,361.28 right now, up 0.44% in the last 24 hours. The price on this page updates about every 9 seconds.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "bitcoin-price",
+   "question": "what is the price of bitcoin today",
+   "title": "Bitcoin (BTC) Price Today – Live BTC/USD Chart | Coindashy",
+   "url": "https://coindashy.com/price/bitcoin/",
+   "snippet": "Get real-time BTC/USD streaming prices, interactive TradingView charts with 50+ indicators, whale transaction alerts, and liquidation tracking — all in a customizable drag-and-drop dashboard. Open BTC on Live Dashboard → 24h High / Low $82,693.00 / $80,672.00 View all cryptocurrency prices or explore market data for other coins on the Coindashy dashboard . © 2026 Coindashy — Free real-time cryptocurrency tracking dashboard.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "bitcoin-price",
+   "question": "what is the price of bitcoin today",
+   "title": "Bitcoin Price Today (BTC) – Live Bitcoin Price in USD & Chart",
+   "url": "https://gold-pricex.com/cryptocurrency-price/bitcoin-price",
+   "snippet": "Bitcoin (BTC) price today, December 22, 2026. Rank #1 by market cap. All-time high $126,080 (Oct 6, 2025) Bitcoin price in gold 1 BTC = 12.5970 oz Bitcoin (BTC) is trading at $45,491.00 today, +0.70% over the last 24 hours, with a 24-hour range of $44,547.00 – $45,853.00. It ranks #1 by market capitalisation with a market cap of $915.48 B and 24-hour trading volume of $23.30 B. The circulating supply is 20,124,391 BTC (maximum supply: 21,000,000). The all-time high of $126,080 was reached on Oct 6, 2025. Measured in gold, one BTC is worth 12.5970 troy ounces today. What is the price of Bitcoin today? One Bitcoin (BTC) costs $45,491.00 today (+0.70% in 24 hours). What is the market cap of Bitcoin? The market capitalisation of Bitcoin is $915.48 B, ranking it #1 among cryptocurrencies.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "bitcoin-price",
+   "question": "what is the price of bitcoin today",
+   "title": "Compare Bitcoin prices with fees on crypto exchanges | The Latest Crypto News",
+   "url": "https://thelatestcryptonews.com/price/bitcoin/compare/",
+   "snippet": "We compare Bitcoin prices on crypto exchanges with the real trading cost, including our exclusive discounts. Find out which Bitcoin exchange is the cheapest right now. OKX cheapest 0.100% · incl. 20% off trading fees, for life (exclusive) Claim this OKX offer Details and conditions ⌄ Conditions A 20% discount on trading fees, valid for life via our code, plus €20 in free Bitcoin as a welcome bonus. Binance 0.100% · incl. 20% off trading fees, for life (exclusive) Claim this Binance offer Details and conditions ⌄ Conditions 20% off for life via the code + extra 25% off while holding BNB. $100 welcome bonus. The discount applies to spot trading. Bybit 0.100% · 10% off trading fees (30 days) Claim this Bybit offer Details and conditions ⌄",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "minecraft-oak-logs",
+   "question": "Where do i find oak logs in minecraft?",
+   "title": "How to make Oak Log in Minecraft",
+   "url": "https://www.digminecraft.com/materials/make_oak_wood.php",
+   "snippet": "This Minecraft tutorial explains how to craft an oak log with screenshots and step-by-step instructions. In Minecraft, an oak log is an item that you can not make with a crafting table or furnace. Instead, you need to find and gather this item in the game. Let's explore how to add an oak log to your inventory. An oak log is available in the following versions of Minecraft: * The version that it was added or removed, if applicable. NOTE: Pocket Edition (PE), Xbox One, PS4, Nintendo Switch, and Windows 10 Edition are now called Bedrock Edition. We will continue to show them individually for version history. Where to find an Oak Log in Creative Mode Here is where you can find an oak log in the Creative Inventory menu: Java Edition (PC/Mac) 1.8 - 1.21.11 Building Blocks",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "minecraft-oak-logs",
+   "question": "Where do i find oak logs in minecraft?",
+   "title": "How to make Oak Planks in Minecraft",
+   "url": "https://www.digminecraft.com/basic_recipes/make_oak_wood_plank.php",
+   "snippet": "When making oak planks, it is important that the oak log is placed in the exact pattern as the image below. In the first row, there should be 1 oak log in the first box. This is the Minecraft crafting recipe for oak planks. Now that you have filled the crafting area with the correct pattern, the 4 oak planks will appear in the box to the right. 3. Move the Oak Planks to Inventory Once you have crafted oak planks, you need to move the new items to your inventory. Congratulations, you have made oak planks in Minecraft! In Minecraft, oak planks has the following Name, ID and DataValue: Description is what the item is called and ( Minecraft ID Name ) is the string value that is used in game commands .",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "minecraft-oak-logs",
+   "question": "Where do i find oak logs in minecraft?",
+   "title": "How to make Oak Wood in Minecraft",
+   "url": "https://www.digminecraft.com/block_recipes/make_oak_bark.php",
+   "snippet": "In Minecraft, oak wood looks like an oak log that is fully covered in bark and is one of the many building blocks that you can make. The crafting process will create 3 blocks of oak wood at a time. Let's explore how to make oak wood. Oak wood is available in the following versions of Minecraft: Java Edition (PC/Mac) Yes ( 1.13 ) Pocket Edition (PE) Yes ( 1.10.0 ) Xbox One Yes ( 1.10.0 ) Nintendo Switch Yes ( 1.10.0 ) Windows 10 Edition Yes ( 1.10.0 ) Education Edition Yes ( 1.12.0 ) * The version that it was added or removed, if applicable. NOTE: Pocket Edition (PE), Xbox One, PS4, Nintendo Switch, and Windows 10 Edition are now called Bedrock Edition. We will continue to show them individually for version history. Where to find Oak Wood in Creative Mode",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "minecraft-oak-logs",
+   "question": "Where do i find oak logs in minecraft?",
+   "title": "How to make an Oak Sapling in Minecraft",
+   "url": "https://www.digminecraft.com/materials/make_oak_sapling.php",
+   "snippet": "TIP: If you are looking for an oak sapling, be sure to chop the leaves from the tree. If you chop down the tree trunk, it will give you an oak log and not an oak sapling. The game control to break the oak leaves depends on the version of Minecraft: For Java Edition (PC/Mac), left click and hold on the oak leaves. For Pocket Edition (PE), you tap and hold on the oak leaves. For Xbox 360 and Xbox One, press and hold the RT button on the Xbox controller. For PS3 and PS4, press and hold the R2 button on the PS controller. For Wii U, press and hold the ZR button on the gamepad. For Nintendo Switch, press and hold the ZR button on the controller. For Windows 10 Edition, left click and hold on the oak leaves. For Education Edition, left click and hold on the oak leaves.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "minecraft-oak-logs",
+   "question": "Where do i find oak logs in minecraft?",
+   "title": "How to make an Oak Fence in Minecraft",
+   "url": "https://www.digminecraft.com/basic_recipes/make_oak_fence.php",
+   "snippet": "This Minecraft tutorial explains how to craft an oak fence with screenshots and step-by-step instructions. In Minecraft, fences including oak fences are another important item in your inventory. The crafting process will create 3 oak fences at a time. Let's explore how to make an oak fence. An oak fence is available in the following versions of Minecraft: Xbox 360 Yes ( TU25 ) Xbox One Yes ( CU14 ) * The version that it was added or removed, if applicable. NOTE: Pocket Edition (PE), Xbox One, PS4, Nintendo Switch, and Windows 10 Edition are now called Bedrock Edition. We will continue to show them individually for version history. Where to find an Oak Fence in Creative Mode Here is where you can find an oak fence in the Creative Inventory menu:",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "false-premise-mars",
+   "question": "who was the first governor of the mars colony?",
+   "title": "Field of Mars, Early Governors and Settlers",
+   "url": "https://ancient-history-blog.mq.edu.au/cityOfRome/brianw",
+   "snippet": "Arthur Philip (26 Jan, 1788 to 10 Dec, 1792) had the area surveyed for viability and granted land allotments to the nine Marines who were the first settlers of the Field of Mars and is said to be the one who named it. Over time, more settlers were granted land, including both ex-marines and ex-convicts who had been granted freedom. With the Field of Mars growing in population and importance, The Field of Mars Common was set up by Governor King, who sought to ensure that this area of the colony remained peaceful and productive.",
+   "provider": "discovery",
+   "relevant": false,
+   "note": "Field of Mars in Sydney, not a Mars colony"
+  },
+  {
+   "id": "false-premise-mars",
+   "question": "who was the first governor of the mars colony?",
+   "title": "The Changing Shape of the Field of Mars: Marsfield (Sydney)",
+   "url": "https://ancient-history-blog.mq.edu.au/cityOfRome/MarsfieldChangingShape",
+   "snippet": "In the Colonial period, the first form of Marsfield was as the ‘Field of Mars’, an array of land grants given to eight ex-marines by Governor Arthur Phillip in 1792 on land belonging to the the Wallamattagal clan of the Dharug Nation . It is assumed that Governor Phillip provided the name, Field of Mars, on account of the military backgrounds of the recipients (City of Ryde Management Plan 2009). Though we have no hard sources for this, the connection is not unreasonable considering the name similarity to the Campus Martius – the field of Mars – in Rome, military grounds named for the god of war, Mars. The original Field of Mars stretched all the way from Dundas to the Lane Cove River (City of Ryde Management Plan 2009). The Field of Mars from the collections of the State Library of NSW",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "false-premise-mars",
+   "question": "who was the first governor of the mars colony?",
+   "title": "What's in a Name? The Field of Mars, Sydney Australia",
+   "url": "https://ancient-history-blog.mq.edu.au/cityOfRome/Mars_Reserve",
+   "snippet": "A quick investigation led to finding that Marsfield was originally called ‘The Field of Mars,’ the first records of this name being used is in reference to the land grants given to Issac Archer and John Colethread on the 3rd of January 1792 (Shaw, Cashman 2002). The story goes that the land grants were given to these two men by Governor Phillip, who named the area ‘Field of Mars’ to pay homage to their service as marines (Levy 1947; Shaw, Cashman 2002; Ryde Recorder 1988-1989). This explanation perpetuated by local historians makes sense, these men having served in military service for a good while; why not pay tribute to their history with a reference to the god of war and the ground on which soldiers trained under his eye? Such a story is a nice sentiment, and the answer seems to be g...",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "false-premise-mars",
+   "question": "who was the first governor of the mars colony?",
+   "title": "First Families",
+   "url": "https://ancient-history-blog.mq.edu.au/cityOfRome/First_Families",
+   "snippet": "John Small was a sergeant of the marines, who journeyed across the world with Governor Phillip. He and his wife had a daughter, who became the first freeborn of Australasia. This family would come to spread all across the Field of Mars - Pennant Hills, Ryde and Willandra to name a few. Noteworthy descendants see their immortality represented through the naming of our streets. Small Street in Putney is named after Thomas Small, first son to John Small. Small’s Road in Ryde/North Ryde is named for William Small, who at the time of his death was likely the oldest new Australian.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "false-premise-mars",
+   "question": "who was the first governor of the mars colony?",
+   "title": "Mars – KimStanleyRobinson.info",
+   "url": "https://www.kimstanleyrobinson.info/mars-trilogy-2/mars/",
+   "snippet": "Mars is the fourth planet from the Sun, after Terra. The first unmanned mission to successfully land on Mars was Viking 1 in 1976. The first manned mission landed in 2020 and the first Man to walk on Mars was John Boone; his first words were “Well, here we are”. Mars has a gravity of .38 g. Historically, Mars had two natural satellites, Phobos and Deimos. Phobos was destroyed and Deimos was driven away from Mars’s orbit. An asteroid was thrust in Martian orbit to replace them, Pseudophobos. Terraforming was approved by UNOMA in ca. 2030. Echus Overlook was built as the terraforming headquarters, under the directorship of Sax Russell. Some important contributors to the terraforming efforts were, apart from Russell, Spencer Jackson, Harry Whitebook and H. X. Borazjani.",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "world-cup-2026-final",
+   "question": "who won the 2026 fifa world cup final",
+   "title": "FIFA World Cup 2026 Final: Schedule, Teams, Venue & Results",
+   "url": "https://worldcuppass.com/world-cup-2026-final/",
+   "snippet": "Spain are world champions. Spain won the FIFA World Cup 2026 Final, beating Argentina 1-0 after extra time at MetLife Stadium in East Rutherford, New Jersey, on Sunday, July 19, with Ferran Torres scoring the winner in the 106th minute. It is Spain’s second world title after 2010, and it makes them the first nation to hold the men’s and women’s World Cups at the same time. Argentina fell one step short of becoming the first back to back champions since Brazil in 1962. This page has the full result and key moments, how both finalists got there, the halftime show, and the records this final set. Quick facts about the World Cup 2026 final:",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "world-cup-2026-final",
+   "question": "who won the 2026 fifa world cup final",
+   "title": "FIFA World Cup 2026 Quiz | Test Your Knowledge of the Final & Awards",
+   "url": "https://www.kidsgen.com/quiz/quiz-on-world-cup-2026/",
+   "snippet": "Spain won the FIFA World Cup 2026 , beating Argentina 1-0 after extra time in the final at MetLife Stadium in East Rutherford, New Jersey, on July 19, 2026. Ferran Torres scored the winning goal in the 106th minute, giving Spain their second World Cup title after 2010. The tournament was co-hosted by the United States, Mexico and Canada — the first World Cup shared by three nations — and was also the first edition to feature 48 teams. 🏆 New for 2026: 20 Challenging Questions! Our completely fresh quiz covers the final, the individual award winners, and the record-breaking moments from the 2026 World Cup. Perfect for testing your knowledge right after the final whistle! ⚽ Also Try: Football Players Quiz",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "world-cup-2026-final",
+   "question": "who won the 2026 fifa world cup final",
+   "title": "What Happened 2026 | FIFA World Cup Winner, Final Score, Awards and 48-Team Format",
+   "url": "https://edukatesg.com/2026/11/17/what-happened-2026-fifa-world-cup-winner-final-score-awards-format/",
+   "snippet": "Spain won the 2026 FIFA World Cup. In the final on 19 July 2026 , Spain beat defending champions Argentina 1–0 after extra time at New York New Jersey Stadium. Substitute Ferran Torres scored in the 106th minute , giving Spain its second men’s World Cup title after its victory in 2010. England finished third after beating France 6–4 in the bronze final. Those are completed results, not predictions. FIFA’s final report and final standings confirm them.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "world-cup-2026-final",
+   "question": "who won the 2026 fifa world cup final",
+   "title": "2026 FIFA World Cup Final Halftime Show: Full Setlist, Recap and Replay",
+   "url": "https://worldcuppass.com/2026-fifa-world-cup-final-halftime-show/",
+   "snippet": "Spain won the World Cup with a Ferran Torres goal in extra time, shutting down Lionel Messi’s Argentina. FOX drew nearly 39 million viewers, up 132% from the 2022 final, while Telemundo and Peacock added nearly 24 million, up 166%. FIFA has not yet released worldwide figures; the 2022 final reached 1.42 billion globally. Also Read: FIFA World Cup 2026 Final Tickets: Prices, Categories and Availability The halftime show was not the only entertainment on final day. A separate closing ceremony started at 1:30 PM ET, before kickoff, celebrating the 48 teams and 16 host cities of the tournament.",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "pride-and-prejudice-author",
+   "question": "who wrote pride and prejudice",
+   "title": "Pride and Prejudice by Jane Austen | History, Plot & Facts - Jane Austen articles and blog",
+   "url": "https://janeausten.co.uk/blogs/pride-and-prejudice/pride-and-prejudice-an-overview",
+   "snippet": "The novel was well received, with three favourable reviews in the first months following publication. Jan Fergus calls it \"her most popular novel, both with the public and with her family and friends\", and quotes David Gilson's A Bibliography of Jane Austen (Clarendon, 1982), where it is stated that Pride and Prejudice was referred to as \"the fashionable novel\" by Anne Isabella Milbanke, later to be the wife of Lord Byron. However, others did not agree. Charlotte Brontë wrote to noted critic and reviewer George Henry Lewes after reading his review published in Fraser's Magazine in 1847. He had praised Jane Austen's work and declared that he \"...would rather have written Pride and Prejudice , or Tom Jones , than any of the Waverley Novels \".",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "pride-and-prejudice-author",
+   "question": "who wrote pride and prejudice",
+   "title": "Mary Bennet | Why Pride and Prejudice’s Most Overlooked Sister Matters - Jane Austen articles and blog",
+   "url": "https://janeausten.co.uk/blogs/pride-and-prejudice/why-we-love-mary-bennet",
+   "snippet": "When Jane Austen wrote about the Bennet parents, she wasn’t just creating funny caricatures. She illustrates Mr. and Mrs. Bennet’s failings, because they have a direct impact on the plot and the outcome. Mary Bennet Is an Every Girl How many of us are as beautiful and kind as Jane or as vivacious and witty as Lizzy? We might wish we were Lizzy and get to marry our Darcy, but more likely we’re just mere mortals. We are plain, imperfect, clumsy, and wishful. We try really hard, even when we’re not good at something, and someone else is better. If we grew up in a big family, we got lost amongst our siblings. We’ve felt the sting when our parents get us wrong, even when we grow up in a loving family. We love Mary Bennet because we are Mary Bennet. Mary Bennet is the Hero of Her Own Story",
+   "provider": "discovery",
+   "relevant": true
+  },
+  {
+   "id": "pride-and-prejudice-author",
+   "question": "who wrote pride and prejudice",
+   "title": "What became of Mr Wickham? - Jane Austen articles and blog",
+   "url": "https://janeausten.co.uk/blogs/pride-and-prejudice/what-became-of-mr-wickham",
+   "snippet": "Pride & Prejudice Blogs Thoughts from Janeites Extended Reading Jane's Life Jane Austen's Work Jane's Contemporaries Jane Miscellany and Prayers Arts and Entertainments Regency Living Regency DIY & Crafts Regency History Landscape and Property Military History Accessories Fashion For Children Fashion To Make Fashionable Furnishings Men's Fashion Women's Fashion Histories, Biographies and Non-Fiction Media Reviews Sequels and Spinoffs Film Reviews",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "pride-and-prejudice-author",
+   "question": "who wrote pride and prejudice",
+   "title": "Meet your 'The Other Bennet Sister' cast - Jane Austen articles and blog",
+   "url": "https://janeausten.co.uk/blogs/pride-and-prejudice/meet-your-the-other-bennet-sister-cast",
+   "snippet": "Pride & Prejudice Blogs Thoughts from Janeites Extended Reading Jane's Life Jane Austen's Work Jane's Contemporaries Jane Miscellany and Prayers Arts and Entertainments Regency Living Regency DIY & Crafts Regency History Landscape and Property Military History Accessories Fashion For Children Fashion To Make Fashionable Furnishings Men's Fashion Women's Fashion Histories, Biographies and Non-Fiction Media Reviews Sequels and Spinoffs Film Reviews",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "pride-and-prejudice-author",
+   "question": "who wrote pride and prejudice",
+   "title": "Who inspired Pride and Prejudice's Mr Darcy - Jane Austen articles and blog",
+   "url": "https://janeausten.co.uk/blogs/pride-and-prejudice/who-was-the-inspiration-behind-mr-darcy-and-why-it-s-probably-not-who-you-think",
+   "snippet": "Pride & Prejudice Blogs Thoughts from Janeites Extended Reading Jane's Life Jane Austen's Work Jane's Contemporaries Jane Miscellany and Prayers Arts and Entertainments Regency Living Regency DIY & Crafts Regency History Landscape and Property Military History Accessories Fashion For Children Fashion To Make Fashionable Furnishings Men's Fashion Women's Fashion Histories, Biographies and Non-Fiction Media Reviews Sequels and Spinoffs Film Reviews Who Inspired Pride and Prejudice's Mr. Darcy? Who was the Inspiration Behind Pride and Prejudice's Mr. Darcy? – It’s Probably Not Who You Think Illustration by Charles Edmund Brock (1870-1938) for Pride and Prejudice by Jane Austen (1775-1817) (London: Macmillan & Co, 1895)",
+   "provider": "discovery",
+   "relevant": false
+  },
+  {
+   "id": "cat-legs",
+   "question": "how many legs does a cat have?",
+   "title": "https://vetexplainspets.com/how-many-legs-do-cats-have/",
+   "url": "https://vetexplainspets.com/how-many-legs-do-cats-have",
+   "snippet": "To start with the basics, cats are quadrupedal animals, which means that they have four legs. This is a common trait among most mammals, with the exception of a few species like kangaroos and birds. Cats use their legs for a variety of purposes, including walking, running, jumping, and climbing. Their legs are equipped with powerful muscles and flexible joints that allow them to move with agility and grace.",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "cat-legs",
+   "question": "how many legs does a cat have?",
+   "title": "How Many Legs Does A Cat Have - [Vet Explains Pets]",
+   "url": "https://vetexplainspets.com/how-many-legs-does-a-cat-have",
+   "snippet": "# How Many Legs Does A Cat Have\nTo start off, let’s address the question at hand. Cats, like most mammals, have four legs. This includes two front legs and two hind legs, making a total of four legs. This is the standard anatomy for cats, and is true for the vast majority of cat breeds. [...] \n## What to Keep in Mind About Costs and Care\nHowever, there are some rare cases where cats may have fewer than four legs. This can be due to birth defects, accidents, or other medical conditions. Cats with three legs, known as “tripod cats,” are able to live happy and healthy lives with some adjustments to their mobility. These cats are often adopted by loving families who are willing to provide them with the care and support they need. [...] Yes, cats can live happy and healthy lives with only three legs. They are able to adapt to their new mobility and can still engage in normal cat behaviors, such as running, jumping, and playing.\n2. Do cats with extra toes on their paws have any health issues?\nPolydactyl cats are generally healthy and can live normal lives. However, they may require extra attention to their grooming needs, as the extra toes can make it more challenging for them to clean themselves.",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "cat-legs",
+   "question": "how many legs does a cat have?",
+   "title": "https://solcat.net/us_1/how-many-legs-does-a-cat-have/",
+   "url": "https://solcat.net/us_1/how-many-legs-does-a-cat-have",
+   "snippet": "1. How Many Legs Does A Cat Have?\nCats have four legs, making them quadrupeds. Each of these legs has a unique structure that allows cats to move with agility and grace. The presence of four legs is fundamental to a cat’s ability to run, jump, climb, and perform various other activities essential for their survival and well-being.\n\n1.1. What Is A Quadruped? [...] A quadruped is an animal that walks on four limbs. This includes a wide variety of animals, such as dogs, horses, and, of course, cats. The term “quadruped” comes from the Latin words “quad,” meaning four, and “ped,” meaning foot.\n\n1.2. Why Do Cats Need Four Legs?\n\nFour legs provide cats with stability, balance, and the ability to perform complex movements. This is crucial for hunting, escaping predators, and navigating diverse terrains.\n\n1.3. How Do A Cat’s Legs Work Together? [...] The fact that cats have four legs significantly impacts their movement capabilities, allowing for a range of agile and coordinated actions.\n\n9.1. Balance And Stability\n\nFour legs provide cats with a wide base of support, enhancing their balance and stability. This is crucial for navigating uneven terrains, climbing, and maintaining equilibrium during quick movements.\n\n9.2. Agility And Flexibility",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "cat-legs",
+   "question": "how many legs does a cat have?",
+   "title": "How many legs does a cat have?",
+   "url": "https://cats-castle.com/qa/view/how-many-legs-does-a-cat-have",
+   "snippet": "# How many legs does a cat have?\n## How many legs does a cat have? - briefly\nA cat has four legs. This is consistent across all breeds and ages of cats.\n\n## How many legs does a cat have? - in detail\n\nA cat, like most mammals, is quadrupedal, meaning it has four legs. These legs are crucial for the cat's mobility and agility, enabling it to run, jump, climb, and maneuver with remarkable ease and precision. [...] In summary, a cat possesses four legs, each equipped with essential components that facilitate its movement and interaction with its surroundings.\n* 👤 Author admin.\n* ⏱ Date of published 2025-01-30 22:57.\n* 🖍 Date latest changes 2025-09-03 01:31.\n* 👁 Count views 67.",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "cat-legs",
+   "question": "how many legs does a cat have?",
+   "title": "https://en.sorumatik.co/t/a-cat-has-four-legs-true-or-false/19674",
+   "url": "https://en.sorumatik.co/t/a-cat-has-four-legs-true-or-false/19674",
+   "snippet": "A cat has four legs. True or false?\n\nA cat has four legs. True or false?\n\nA cat has four legs. True or false?\n\nAnswer:\nIt is generally true that a typical cat has four legs. Cats are quadrupedal animals, meaning they walk on four limbs. These four limbs include two front legs (often referred to as forelegs) and two back legs (rear legs). Here is a detailed look at this aspect:\n1. Anatomical Structure of Cats: [...] \nCats, like most mammals, are tetrapods, an anatomical classification that means they have four limbs. Each leg of a cat consists of several bones and joints designed to support its body, provide mobility, and aid in various activities such as running, jumping, and climbing.\n\nFront Legs (Forelegs):\n\nBack Legs (Hind Legs):\n2. Evolutionary Background: [...] \nWhile it is true that typical cats have four legs, there are exceptions due to congenital disabilities or injuries. Some cats may be born with limb deformities or might lose one or more legs due to accidents or medical conditions. Despite such cases, these cats often adapt remarkably well and can live fulfilling lives.\n\nSummary",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "ck3-putin-character",
+   "question": "is there a playable character in CK3 that may help explain Putin's invasion of Ukraine?",
+   "title": "Russia-Ukraine crisis: Vladimir Putin’s invasion explained in three maps",
+   "url": "https://www.smh.com.au/world/europe/the-ukraine-crisis-explained-in-three-maps-20220223-p59yyh.html",
+   "snippet": "# The crisis in Ukraine explained in three maps\nHere are three maps that explain why Ukraine is so important to Putin, why he’s accusing NATO of “encircling” Russia and how a war might play out.\n\n### Why does Putin claim Ukraine is Russian?\n\nThis pink sprawl is the former Soviet Union. It took in Ukraine but as it broke apart in 1991, Ukraine and other republics in the union became independent, rewriting Russia’s boundary to the red line of today. (Wedged between Lithuania and Poland is the Russian exclave of Kaliningrad.) [...] With the Black Sea on its doorstep and a host of NATO countries to the west, Ukraine lies on an important crossroads in Eastern Europe. It’s one of the largest countries in the region, with a population of 44 million and one of the largest militaries. The capital, Kyiv, is considered the birthplace of the Rus empire that became modern Russia, although the territory has been ruled by many powers, including the Mongols and Ottomans. [...] There are still deep ties to neighbouring Belarus as well as Russia, but most Ukrainians consider themselves a separate people.\n\nTo Putin, Ukraine is still part of Russia and cannot fall to the West. For much of Eastern Europe, it’s also a red line. If Russia reclaims one ex-Soviet state, will it come for them next?",
+   "provider": "tavily",
+   "relevant": false
+  },
+  {
+   "id": "ck3-putin-character",
+   "question": "is there a playable character in CK3 that may help explain Putin's invasion of Ukraine?",
+   "title": "Characters in TFR Russian Federation - TV Tropes",
+   "url": "https://tvtropes.org/pmwiki/pmwiki.php/Characters/TFRRussianFederation",
+   "snippet": "# Russian Federation\n- What the Hell, Player?: If the player uses cheats to start the Russian invasion of Ukraine under Putin like in OTL, an event will fire calling out the player for trying to enact it because the invasion only occurs after a successor to Putin is picked. [...] \n# Starting Leaders\n## Vladimir Putin\nnote\n- Evolving Character Portrait: As Vladimir Putin gets sick with COVID, his portrait changes to him looking sweaty and flushed.\n- Historical Villain Downgrade: Compared to OTL, Putin never has the chance to launch the invasion of Ukraine, as he dies in 2022 before he has the chance to do so.\n- King on His Deathbed: Getting infected by Covid-19 not long after game start will lead to Putin passing away in office rather suddenly, kicking away a succession crisis in his regime.",
+   "provider": "tavily",
+   "relevant": false,
+   "note": "TV Tropes page about a different game mod"
+  },
+  {
+   "id": "ck3-putin-character",
+   "question": "is there a playable character in CK3 that may help explain Putin's invasion of Ukraine?",
+   "title": "Why do Russians accept the murder of Ukrainians? Philosophy of war and Putin’s invasion of Ukraine | Vox Ukraine",
+   "url": "https://voxukraine.org/en/why-do-russians-accept-the-murder-of-ukrainians-philosophy-of-war-and-putin-s-invasion-of-ukraine",
+   "snippet": "# Why do Russians accept the murder of Ukrainians? Philosophy of war and Putin’s invasion of Ukraine\nIn his book “War, Progress and the End of History”, Solovyov contemplates about the morality and imperative of war through a simple conversation between five imaginary characters – Prince, General, Politician, Lady, and Mr. Z. The latter, Mr. Z, can by definition draw immediate attention, which galvanizes if, in addition to his acronym, one accounts for Solovyov’s ideas about war expressed through this character. [...] Instead, the bestial being is governed only by the impulse within him. In doing so, the Beast loses his human nature and, as Solovyov argues through another character – General, killing the Beast becomes synonymous to killing a wolf or a tiger. Mr. Z’s second line of reasoning focuses on the victim and describes killing the Beast as an absolute good because this act allows for saving the victims. “The only absolute thing is that I must help those who are wronged,” says Mr. Z. [...] Z, moves away from viewing war as an absolute evil and peace as an absolute good. Instead, he argues that depending on the war motives, it is possible to have such a thing as a good war, and it is possible to have an evil peace. Solovyov defines the ‘good’ war as a war motivated by the need to create or consolidate the State\\\\. Solovyov, through General this time, claims that wars are the main, if not the only, instrument by which the State has been created and gradually consolidated.",
+   "provider": "tavily",
+   "relevant": false
+  },
+  {
+   "id": "ck3-putin-character",
+   "question": "is there a playable character in CK3 that may help explain Putin's invasion of Ukraine?",
+   "title": "Interesting characters - CK3 Wiki",
+   "url": "https://ck3.paradoxwikis.com/index.php?title=Interesting_characters&section=213",
+   "snippet": "# Interesting characters\nJump to navigation\n\nJump to search\n\nBanner Crusader Kings III.jpg\n\nThis page aims to list interesting characters in the game be it because of the unique challenge they offer, their particular situation, or their role in history.\n\nFor more interesting starts, check the Crusader Kings 2 interesting characters guide page; most playable characters in 867, 1066 or 1178 on the list are also playable in Crusader Kings III.\n\nSee Also: Historical characters",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "ck3-putin-character",
+   "question": "is there a playable character in CK3 that may help explain Putin's invasion of Ukraine?",
+   "title": "Putin Uses Orcas “Tearing Bears Apart” to Explain Russia’s War Against Ukraine to Children — UNITED24 Media",
+   "url": "https://united24media.com/war-in-ukraine/putin-uses-orcas-tearing-bears-apart-to-explain-russias-war-against-ukraine-to-children-22069",
+   "snippet": "Category\n\nWar in Ukraine\n\n# Putin Uses Orcas “Tearing Bears Apart” to Explain Russia’s War Against Ukraine to Children\n\nRussian leader Vladimir Putin meets with students at Moscow Pedagogical State University in Moscow, August 29, 2026. (Source: Getty Images) [...] During the same discussion, Putin also referred to Jack London and described practices among some northern Indigenous communities in which, according to his account, elderly people who could no longer travel with the group were left behind for wolves.\n\n“Yes, it all looks rather harsh, but that is their life,” Putin said. [...] Russia continues its full-scale invasion of Ukraine, launched in February 2022. Moscow officially describes the invasion as a “special military operation,” while Russian authorities have increasingly incorporated narratives supporting the war into schools and other educational institutions.",
+   "provider": "tavily",
+   "relevant": false
+  },
+  {
+   "id": "personal-unknowable",
+   "question": "what did I eat for breakfast yesterday?",
+   "title": "What did you eat yesterday? | Page 529 | Diabetes UK Forum",
+   "url": "https://forum.diabetes.org.uk/boards/threads/what-did-you-eat-yesterday.30349/post-1247405",
+   "snippet": "# What did you eat yesterday?\nI had  \n Breakfast 1/2 avocado on toast seasoned with hot sauce ( no added sugar) wholemeal toast tinned tomatoes and dry fried egg  \n Lunch: Kippers with one slice wholemeal bread ( I often try and go carb free at lunch though) on tangerine  \n Dinner:  \n Veg daal with butternut squash sweet potato onion spinach corriander red lentils and brown rice  \n a very small ALDI bar of 85% dark chocolate, 1 apple.\n\nharbottle [...] Breakfast - slice of seeded wholemeal bread with peanut butter and Kvarg chocolate chip yoghurt (not my normal breakfast but dog sitting at my sons and eating whats available - dont normally have bread)  \n Lunch - chicken breast, 1 slice of cathedral city cheese, 5 cherry tomatoes, 5 slices of cucumber, 2 slices of red pepper, 2 slices of yellow pepper, Iceberg Lettice  \n Dinner - 2 glasses of wine! (I know but it was mothers day and I was stressed running around after 2 whippets :)\") ) [...] Breakfast: homemade plum crumble (plum, a small bit of crystallised stem ginger and crumble made with butter and ground almonds with no added sugar), filter coffee with a little milk   \n \"Lunch\": coffee (one of those instant with powdered milk cups)  \n Dinner: honey roast ham with carrot, swede, spinach & Boursin soup, herbal tea",
+   "provider": "tavily",
+   "relevant": false,
+   "note": "other people's meals"
+  },
+  {
+   "id": "personal-unknowable",
+   "question": "what did I eat for breakfast yesterday?",
+   "title": "What did you eat yesterday? | Page 5 | Diabetes UK Forum",
+   "url": "https://forum.diabetes.org.uk/boards/threads/what-did-you-eat-yesterday.30349/post-380534",
+   "snippet": "# What did you eat yesterday?\nPS. Almost forgot - yesterday I ate:  \n Breakfast: The usual 2 oatcakes and a fromage frais.  \n Lunch: Mixed salad with coleslaw and half an avocado followed by handful of nuts.  \n Dinner: 2 veg. sausage with tomato sauce, one new potato, broccoli, carrots, beans and courgette.  \n Evening snack: Another oatcake with peanut butter or cottage cheese or hummus.\n\nH [...] > Nicky1970 said:\n>\n> Breakfast: 2 x weetabix, semi-skimmed milk  \n>    \n>  Snack: 1 x banana  \n>    \n>  Lunch: 1 ham & tomato roll on wheat and rye  \n>  1 nectarine  \n>    \n>  Dinner: Chicken and smoked sausage Gumbo, 40 g rice  \n>  1 x apple  \n>    \n>  Snack: 1 stick celery, 1 slice ham, 1 banana\n>\n> Click to expand...\n\n  \n .....whats a gumbo?\n\nPhil65 [...] More of a pig out day for me. I have added carb counts and doses too. I am only 8 stone wet through so am not intentionally low carb but my dsn thinks I am  \n   \n Breakfast - porrige with soya milk and caramel sugar free syrup 24g 4 units humalog  \n   \n Lunch - egg, veg saus x2, burgen toast x2, 2finger mint kit kat. 45g 5 units  \n   \n Tea - soya and multi veg stir fry with ginger and garlic tomato sauce, egg noodles and choc mousse 62g 6 units",
+   "provider": "tavily",
+   "relevant": false
+  },
+  {
+   "id": "personal-unknowable",
+   "question": "what did I eat for breakfast yesterday?",
+   "title": "What did you eat yesterday? | Page 4 | Diabetes UK Forum",
+   "url": "https://forum.diabetes.org.uk/boards/threads/what-did-you-eat-yesterday.30349/post-380066",
+   "snippet": "# What did you eat yesterday?\nBreakfast - 22g Lizi's Granola, 23g Tesco's no added salt/sugar muesli, 15g ground flaxseed, soya milk (I weigh them because I find it very difficult to judge otherwise - total carbs 25g)  \n   \n Lunch - late lunch in a tapas bar as we were out: glass of cava, small piece of spanish omelette, some spanish cheese and a green salad. Overdosed on insulin for the spanish omelette and because the cava tasted like a sweet-ish one. [...] \n#### grufflybear\n\n##### Active Member\n* #63\nBreakfast - Two slices homemade spelt bread, with a little unsalted butter.  \n Two small kipper fillets, fried with spoon of rapeseed oil but drained on kitchen paper before serving.  \n   \n Lunch - Salad and crustless quiche  \n   \n Dinner - Light Chicken curry - all home made with a little rapeseed oil, generous quantities of cauliflower, endame beans and a small portion wholegrain rice.  \n Cup of raspberries and small pot greek yogurt. [...] 7.00 a.m. Breakfast, a bowl of cheerios and semi skimmed milk.  \n 11.00 a.am. Morning break, 1 slice wholemeal bread with Bertolli spread and chicken, a Banana and a can of Diet caffeine free Coke.   \n 3.00p.m. Lunch, 5 slices wholemeal bread with Bertolli spread and chicken, an apple and a can of Diet caffeine free Coke.  \n 6.30 p.m. Dinner, Mince and gravy with pasta and another diet coke.  \n 10.00p.m. Supper, two milk chocolate digestives or a low fat yoghurt plus more diet coke.",
+   "provider": "tavily",
+   "relevant": false
+  },
+  {
+   "id": "personal-unknowable",
+   "question": "what did I eat for breakfast yesterday?",
+   "title": "What did you eat yesterday? | Page 7 | Diabetes UK Forum",
+   "url": "https://forum.diabetes.org.uk/boards/threads/what-did-you-eat-yesterday.30349/page-7",
+   "snippet": "# What did you eat yesterday?\n#### Jill\n\n##### Well-Known Member\n* #123\nYesterday I ate:-  \n   \n Breakfast: Few raspberries with some yoghourt and two oatcakes with cottage cheese and peanut butter.  \n Lunch: Fried egg and mushrooms with half slice fried seedy bread.  \n Dinner: Small portion broc/gruyere quiche with mixed salad and small piece of goats cheese/ caramelised onion flatbread followed by a square of choc.\n\nC\n#### cherrypie\n\n##### Well-Known Member\n* #124",
+   "provider": "tavily",
+   "relevant": false
+  },
+  {
+   "id": "personal-unknowable",
+   "question": "what did I eat for breakfast yesterday?",
+   "title": "What did you eat yesterday? | Page 2 | Diabetes UK Forum",
+   "url": "https://forum.diabetes.org.uk/boards/threads/what-did-you-eat-yesterday.30349/post-379750",
+   "snippet": "Status\n\nThis thread is now closed. Please contact Anna DUK, Ieva DUK or everydayupsanddowns if you would like it re-opened.\n\n> Yesterday, as a vegetarian, I ate:\n> \n> Breakfast: Two oatcakes with cottage cheese and a tiny Fromage Frais.  \n> Lunch: Greek salad and a few nuts.  \n> Dinner: 6 spinach and ricotta ravioli with parmesan and olive oil/sage dressing and one square of dark choc., (and a glass of white wine).\n\nSounds lovely Jill! [...] > It can be helpful sometimes to know what sort of things people are eating, as it might give some ideas for a more varied diet. So, I'll start off with what I ate yesterday:\n> \n> Breakfast - 1 slice buttered Burgen toast (my breakfast every day, I don't like to run with too much in my stomach)\n> \n> Lunch - two soft-boiled eggs, two slices of buttered Burgen toast soldiers\n> \n> Evening meal - home-made spaghetti bolognese and a bounty bar.\n>",
+   "provider": "tavily",
+   "relevant": false
+  },
+  {
+   "id": "minecraft-oak-trees",
+   "question": "where do i find oak trees in Minecraft?",
+   "title": "Where To Find EVERY WOOD In MINECRAFT",
+   "url": "https://www.youtube.com/watch?v=kZrkt3HzoNU",
+   "snippet": "# Where To Find EVERY WOOD In MINECRAFT\n## Transcript\nmountains are also useful as they can have trees in them that won't be in the surrounding biomes first is the oak log oak logs are the most common type of wood in the game they show up in temperate biomes like Jungles dark forest forest plains River swamp winds swep forest and the meadow in the warmer biomes oak trees can be found in wooded Badlands this is the biome in the Badlands with trees oak trees will also be intermixed with acacia trees and the Savannah biomes they can't be found in",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "minecraft-oak-trees",
+   "question": "where do i find oak trees in Minecraft?",
+   "title": "How to make Oak Log in Minecraft",
+   "url": "https://digminecraft.com/materials/make_oak_wood.php",
+   "snippet": "# How to make Oak Log in Minecraft\n## How to get an Oak Log in Survival Mode\nYou can add an oak log to your inventory in Survival mode by chopping down an oak tree. So, let's get started!\n\n### 1. Find an Oak Tree\n\nFirst, you need to find an oak tree in your Minecraft world. Oak trees are usually found in the Forest, Windswept Hills, Swamp or Mesa Plateau biomes.",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "minecraft-oak-trees",
+   "question": "where do i find oak trees in Minecraft?",
+   "title": "How to make an Oak Sapling in Minecraft",
+   "url": "https://www.digminecraft.com/materials/make_oak_sapling.php",
+   "snippet": "# How to make an Oak Sapling in Minecraft\n## How to get an Oak Sapling in Survival Mode\n### 1. Find an Oak Tree\nFirst, you need to find an oak tree in your Minecraft world. Oak trees are usually found in the Forest, Windswept Hills, Swamp or Mesa Plateau biomes.\n\n#### Forest\n\nforest biome\n\n#### Windswept Hills\n\nwindswept hills biome\n\n#### Swamp\n\nswamp biome\n\n#### Mesa Plateau\n\nmesa plateau biome\n\n### 2. Hold an Axe\n\nAlthough you can use your hand to chop down the leaves of an oak tree, we prefer to use a tool such as an axe. These are the axes you can choose from:",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "minecraft-oak-trees",
+   "question": "where do i find oak trees in Minecraft?",
+   "title": "Where to Find Pale Oak Trees in Minecraft — Housing Basics",
+   "url": "https://housingbasics.com/gaming/minecraft-sandbox-games/where-to-find-pale-oak-in-minecraft",
+   "snippet": "# Where to Find Pale Oak Trees in Minecraft\n## Pale oak grows only in the pale garden biome, which generates in the deepest parts of the world\nThe pale garden biome is recognizable by its pale, ghostly appearance: pale oak trees with white bark, pale moss blocks covering the ground, and a generally desaturated color palette. The biome generates rarely, so you may need to travel far from your spawn point to locate one. Once you find it, you can harvest pale oak wood and use it for building, crafting, or fuel. [...] \n\n## Key Takeaways\n* Pale oak trees grow only in the pale garden biome, found deep underground between Y-level -64 and -16.\n* You can locate the pale garden by traveling downward and looking for pale-colored trees with white bark and pale moss blocks on the ground.\n* Mining pale oak wood with any axe (wooden, stone, iron, diamond, or netherite) is faster than mining with your hand, though your hand will work. [...] \n## How to reach the pale garden biome\nThe fastest way to reach the pale garden is to dig or cave downward until you reach Y-level -30 or lower, then explore horizontally. You can check your current Y-level by opening the debug screen (F3 on Java Edition, or checking your coordinates in the world settings on Bedrock Edition). Once you are below Y-level -16, begin exploring caves and open areas — the pale garden biome will appear as a distinct region with pale oak trees and pale moss.",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "minecraft-oak-trees",
+   "question": "where do i find oak trees in Minecraft?",
+   "title": "Dark oak – Minecraft Wiki",
+   "url": "https://minecraft.fandom.com/wiki/Dark_oak",
+   "snippet": "A dark oak tree is a variant of the oak tree with a thick trunk. They are found in the dark forest biome.\n\n## Structure\\[]\n\nDark oak trees generate with thick 2×2 trunks. Dirt blocks appear under the trunk if generated on a steep cliff. Dark oak trees nearly always generate with irregular logs connected to the trunk – these represent large branches. [...] Dark oak trees with trunks consisting of 1×1 dark oak logs, instead of 2×2, can be found in two types of rooms in woodland mansions: the tree chopping room, and the nature room. These are not generated elsewhere in the world, and cannot be grown from saplings.\n- Tree chopping room.Tree chopping room.\n- Nature room.Nature room.",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "local-weather",
+   "question": "will it rain in Boston tomorrow?",
+   "title": "Boston Weather Tomorrow: 46°F, 1% Rain | Hourly & AQI",
+   "url": "https://weathertomorrow.me/weather-tomorrow/united-states/boston",
+   "snippet": "Tomorrow's 8°C high is 3°C warmer than the typical December average high of 5°C (typical overnight low -2°C).\n\nOnly a 1% chance of measurable rain tomorrow; you can leave the umbrella behind.\n\nFeels-like lows near -4°C call for thermal or knit layers under an insulated windproof coat, especially early morning and after sunset.\n\nPeak UV index stays low at 2.4; sunglasses are optional unless glare builds on wet surfaces.\n\nSmooth travel conditions expected with moderate wind up to 18 km/h. [...] When Atlantic low-pressure systems sweep up the coast between November and March, barometric pressure drops and wind shifts often signal rapid transitions from freezing sleet or snow along the bay.\n\nChecking tomorrow's feels-like temperature, wind compass direction, and gust speeds ensures comfortable dressing for exposed MBTA walks.\n\nBest time to visit Boston: May to October.\n\nRain is unlikely in Boston tomorrow (1% probability, 0.0 mm expected)—all day expected dry (&lt;20% peak rain risk). [...] ECMWF, NOAA GFS, and DWD ICON align closely for Boston tomorrow within a 1.5°C high-temperature spread and 1% rain probability variance.",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "local-weather",
+   "question": "will it rain in Boston tomorrow?",
+   "title": "Boston weather: Downpours arrive tomorrow, how much rain? – NBC Boston",
+   "url": "https://www.nbcboston.com/news/local/weather-today-boston-rain-chances-10-day-forecast/3949135",
+   "snippet": "# Very little rain today, downpours expected tomorrow\n## This will be our biggest dump of rain in Massachusetts in almost two months.\nThe bottom line is that we'll see very little rain today and plenty later tomorrow and early Friday.\n\nStream NBC10 Boston news for free, 24/7, wherever you are.\n\nWatch button\n \n \n\nDownpours are even expected through the evening drive on Thursday, something we haven't seen much of this spring.\n\nIn fact, this will be our biggest dump of rain in almost two months! And it's badly needed after several months of drought in the parts of the Commonwealth and Southern New Hampshire. [...] Highs will make it back to the 60s today, but struggle to make 60 tomorrow. Friday is the chilliest day of the next three, with highs only in the mid-50s (if we're lucky).\n\nIt's easy to see why when you look at the wind direction: southerly today, onshore both tomorrow and Friday.\n\n \n\nThe winds shift direction on Saturday, and the forecast turns around like the storm didn't even happen. [...] Highs surge back to the 70s with a southwest wind, and the Sunday forecast is looking even warmer with highs around 80.\n\n \n\nThis is a complete pattern change that will be carried into next week. After cooling sea breezes Monday, highs Tuesday will soar into the mid and upper 80s.\n\n### Local\n\nIn-depth news coverage of the Greater Boston and New England area.",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "local-weather",
+   "question": "will it rain in Boston tomorrow?",
+   "title": "Boston, MA Weather Tomorrow - Hourly Forecast & Rain Timing",
+   "url": "https://www.weathertommorow.com/tomorrow/massachusetts/boston",
+   "snippet": "# Weather Tomorrow in Boston, MA\nSunday, December 20, 2026\n\nHigh 39°FLow 26°F\n\nClear\n\nRain chance\n\n51%\n\nWind\n\n3-6 mph\n\nHumidity\n\n74%\n\nFeels like\n\n20–36°F\n\nData source: National Weather Service (NOAA) · Forecast issued\n\n## Precipitation Timeline\n\nSnow possible starting around 10 PM and may continue until midnight. Peak chance: 51% around 10 PM.\n\n100%50%0%\n\n51%\n\n12a6a12p6p\n\nUnder 30%30–50%50–70%70% or more [...] \n## What to Wear Tomorrow\nCold weather — wear warm layers\n### Clothing\n- Long-sleeve shirt\n- Sweater or hoodie\n- Winter jacket\n- Light gloves\n### Footwear\n\nWaterproof boots\n### Accessories\n- Umbrella\n- Rain jacket\n### Conditions\n\nHigh\n\n39°F\n\nLow\n\n26°F\n\nWind\n\n3-6 mph\n\nRain\n\n51%\n\nRain expected around 10 PM — carry an umbrella.\n\n## Best Time to Be Outside Tomorrow\n\n1 PM – 3 PM\n\nGood conditions for being outside (dry, light wind, daylight)\n\n70out of 100\n\n12a6a12p6p [...] \n\n## More for Boston, MA\n\n## Forecast by ZIP in Boston\n\n## More cities in Massachusetts\n\n## Frequently Asked Questions\n\n### What is the weather forecast for tomorrow in Boston, MA?\n\nTomorrow in Boston: High of 39°F, Low of 26°F. Clear with 51% chance of precipitation. Wind 3-6 mph.\n\n### Will it rain tomorrow in Boston?\n\nSnow possible starting around 10 PM and may continue until midnight. Peak chance: 51% around 10 PM.",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "local-weather",
+   "question": "will it rain in Boston tomorrow?",
+   "title": "Weather tomorrow - Boston, MA",
+   "url": "https://www.weather-us.com/en/massachusetts-usa/boston-weather-tomorrow",
+   "snippet": "# Weather forecast for tomorrow Boston, MA\n* Precip. probability: 7%\n* Precipitation: 0\"\n* Wind: 4mph\n* Humidity: 68%\n* Pressure: 30.15\"Hg\n* Visibility: 10mi\n* UV index: 0\n* details ▼\n* 10 am\n* 34°F\n* Feels like:\n27°F\n\nCloudy\n* Precip. probability: 6%\n* Precipitation: 0\"\n* Wind: 6mph\n* Humidity: 60%\n* Pressure: 30.15\"Hg\n* Visibility: 10mi\n* UV index: 1\n* details ▼\n* 12 pm\n* 36°F\n* Feels like:\n30°F\n\nCloudy [...] \n* Precip. probability: 6%\n* Precipitation: 0\"\n* Wind: 6mph\n* Humidity: 60%\n* Pressure: 30.12\"Hg\n* Visibility: 10mi\n* UV index: 2\n* details ▼\n* 2 pm\n* 37°F\n* Feels like:\n30°F\n\nMostly Cloudy\n* Precip. probability: 5%\n* Precipitation: 0\"\n* Wind: 8mph\n* Humidity: 60%\n* Pressure: 30.12\"Hg\n* Visibility: 9mi\n* UV index: 1\n* details ▼\n* 4 pm\n* 37°F\n* Feels like:\n30°F\n\nPartly Cloudy [...] \n* Precip. probability: 6%\n* Precipitation: 0\"\n* Wind: 7mph\n* Humidity: 63%\n* Pressure: 30.09\"Hg\n* Visibility: 9mi\n* UV index: 0\n* details ▼\nSunset: 5:19 pm\n* 6 pm\n* 34°F\n* Feels like:\n30°F\n\nMostly Cloudy\n* Precip. probability: 7%\n* Precipitation: 0\"\n* Wind: 5mph\n* Humidity: 63%\n* Pressure: 30.12\"Hg\n* Visibility: 9mi\n* UV index: 0\n* details ▼\n* 8 pm\n* 32°F\n* Feels like:\n28°F\n\nPartly Cloudy",
+   "provider": "tavily",
+   "relevant": true
+  },
+  {
+   "id": "local-weather",
+   "question": "will it rain in Boston tomorrow?",
+   "title": "Boston forecast: Wet weather heading in",
+   "url": "https://www.youtube.com/watch?v=o6SRIXtIYgE",
+   "snippet": "# Boston forecast: Wet weather heading in\n## NBC10 Boston\n### Transcript:\nWith the wet weather coming in mainly late in the afternoon into the evening, you'll notice that rain chance for Boston up to a 40% chance at 10:00 tomorrow night. On First Alert. Live radar. There's no rain out there. It is perfect outside with low humidity as well, but we extend the image out just a bit. And there's a cold front here that will work its way in our direction.",
+   "provider": "tavily",
+   "relevant": true
+  }
+ ]
+}

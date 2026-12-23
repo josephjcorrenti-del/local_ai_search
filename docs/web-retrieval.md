@@ -143,8 +143,9 @@ results are all removed counts as finding nothing, so the next provider
 is tried.
 
 **Relevance.** The question is split into topic chunks at words that carry
-no topic (articles, prepositions, pronouns, question words, and asking
-words such as find, create, difference, between, compare). What remains is
+no topic (articles, prepositions, pronouns, question words, asking words
+such as find, create, difference, between, compare, and measures such as
+high, far, long, old). What remains is
 almost always a noun phrase, so adjectives stay with their noun:
 
 | Question | Chunks |
@@ -152,16 +153,32 @@ almost always a noun phrase, so adjectives stay with their noun:
 | where do i find oak trees in Minecraft? | `oak tree`, `minecraft` |
 | what is the difference between TCP and UDP | `tcp`, `udp` |
 | how do I create a python virtual environment? | `python virtual environment` |
+| how high can a cat jump? | `cat jump` |
 
 A result is relevant when its title plus one line of its snippet covers
 every chunk. A lone chunk needs about two thirds of its words (both words
-of "linux mint", so "mint tea" fails); with several chunks, about half of
-each is enough. Questions that split into more than three chunks (long,
-detailed questions) need about half of their chunks. Plurals are reduced
+of "linux mint", so "mint tea" fails). With two or three chunks, a chunk
+of one or two words needs all of them ("cat jump" needs both), and a
+longer chunk all but one, so one misspelled word does not drop every
+page. Questions that split into more than three chunks (long, detailed
+questions) need about half of their chunks and half of each chunk. Plurals are reduced
 ("trees" matches "tree"). Prepositions are ignored, but the words after
 them are not: "in Minecraft" makes Minecraft required.
 
-Limits: no synonyms ("venv" does not match "virtual environment"); a topic
+The rule is measured against hand-labeled results in
+`evaluation/relevance_labels.json` (`test_relevance_labels.py`): it keeps 78
+of 82 good results and 31 of 52 junk ones (before 2026-12-23: 80 and 48).
+Most remaining junk cannot be told apart by words: a company that shares
+the topic's name (Abacus), pages in another language, other people's
+posts for a personal question.
+
+Discovery uses the same rule for its starting points: a site already in
+the index becomes a seed only when its own title, URL, and snippet pass
+it. A link is followed only when its URL and text contain the question's
+topic words (both of two, at least half of more).
+
+Limits: no synonyms ("venv" does not match "virtual environment", and
+"moving to Windows 11" does not match "converting to Windows 11"); a topic
 word on the asking list ("Find My iPhone") is ignored; questions written in
 a non-Latin script cannot be split, so their results are not judged for
 relevance.

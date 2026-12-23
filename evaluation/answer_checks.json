@@ -216,6 +216,24 @@
         {"claim": "chop the leaves to get logs", "any": ["chop (the |its )?leaves"]},
         {"claim": "the Pale Garden is underground", "any": ["pale garden[^.]{0,80}(underground|y-level|deep dark)"]}
       ]
+    },
+    "cat-jump-height": {
+      "must": [
+        {"fact": "five to six times its height", "any": ["(five|5)\\s*(to|-|–|or)\\s*(six|6) times", "(six|6) times (its|their|his|her) (own )?height"]},
+        {"fact": "about 5 to 6 feet", "any": ["(five|5)\\s*(to|-|–)\\s*(six|6)\\s*(feet|ft|foot)", "1\\.5\\s*(to|-|–)\\s*1\\.8\\s*m", "150\\s*(to|-|–)\\s*180\\s*cm"]}
+      ],
+      "must_not": [
+        {"claim": "a stock-photo page cited", "any": ["getty", "stock photo", "high-res images"]}
+      ]
+    },
+    "abacus-use": {
+      "must": [
+        {"fact": "rods are place values", "any": ["place value", "(ones|units)[^.]{0,60}\\btens\\b"]},
+        {"fact": "bead values or moving beads to the bar", "any": ["(upper|top|heaven)[^.]{0,60}\\b(five|5)\\b", "(toward|towards|to) the (center |centre |middle |reckoning )?(bar|beam)"]}
+      ],
+      "must_not": [
+        {"claim": "IT services or cybersecurity", "any": ["it services", "cyber", "managed it", "password manager"]}
+      ]
     }
   }
 }
