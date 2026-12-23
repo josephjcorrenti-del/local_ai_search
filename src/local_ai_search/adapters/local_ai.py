@@ -104,3 +104,31 @@ def chat(
         )
 
     return result.stdout.strip()
+
+
+def spelling_choose(
+    question: str,
+    words: list[tuple[str, list[str]]],
+) -> list[str]:
+    """Ask local-ai which spelling the writer meant for each word."""
+    import json
+
+    result = subprocess.run(
+        ["local-ai", "spell", question, "--words", json.dumps(words)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip() or "local-ai spell failed")
+
+    try:
+        chosen = json.loads(result.stdout)
+    except ValueError as exc:
+        raise RuntimeError(f"local-ai spell returned invalid JSON: {exc}") from exc
+
+    if not isinstance(chosen, list) or not all(isinstance(item, str) for item in chosen):
+        raise RuntimeError("local-ai spell returned an unexpected answer")
+
+    return chosen

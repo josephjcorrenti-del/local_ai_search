@@ -24,6 +24,7 @@ class IntegrationConfig:
     evidence_limit: int
     evidence_max_chars: int
     evidence_cache_max_age_seconds: int
+    spelling_fix: bool = True
 
 
 @dataclass(frozen=True)
@@ -167,6 +168,9 @@ def load_config(path: Path | None = None) -> AppConfig:
                     "integration",
                     "evidence_cache_max_age_seconds",
                 ),
+                spelling_fix=parser.getboolean(
+                    "integration", "spelling_fix", fallback=True
+                ),
             ),
             filesystem=FilesystemConfig(
                 enabled=parser.getboolean("filesystem", "enabled"),
@@ -231,6 +235,7 @@ _CONFIG = load_config()
 DEFAULT_SEARCH_PROVIDER = _CONFIG.search.provider
 EVIDENCE_LIMIT = _CONFIG.integration.evidence_limit
 EVIDENCE_MAX_CHARS = _CONFIG.integration.evidence_max_chars
+SPELLING_FIX = _CONFIG.integration.spelling_fix
 EVIDENCE_CACHE_MAX_AGE_SECONDS = (
     _CONFIG.integration.evidence_cache_max_age_seconds
 )

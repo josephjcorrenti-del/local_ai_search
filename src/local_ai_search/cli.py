@@ -326,6 +326,9 @@ def web_retrieval_report(evidence: dict) -> None:
     if not isinstance(info, dict):
         return
 
+    if info.get("searched_for"):
+        info_print(f"spelling corrected; searched for: {info['searched_for']}")
+
     status = info.get("status")
 
     if status == "stale":

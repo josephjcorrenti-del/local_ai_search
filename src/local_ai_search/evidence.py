@@ -16,10 +16,12 @@ from local_ai_search.config import (
     EVIDENCE_CACHE_MAX_AGE_SECONDS,
     EVIDENCE_LIMIT,
     EVIDENCE_MAX_CHARS,
+    SPELLING_FIX,
 )
 from local_ai_search.intent_gate import IntentDecision
 from local_ai_search.logging import log_event
 from local_ai_search.session_evidence import build_session_evidence
+from local_ai_search.spelling import spelling_correct
 from local_ai_search.workspace_evidence import build_workspace_evidence
 from local_ai_search.filesystem_evidence import build_filesystem_evidence
 
@@ -288,6 +290,8 @@ def evidence_log(
             # The search that first saved this evidence; for a cached
             # answer it differs from the question asked.
             "search_query": evidence.get("query"),
+            # The question with spelling corrected, when it was.
+            "searched_for": info.get("searched_for"),
             "artifact_path": evidence.get("artifact_path"),
             "warnings": info.get("warnings") or [],
             "results": [
@@ -302,6 +306,35 @@ def evidence_log(
     )
 
 
+def _exact_cached_evidence(
+    query: str,
+    *,
+    limit: int,
+    max_chars: int,
+) -> dict[str, Any] | None:
+    """Saved web evidence for exactly this query, if fresh."""
+    try:
+        artifact_path = latest_fresh_web_artifact_for_query(
+            query,
+            max_age_seconds=EVIDENCE_CACHE_MAX_AGE_SECONDS,
+        )
+        evidence = _cached_evidence_load(
+            artifact_path,
+            limit=limit,
+            max_chars=max_chars,
+        )
+    except (LocalSearchAdapterError, EvidenceError):
+        return None
+
+    evidence["web_retrieval"] = web_retrieval_info(
+        "cached",
+        source="local_cache",
+        provider=evidence.get("provider"),
+        fetched_at=evidence.get("fetched_at"),
+    )
+    return evidence
+
+
 def _web_evidence_resolve(
     query: str,
     *,
@@ -309,35 +342,57 @@ def _web_evidence_resolve(
     max_chars: int | None,
     paid: bool = True,
 ) -> dict[str, Any]:
-    """Return web evidence: exact cache, then related cache, then a search."""
+    """Return web evidence: exact cache, then related cache, then a search.
+
+    After an exact-cache miss, misspelled words are corrected and the
+    corrected question is looked up and searched; ``web_retrieval``
+    then names it as ``searched_for``.
+    """
     evidence_limit = limit or EVIDENCE_LIMIT
     evidence_max_chars = max_chars or EVIDENCE_MAX_CHARS
 
-    try:
-        artifact_path = latest_fresh_web_artifact_for_query(
-            query,
-            max_age_seconds=EVIDENCE_CACHE_MAX_AGE_SECONDS,
-        )
+    evidence = _exact_cached_evidence(
+        query, limit=evidence_limit, max_chars=evidence_max_chars
+    )
 
-        evidence = _cached_evidence_load(
-            artifact_path,
+    if evidence is not None:
+        return evidence
+
+    search_query = spelling_correct(query) if SPELLING_FIX else query
+
+    if search_query != query:
+        evidence = _exact_cached_evidence(
+            search_query, limit=evidence_limit, max_chars=evidence_max_chars
+        )
+    else:
+        evidence = None
+
+    if evidence is None:
+        evidence = _related_or_searched_evidence(
+            search_query,
             limit=evidence_limit,
             max_chars=evidence_max_chars,
+            paid=paid,
         )
-        evidence["web_retrieval"] = web_retrieval_info(
-            "cached",
-            source="local_cache",
-            provider=evidence.get("provider"),
-            fetched_at=evidence.get("fetched_at"),
-        )
-        return evidence
-    except (LocalSearchAdapterError, EvidenceError):
-        pass
 
+    if search_query != query:
+        evidence["web_retrieval"]["searched_for"] = search_query
+
+    return evidence
+
+
+def _related_or_searched_evidence(
+    query: str,
+    *,
+    limit: int,
+    max_chars: int,
+    paid: bool,
+) -> dict[str, Any]:
+    """Saved evidence from a related search, else a new web search."""
     try:
         related_results = local_search.search_results(
             query,
-            limit=max(evidence_limit, 10),
+            limit=max(limit, 10),
         )
         artifact_path = first_fresh_related_web_artifact(
             related_results,
@@ -346,8 +401,8 @@ def _web_evidence_resolve(
 
         evidence = _cached_evidence_load(
             artifact_path,
-            limit=evidence_limit,
-            max_chars=evidence_max_chars,
+            limit=limit,
+            max_chars=max_chars,
         )
         evidence["web_retrieval"] = web_retrieval_info(
             "cached",
@@ -361,7 +416,7 @@ def _web_evidence_resolve(
 
     return _web_evidence_retrieve(
         query,
-        limit=evidence_limit,
-        max_chars=evidence_max_chars,
+        limit=limit,
+        max_chars=max_chars,
         paid=paid,
     )

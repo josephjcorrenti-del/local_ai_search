@@ -504,7 +504,10 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [ ] the AND rule costs synonyms: "are people converting to windows 11" now keeps 1 result (pages say "adopting" or "moving")
 - [ ] words cannot separate a name collision: with good abacus pages now indexed, discovery returns two abacus guides and one goabacus.com IT page. Candidates: a small-model relevance check, or down-ranking sites whose other pages are off topic
 - [x] combine providers' results up to 5 (`min_results = 5`): "What are popular linux distros for gaming?" stopped at two discovery results (a market-share page and a mobile-distro release note) and never asked Tavily
-- [ ] misspelled words are required topic words, so a typo rejects every result ("what frantise is concerned about winter coming": no page says "frantise"; Tavily's results were off-topic anyway, so the filter was right). Options: let the model correct spelling before the search, or drop a word that no result contains
+- [x] correct misspelled words before a web search (`local_ai_search/spelling.py`, `local-ai spell`): "how hihg can a cat jmup?" is searched as "how high can a cat jump?"
+- [ ] spelling costs about 2 s for any question with a word missing from the dictionary, even when it is right (ollama, distros, venv); remember words the model kept so they are not asked again
+- [ ] a describing word the pages don't use rejects every result: "what franchise is concerned about winter coming" (spelling now fixed) requires "concerned", and winteriscoming.net/hbo says "winter is coming" but not "concerned"
+- [ ] spelling needs a system word list (/usr/share/dict/words); with none (Windows, minimal Linux) questions are searched as typed
 - [ ] combined results keep provider order, so a weak discovery result ranks above better Tavily ones (the Nura mobile-distro note was [2] for the gaming question); consider ordering by passage score
 - [ ] with `min_results = 5`, Tavily runs whenever discovery finds fewer than five; watch the monthly credits (36 of 950 on 2026-12-23)
 - [x] list the sources under each `local-ai-search` answer: number, title, and link, with uncited sources marked "(not cited)"

@@ -33,3 +33,20 @@ def test_run_logs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
     monkeypatch.setattr(local_ai_search_log, "ensure_runtime_dirs", dirs_for_tests)
     return log_dir
+
+
+@pytest.fixture(autouse=True)
+def no_spelling_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep every word as written unless a test asks the model itself.
+
+    Spelling correction runs before web searches and would otherwise start
+    a local-ai subprocess and an Ollama call in any test with an unusual
+    word.
+    """
+    from local_ai_search.adapters import local_ai
+
+    monkeypatch.setattr(
+        local_ai,
+        "spelling_choose",
+        lambda question, words: [word for word, _ in words],
+    )

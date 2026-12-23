@@ -70,6 +70,9 @@ def evidence_lines(event: dict[str, Any]) -> list[str]:
         f"  evidence: {_SOURCE_TEXT.get(source, source)}",
     ]
 
+    if details.get("searched_for"):
+        lines.append(f'  spelling corrected, searched for: "{details["searched_for"]}"')
+
     if source != "web" and details.get("search_query"):
         lines.append(f'  saved by the search for: "{details.get("search_query")}"')
 

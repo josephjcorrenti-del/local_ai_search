@@ -985,3 +985,30 @@ falls back to the default session and would present old chat turns as
 numbered sources. Questions about how to do something ("how do I create a
 python virtual environment?") still search.
 
+## 2026-12-23 - Spelling corrected before a web search
+
+Every topic word must appear on a relevant page, so a typo rejects every
+result ("what frantise is concerned about winter coming"). Before a web
+search, after an exact-cache miss, the orchestrator checks the question:
+
+- Words in the system dictionary (`/usr/share/dict/words`), words with
+  digits or symbols (qwen2.5:3b, llama.cpp), words capitalized after the
+  first (Linux, Minecraft) and words with no close dictionary word (qwen)
+  are left alone.
+- The rest go to the chat model (`local-ai spell`) with the dictionary's
+  three closest lowercase words. A change is kept only when the model
+  picks one of them, so it cannot rewrite the question.
+- The corrected question is looked up, searched and answered;
+  `local-ai-search` prints "spelling corrected; searched for: ...".
+  `[integration] spelling_fix = false` turns it off.
+
+Rejected: asking qwen2.5:3b to fix a whole question. It found almost no
+typos (hihg, jmup, presidants kept) and changed "phi3" to "φ3". Asked about
+given words with suggestions, it fixed every typo tried and kept every tech
+word. Names in the dictionary are never suggested: "frantise" became
+"francoise" when they were.
+
+Cost: about 2 s when a question has a word the dictionary lacks, even a
+right one (ollama, distros); none otherwise. The dictionary check is in
+`local_ai_search` and the model call in `local_ai`, so neither package
+uses the other.

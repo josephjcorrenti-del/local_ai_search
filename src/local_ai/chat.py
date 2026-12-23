@@ -183,3 +183,98 @@ def prompt_answer_get(
         session_append("assistant", answer, session_name)
 
     return answer
+
+
+SPELLING_SCHEMA = {
+    "type": "object",
+    "properties": {"words": {"type": "array", "items": {"type": "string"}}},
+    "required": ["words"],
+}
+
+_SPELLING_SYSTEM = (
+    "You check the spelling of some words in a question. For each word, in "
+    "order, return the word the writer meant: one of its suggestions if the "
+    "word is a misspelling, or the word unchanged if it is spelled right or "
+    "is a name, brand, product, game, software, abbreviation or slang word. "
+    'Return JSON: {"words": [...]}, one entry per word.'
+)
+
+# Few-shot examples: qwen2.5:3b asked to find typos in a whole question
+# found almost none, and rewrote "phi3" as "φ3". Asked about given
+# words with suggestions, it fixed every typo tried and kept tech words.
+_SPELLING_EXAMPLES = (
+    (
+        "how do i instal python in ollama",
+        (("instal", ("install", "instar", "insta")), ("ollama", ("llama", "olla"))),
+        ("install", "ollama"),
+    ),
+    (
+        "best resturant in nyc",
+        (("resturant", ("restaurant", "restraint")), ("nyc", ("nc", "nyx"))),
+        ("restaurant", "nyc"),
+    ),
+)
+
+
+def _spelling_prompt(question: str, words) -> str:
+    lines = [f"Question: {question}", "Words:"]
+
+    for word, suggestions in words:
+        lines.append(f"- {word} (suggestions: {', '.join(suggestions) or 'none'})")
+
+    return "\n".join(lines)
+
+
+def spelling_choose(
+    question: str,
+    words: list[tuple[str, list[str]]],
+    model_name: str | None = None,
+) -> list[str]:
+    """Return, for each word of ``question``, the word the writer meant.
+
+    ``words`` pairs each word to check with its suggested spellings. The
+    model only proposes: callers decide which answers to trust. An answer
+    of the wrong length or shape returns the words unchanged.
+    """
+    import json
+
+    unchanged = [word for word, _ in words]
+
+    if not words:
+        return unchanged
+
+    ollama_ensure_running()
+
+    messages = [{"role": "system", "content": _SPELLING_SYSTEM}]
+
+    for example, example_words, example_answer in _SPELLING_EXAMPLES:
+        messages.append({"role": "user", "content": _spelling_prompt(example, example_words)})
+        messages.append(
+            {"role": "assistant", "content": json.dumps({"words": list(example_answer)})}
+        )
+
+    messages.append({"role": "user", "content": _spelling_prompt(question, words)})
+
+    result = ollama_chat(
+        {
+            "model": model_name or CONFIG.chat_model_name,
+            "stream": False,
+            "format": SPELLING_SCHEMA,
+            "options": {"temperature": 0},
+            "messages": messages,
+        }
+    )
+
+    try:
+        chosen = json.loads(result["message"]["content"])["words"]
+    except (KeyError, TypeError, ValueError):
+        return unchanged
+
+    if (
+        not isinstance(chosen, list)
+        or len(chosen) != len(words)
+        or not all(isinstance(item, str) for item in chosen)
+    ):
+        return unchanged
+
+    return [item.strip() for item in chosen]

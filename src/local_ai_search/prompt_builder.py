@@ -157,7 +157,12 @@ def run_query(
     ``history`` and ``model`` default to what integrated answers use (only
     related session turns; the configured chat model). The answer
     evaluation passes ``history="exclude"`` and a model to compare.
+
+    When the web search corrected the question's spelling, the model
+    answers the corrected question: given "frantise", it said it knew no
+    such term even though "franchise" had been searched.
     """
+    query = (evidence.get("web_retrieval") or {}).get("searched_for") or query
     orchestrator_context = build_prompt(
         query,
         evidence,

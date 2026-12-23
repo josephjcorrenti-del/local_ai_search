@@ -293,6 +293,20 @@ def prompt_command_run(args: argparse.Namespace) -> None:
     )
 
 
+def spell_command_run(args: argparse.Namespace) -> None:
+    """Print, as a JSON list, the word meant for each word to check."""
+    import json
+
+    from local_ai.chat import spelling_choose
+
+    try:
+        words = [(str(word), [str(s) for s in suggestions]) for word, suggestions in json.loads(args.words)]
+    except (TypeError, ValueError) as exc:
+        raise SystemExit(f"--words must be a JSON list of [word, [suggestions]]: {exc}")
+
+    print(json.dumps(spelling_choose(args.question, words)))
+
+
 def json_command_run(args: argparse.Namespace) -> None:
     json_run()
 
@@ -872,6 +886,7 @@ def argv_normalize(argv: list[str]) -> list[str]:
 
 COMMAND_HANDLERS: dict[str, Callable[[argparse.Namespace], None]] = {
     "prompt": prompt_command_run,
+    "spell": spell_command_run,
     "json": json_command_run,
     "tool": tool_command_run,
     "chat": chat_command_run,
@@ -939,6 +954,16 @@ def parser_build() -> argparse.ArgumentParser:
         "--user-content",
         default=None,
         help="Original user content to persist with the answer",
+    )
+
+    p_spell = subparsers.add_parser(
+        "spell", help="Choose the meant spelling of words in a question"
+    )
+    p_spell.add_argument("question", help="The question the words come from")
+    p_spell.add_argument(
+        "--words",
+        required=True,
+        help='JSON list of [word, [suggestions]], e.g. [["teh", ["the", "ten"]]]',
     )
 
     subparsers.add_parser("json", help="Run structured JSON test")
