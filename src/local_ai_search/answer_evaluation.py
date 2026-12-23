@@ -251,13 +251,17 @@ def evidence_summary(evidence: dict[str, Any] | None) -> dict[str, Any]:
 
 
 def paid_search_credits(evidence: dict[str, Any] | None) -> int:
-    """Credits a question's evidence cost: 1 for a new Tavily search.
+    """Credits a question's evidence cost: 1 per new Tavily search.
 
-    Cached and reused evidence cost nothing. Tavily's basic search depth
-    costs 1 credit (config.ini [tavily] search_depth).
+    local_search reports ``paid_searches``, every Tavily request that was
+    not answered from its cache, results or not. Judging by the provider
+    name counted 1 credit in a run that spent 15: combined results are
+    "discovery+tavily", and searches whose results were all filtered out
+    carry no provider. Cached and reused evidence cost nothing. Tavily's
+    basic search depth costs 1 credit (config.ini [tavily] search_depth).
     """
     info = (evidence or {}).get("web_retrieval") or {}
-    return 1 if info.get("status") == "fresh" and info.get("provider") == "tavily" else 0
+    return int(info.get("paid_searches") or 0)
 
 
 # -- run ----------------------------------------------------------------------

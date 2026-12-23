@@ -78,6 +78,7 @@ def test_fresh_web_results_are_loaded_with_retrieval_info(monkeypatch, no_cache)
         "coverage": "general",
         "fetched_at": "2026-12-21T10:00:00+00:00",
         "warnings": [],
+        "paid_searches": 0,
     }
 
 

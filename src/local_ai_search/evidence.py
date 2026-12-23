@@ -210,6 +210,8 @@ def _web_evidence_retrieve(
         fetched_at=payload.get("fetched_at"),
         warnings=warnings,
     )
+    # New paid (Tavily) searches local_search made for this question.
+    info["paid_searches"] = int(payload.get("paid_searches") or 0)
     artifact_path = payload.get("artifact_path")
 
     if payload["status"] not in WEB_EVIDENCE_STATUSES or not artifact_path:

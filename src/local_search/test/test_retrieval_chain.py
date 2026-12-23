@@ -525,6 +525,27 @@ def test_combined_results_keep_at_most_two_per_site(chain) -> None:
     assert single.artifact_path is None
 
 
+def test_paid_searches_count_new_tavily_requests_only() -> None:
+    from local_search.retrieval_chain import (
+        ProviderAttempt,
+        RetrievalResult,
+        paid_searches_count,
+        retrieval_result_dump,
+    )
+
+    def result(*attempts):
+        return RetrievalResult(
+            query="q", status="zero_results",
+            attempts=tuple(ProviderAttempt(provider, outcome) for provider, outcome in attempts),
+        )
+
+    # A new search that found nothing usable still cost a credit.
+    assert paid_searches_count(result(("discovery", "results"), ("tavily", "zero_results"))) == 1
+    assert paid_searches_count(result(("tavily", "results"))) == 1
+    assert paid_searches_count(result(("tavily", "cached_results"), ("tavily", "skipped_by_provider"))) == 0
+    assert retrieval_result_dump(result(("tavily", "results")))["paid_searches"] == 1
+
+
 def test_min_results_must_be_positive(chain) -> None:
     with pytest.raises(ValueError):
         chain([], min_results=0)

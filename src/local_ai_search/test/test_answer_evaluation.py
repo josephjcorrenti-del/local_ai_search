@@ -315,8 +315,15 @@ def test_credit_cap_stops_new_paid_searches() -> None:
 
     def evidence_get(query, *, paid=True):
         calls.append((query, paid))
-        status = "fresh" if paid else "zero_results"
-        return {"results": [], "web_retrieval": {"status": status, "provider": "tavily"}}
+        # Regression: combined results and searches whose results were all
+        # filtered out cost a credit too (1 counted where 15 were spent).
+        if not paid:
+            return {"results": [], "web_retrieval": {"status": "zero_results", "paid_searches": 0}}
+        provider = "discovery+tavily" if query.endswith("0") else None
+        return {
+            "results": [],
+            "web_retrieval": {"status": "fresh", "provider": provider, "paid_searches": 1},
+        }
 
     questions = [
         AnswerQuestion(id=f"q{n}", question=f"question {n}", must_contain=(), must_not_contain=(), confirmed=False)

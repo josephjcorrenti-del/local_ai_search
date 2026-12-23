@@ -787,9 +787,28 @@ def _retrieval_done_log(result: RetrievalResult, started: float) -> None:
     )
 
 
+def paid_searches_count(result: RetrievalResult) -> int:
+    """New Tavily searches this retrieval made (each costs credits).
+
+    Every Tavily attempt that was not answered from the cache or skipped
+    counts: Tavily charges for any successful request, results or not.
+    Evaluation caps use it; the provider name alone undercounted
+    ("discovery+tavily" results and filtered-out searches counted 1 of 15).
+    """
+    from local_search.tavily import TAVILY_PROVIDER_NAME
+
+    return sum(
+        1
+        for attempt in result.attempts
+        if attempt.provider == TAVILY_PROVIDER_NAME
+        and not attempt.outcome.startswith(("cached_", "skipped_"))
+    )
+
+
 def retrieval_result_dump(result: RetrievalResult) -> dict[str, Any]:
     """Return a JSON-safe description of a retrieval result."""
     return {
+        "paid_searches": paid_searches_count(result),
         "query": result.query,
         "status": result.status,
         "provider": result.provider,
