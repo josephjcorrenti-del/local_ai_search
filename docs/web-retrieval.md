@@ -79,7 +79,7 @@ enabled = true
 search_depth = basic     # basic = 1 credit, advanced = 2
 max_results = 5
 timeout_seconds = 20
-monthly_credit_budget = 1000
+monthly_credit_budget = 950
 freshness_reserve = 100
 key_file = ~/.config/local_ai_search/tavily_api_key
 language = en            # Tavily returns only results in this language
@@ -87,8 +87,10 @@ language = en            # Tavily returns only results in this language
 
 ## Tavily credit budget
 
-The Tavily account allows 1000 credits a month. A local ledger counts every
-credit spent, per calendar month (UTC):
+The Tavily account allows 1000 credits a month. The app's budget is 950, so a
+difference between Tavily's reset date and the calendar month, or use the
+ledger did not see, cannot exhaust the plan. A local ledger counts every
+credit spent, per calendar month (UTC), and starts again at 0 each month:
 
 * the first `monthly_credit_budget - freshness_reserve` credits are
   available to any query
@@ -259,6 +261,48 @@ local-ai-search eval-answers --evidence-from data/local_ai_search/evaluation/ans
   (the record, with the evidence) and `answers_<time>.md`, a review file
   that lists every answer with the question's must_contain and
   must_not_contain items for a person to judge what patterns cannot.
+
+## Trace
+
+`trace` explains where an answer's evidence came from. It only reads the
+logs: no search, no Tavily credits.
+
+```bash
+local-ai-search trace "How high can a cat jump?"
+local-search trace "How high can a cat jump?"
+```
+
+`local-ai-search trace` shows the last answer to the question: how the
+intent gate routed it, whether the evidence came from saved evidence for
+the same question, a related earlier search, or a new web search, and the
+numbered sources the model was given. It then shows `local-search trace`
+for the search that saved that evidence, which can be an earlier search
+for a different question.
+
+`local-search trace` shows the last web search for a question:
+
+* the words looked up in the local index and the question's topic groups
+* each candidate seed site, whether discovery started from it, and how many
+  topic groups it covers
+* every page fetched: failed, kept, rejected, or a duplicate, with the
+  question words it contains and lacks
+* results the result filter removed, with the reason
+* each provider tried or skipped, in order, and whether the search stopped
+  because a provider returned enough results
+* the results saved
+
+The events behind it are `answer.evidence` (local_ai_search),
+`discovery.seeds`, `discovery.page`, `retrieval.filter`, and the
+`details` of `retrieval.done` (local_search). Searches logged before these
+events show only what was logged then.
+
+Questions are matched without regard to case or spacing. `trace` is a
+command name, so a question that starts with the word "trace" must be
+asked with a different first word.
+
+Tests write their logs to a temporary folder (`conftest.py`, and
+`LOCAL_AI_LOG_DIR` for `local-ai` subprocesses), so the real logs only
+hold real runs.
 
 ## Tests
 

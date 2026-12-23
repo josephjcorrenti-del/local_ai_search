@@ -501,3 +501,49 @@ def test_only_kept_results_are_saved_and_dropped_are_reported(chain) -> None:
     assert result.dropped == (("not_relevant", 1),)
     saved = json.loads(chain.indexed[0].read_text(encoding="utf-8"))
     assert [r["url"] for r in saved["results"]] == ["https://keep.test/"]
+
+
+def test_trace_explains_providers_and_why_the_search_stopped(chain, test_run_logs) -> None:
+    from local_search.trace import search_events, trace_lines
+
+    chain([FakeProvider("first", "results"), FakeProvider("second", "results")])
+
+    events = search_events(QUERY, path=test_run_logs / "local_search.log")
+    text = "\n".join(trace_lines(QUERY, events))
+
+    assert events[0]["event"] == "retrieval.start"
+    assert events[-1]["event"] == "retrieval.done"
+    assert "  first: results" in text
+    assert "later providers were not tried: first returned enough results" in text
+    assert "https://first.test/" not in text  # shown without the scheme
+    assert "first.test/" in text
+
+
+def test_trace_uses_the_latest_search_and_matches_questions_loosely(test_run_logs) -> None:
+    import json
+
+    from local_search.trace import search_events, trace_lines
+
+    test_run_logs.mkdir(parents=True, exist_ok=True)
+    log = test_run_logs / "run.log"
+    rows = [
+        {"event": "retrieval.start", "run_id": "a", "params": {"query": "Cat jump"}},
+        {"event": "retrieval.done", "run_id": "a", "event_outcome": "fresh", "result_count": 1},
+        {"event": "retrieval.start", "run_id": "b", "params": {"query": "dog"}},
+        {"event": "retrieval.done", "run_id": "b", "event_outcome": "fresh"},
+        {"event": "retrieval.start", "run_id": "c", "params": {"query": "cat  jump"}},
+        {"event": "retrieval.filter", "run_id": "c",
+         "details": {"dropped": [{"url": "https://x.test/", "reason": "not_relevant"}]}},
+        {"event": "retrieval.done", "run_id": "c", "event_outcome": "zero_results", "result_count": 0},
+    ]
+    log.write_text("\n".join(map(json.dumps, rows)) + "\nnot json\n", encoding="utf-8")
+
+    events = search_events("CAT JUMP", path=log)
+    lines = trace_lines("CAT JUMP", events)
+
+    assert [event["run_id"] for event in events] == ["c", "c", "c"]
+    assert "  not_relevant: x.test/" in lines
+    # Older searches did not log providers; the trace says so.
+    assert any("were not logged" in line for line in lines)
+    assert search_events("bird", path=log) == []
+    assert "No web search" in trace_lines("bird", [])[0]

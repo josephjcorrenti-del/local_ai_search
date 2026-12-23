@@ -18,6 +18,7 @@ from local_ai_search.config import (
     EVIDENCE_MAX_CHARS,
 )
 from local_ai_search.intent_gate import IntentDecision
+from local_ai_search.logging import log_event
 from local_ai_search.session_evidence import build_session_evidence
 from local_ai_search.workspace_evidence import build_workspace_evidence
 from local_ai_search.filesystem_evidence import build_filesystem_evidence
@@ -50,6 +51,9 @@ def load_evidence_from_local_search(
         raise EvidenceError(str(exc)) from exc
 
     validate_evidence(evidence, max_chars=max_chars)
+    # Where the evidence came from, so `trace` can find the search that
+    # saved it.
+    evidence.setdefault("artifact_path", str(path))
     return evidence
 
 
@@ -227,60 +231,9 @@ def resolve_evidence(
     returned so callers can still report why and answer without it.
     """
     if decision.needs_retrieval:
-        evidence_limit = limit or EVIDENCE_LIMIT
-        evidence_max_chars = max_chars or EVIDENCE_MAX_CHARS
-
-        try:
-            artifact_path = latest_fresh_web_artifact_for_query(
-                query,
-                max_age_seconds=EVIDENCE_CACHE_MAX_AGE_SECONDS,
-            )
-
-            evidence = _cached_evidence_load(
-                artifact_path,
-                limit=evidence_limit,
-                max_chars=evidence_max_chars,
-            )
-            evidence["web_retrieval"] = web_retrieval_info(
-                "cached",
-                source="local_cache",
-                provider=evidence.get("provider"),
-                fetched_at=evidence.get("fetched_at"),
-            )
-            return evidence
-        except (LocalSearchAdapterError, EvidenceError):
-            pass
-
-        try:
-            related_results = local_search.search_results(
-                query,
-                limit=max(evidence_limit, 10),
-            )
-            artifact_path = first_fresh_related_web_artifact(
-                related_results,
-                max_age_seconds=EVIDENCE_CACHE_MAX_AGE_SECONDS,
-            )
-
-            evidence = _cached_evidence_load(
-                artifact_path,
-                limit=evidence_limit,
-                max_chars=evidence_max_chars,
-            )
-            evidence["web_retrieval"] = web_retrieval_info(
-                "cached",
-                source="related_cache",
-                provider=evidence.get("provider"),
-                fetched_at=evidence.get("fetched_at"),
-            )
-            return evidence
-        except (LocalSearchAdapterError, EvidenceError):
-            pass
-
-        return _web_evidence_retrieve(
-            query,
-            limit=evidence_limit,
-            max_chars=evidence_max_chars,
-        )
+        evidence = _web_evidence_resolve(query, limit=limit, max_chars=max_chars)
+        evidence_log(query, decision, evidence)
+        return evidence
 
     if filesystem_root and filesystem_files:
         return build_filesystem_evidence(
@@ -293,3 +246,104 @@ def resolve_evidence(
         return build_workspace_evidence(workspace_name)
 
     return build_session_evidence(session_name)
+
+
+def evidence_log(
+    query: str,
+    decision: IntentDecision,
+    evidence: dict[str, Any],
+) -> None:
+    """Record which evidence a question used, for `trace`."""
+    info = evidence.get("web_retrieval") or {}
+    results = evidence.get("results") or []
+
+    log_event(
+        "answer.evidence",
+        event_outcome=info.get("status"),
+        result_count=len(results),
+        details={
+            "query": query,
+            "route": decision.route,
+            "reason": decision.reason,
+            # local_cache, related_cache, or web
+            "source": info.get("source"),
+            "provider": info.get("provider"),
+            "fetched_at": info.get("fetched_at"),
+            # The search that first saved this evidence; for a cached
+            # answer it differs from the question asked.
+            "search_query": evidence.get("query"),
+            "artifact_path": evidence.get("artifact_path"),
+            "warnings": info.get("warnings") or [],
+            "results": [
+                {
+                    "rank": result.get("rank"),
+                    "title": result.get("title"),
+                    "url": result.get("url"),
+                }
+                for result in results
+            ],
+        },
+    )
+
+
+def _web_evidence_resolve(
+    query: str,
+    *,
+    limit: int | None,
+    max_chars: int | None,
+) -> dict[str, Any]:
+    """Return web evidence: exact cache, then related cache, then a search."""
+    evidence_limit = limit or EVIDENCE_LIMIT
+    evidence_max_chars = max_chars or EVIDENCE_MAX_CHARS
+
+    try:
+        artifact_path = latest_fresh_web_artifact_for_query(
+            query,
+            max_age_seconds=EVIDENCE_CACHE_MAX_AGE_SECONDS,
+        )
+
+        evidence = _cached_evidence_load(
+            artifact_path,
+            limit=evidence_limit,
+            max_chars=evidence_max_chars,
+        )
+        evidence["web_retrieval"] = web_retrieval_info(
+            "cached",
+            source="local_cache",
+            provider=evidence.get("provider"),
+            fetched_at=evidence.get("fetched_at"),
+        )
+        return evidence
+    except (LocalSearchAdapterError, EvidenceError):
+        pass
+
+    try:
+        related_results = local_search.search_results(
+            query,
+            limit=max(evidence_limit, 10),
+        )
+        artifact_path = first_fresh_related_web_artifact(
+            related_results,
+            max_age_seconds=EVIDENCE_CACHE_MAX_AGE_SECONDS,
+        )
+
+        evidence = _cached_evidence_load(
+            artifact_path,
+            limit=evidence_limit,
+            max_chars=evidence_max_chars,
+        )
+        evidence["web_retrieval"] = web_retrieval_info(
+            "cached",
+            source="related_cache",
+            provider=evidence.get("provider"),
+            fetched_at=evidence.get("fetched_at"),
+        )
+        return evidence
+    except (LocalSearchAdapterError, EvidenceError):
+        pass
+
+    return _web_evidence_retrieve(
+        query,
+        limit=evidence_limit,
+        max_chars=evidence_max_chars,
+    )

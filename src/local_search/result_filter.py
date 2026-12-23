@@ -76,6 +76,8 @@ class FilterOutcome:
     kept: tuple[SearchProviderResult, ...]
     # (reason, count) pairs, sorted by reason
     dropped: tuple[tuple[str, int], ...] = ()
+    # (url, reason) for each removed result, in result order
+    dropped_urls: tuple[tuple[str, str], ...] = ()
 
 
 def domains_parse(value: str) -> tuple[str, ...]:
@@ -126,25 +128,31 @@ def results_filter(
     chunks = query_chunks(query)
     kept: list[SearchProviderResult] = []
     dropped: Counter[str] = Counter()
+    dropped_urls: list[tuple[str, str]] = []
 
     for result in results:
         if domain_excluded(result.url, settings.excluded_domains):
-            dropped[REASON_EXCLUDED_DOMAIN] += 1
+            reason = REASON_EXCLUDED_DOMAIN
         elif check_script and (
             non_latin_share(f"{result.title} {result.snippet}") > NON_LATIN_LIMIT
         ):
-            dropped[REASON_NON_LATIN] += 1
+            reason = REASON_NON_LATIN
         elif chunks and not score_relevant(
             chunks,
             best_passage_score(chunks, result.snippet, title=result.title),
         ):
-            dropped[REASON_NOT_RELEVANT] += 1
+            reason = REASON_NOT_RELEVANT
         else:
             kept.append(result)
+            continue
+
+        dropped[reason] += 1
+        dropped_urls.append((result.url, reason))
 
     return FilterOutcome(
         kept=tuple(kept),
         dropped=tuple(sorted(dropped.items())),
+        dropped_urls=tuple(dropped_urls),
     )
 
 

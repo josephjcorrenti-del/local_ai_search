@@ -443,6 +443,13 @@ def cmd_eval_answers(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_trace(args: argparse.Namespace) -> int:
+    from local_ai_search.trace import trace_text
+
+    print(trace_text(" ".join(args.question)))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="local-ai-search")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -524,6 +531,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     eval_answers_parser.set_defaults(func=cmd_eval_answers)
 
+    trace_parser = subparsers.add_parser(
+        "trace",
+        help="Explain where the evidence for a question came from (reads the logs)",
+    )
+    trace_parser.add_argument("question", nargs="+")
+    trace_parser.set_defaults(func=cmd_trace)
+
     local_ai_parser = subparsers.add_parser(
         "local-ai",
         help="Pass through to local-ai",
@@ -562,6 +576,7 @@ def main() -> int:
         "config-show",
         "inspect-evidence",
         "eval-answers",
+        "trace",
         "local-ai",
         "local-search",
     }

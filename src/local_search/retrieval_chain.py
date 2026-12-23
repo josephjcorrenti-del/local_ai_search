@@ -343,6 +343,20 @@ def retrieve(
             return results, ()
 
         outcome = result_filter(query, results)
+
+        if outcome.dropped_urls:
+            log_event(
+                "retrieval.filter",
+                query=query,
+                result_count=len(outcome.kept),
+                details={
+                    "dropped": [
+                        {"url": url, "reason": reason}
+                        for url, reason in outcome.dropped_urls
+                    ],
+                },
+            )
+
         return outcome.kept, outcome.dropped
 
     def attempt_note(dropped: tuple[tuple[str, int], ...]) -> None:
@@ -583,6 +597,21 @@ def _retrieval_done_log(result: RetrievalResult, started: float) -> None:
         event_outcome=result.status,
         result_count=len(result.results),
         elapsed_ms=int((time.perf_counter() - started) * 1000),
+        details={
+            "provider": result.provider,
+            # Each provider tried or skipped, in order, and why.
+            "attempts": [
+                {
+                    "provider": attempt.provider,
+                    "outcome": attempt.outcome,
+                    "detail": attempt.detail,
+                }
+                for attempt in result.attempts
+            ],
+            "results": [
+                {"title": item.title, "url": item.url} for item in result.results
+            ],
+        },
     )
 
 

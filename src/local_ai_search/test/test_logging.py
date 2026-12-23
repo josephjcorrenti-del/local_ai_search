@@ -1,10 +1,9 @@
 import json
 
 from local_ai_search.logging import log_event
-from local_ai_search.paths import get_paths
 
 
-def test_log_event_writes_ndjson(tmp_path, monkeypatch):
+def test_log_event_writes_ndjson(tmp_path, monkeypatch, test_run_logs):
     monkeypatch.setattr(
         "local_ai_search.paths.get_repo_root",
         lambda: tmp_path,
@@ -17,8 +16,9 @@ def test_log_event_writes_ndjson(tmp_path, monkeypatch):
         elapsed_ms=12,
     )
 
-    paths = get_paths()
-    lines = paths.run_log.read_text(encoding="utf-8").splitlines()
+    lines = (test_run_logs / "local_ai_search.log").read_text(
+        encoding="utf-8"
+    ).splitlines()
 
     assert len(lines) == 1
 

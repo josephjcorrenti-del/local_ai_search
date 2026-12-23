@@ -1,0 +1,35 @@
+"""Fixtures for every package's tests."""
+
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def test_run_logs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Write every package's run.log under the test's temp folder.
+
+    Tests must never write to the real logs in data/*/logs: `trace` reads
+    them to explain real searches.
+    """
+    from local_ai_search import logging as local_ai_search_log
+    from local_search import log as local_search_log
+
+    log_dir = tmp_path / "logs"
+    monkeypatch.setattr(local_search_log, "LOG_DIR", log_dir)
+    monkeypatch.setattr(local_search_log, "RUN_LOG", log_dir / "local_search.log")
+
+    # An environment variable, so local_ai CLI subprocesses inherit it.
+    monkeypatch.setenv("LOCAL_AI_LOG_DIR", str(log_dir / "local_ai"))
+
+    real_dirs = local_ai_search_log.ensure_runtime_dirs
+
+    def dirs_for_tests():
+        log_dir.mkdir(parents=True, exist_ok=True)
+        return replace(
+            real_dirs(), log_dir=log_dir, run_log=log_dir / "local_ai_search.log"
+        )
+
+    monkeypatch.setattr(local_ai_search_log, "ensure_runtime_dirs", dirs_for_tests)
+    return log_dir

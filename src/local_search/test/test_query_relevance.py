@@ -181,6 +181,12 @@ def test_results_filter_drops_by_reason_and_keeps_order():
     assert dropped_text(outcome.dropped) == (
         "filtered out 3 results (excluded domain 1, non latin script 1, not relevant 1)"
     )
+    # Each removed result and its reason, for `trace`.
+    assert outcome.dropped_urls == (
+        ("https://www.instagram.com/p/1", "excluded_domain"),
+        ("https://zh.test/b", "non_latin_script"),
+        ("https://farm.test/c", "not_relevant"),
+    )
 
 
 def test_results_filter_keeps_non_latin_results_for_non_latin_questions():

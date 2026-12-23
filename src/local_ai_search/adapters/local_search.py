@@ -54,6 +54,24 @@ def get_evidence(
         raise LocalSearchAdapterError(f"invalid evidence JSON: {exc}") from exc
 
 
+def trace(query: str) -> str:
+    """Return local_search's plain-text explanation of its last search for query."""
+    try:
+        result = subprocess.run(
+            ["local-search", "trace", query],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+    except FileNotFoundError as exc:
+        raise LocalSearchAdapterError("local-search command not found") from exc
+
+    if result.returncode != 0:
+        raise LocalSearchAdapterError(result.stderr.strip() or "local-search trace failed")
+
+    return result.stdout
+
+
 def search_results(
     query: str,
     *,

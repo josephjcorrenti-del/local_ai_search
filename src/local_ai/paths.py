@@ -20,6 +20,7 @@ Design notes:
 """
 
 from dataclasses import dataclass
+import os
 from pathlib import Path
 
 from local_ai.config import CONFIG
@@ -58,7 +59,13 @@ def paths_get() -> AppPaths:
     ai_status_script = scripts_dir / CONFIG.ai_status_script_name
 
     web_dir = app_data_root / "web"
-    logs_dir = app_data_root / "logs"
+    # LOCAL_AI_LOG_DIR moves the log; tests set it so CLI subprocesses do
+    # not write to the real run.log.
+    logs_dir = (
+        Path(os.environ["LOCAL_AI_LOG_DIR"])
+        if os.environ.get("LOCAL_AI_LOG_DIR")
+        else app_data_root / "logs"
+    )
     run_log_path = logs_dir / "run.log"
     profile_path = app_data_root / "profile.json"
 

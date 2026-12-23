@@ -43,7 +43,10 @@ from local_search.provider_contract import (
 )
 from local_search.query_relevance import (
     PassageScore,
-    best_passage_score,
+    best_passage,
+    chunk_key_words,
+    chunks_needed,
+    chunk_words_found,
     passage_score,
     query_chunks,
     score_relevant,
@@ -310,8 +313,30 @@ def known_source_urls_from_index(query: str, limit: int) -> list[str]:
         key=lambda url: scores[url],
         reverse=True,
     )
+    seeds = ranked[:limit]
 
-    return ranked[:limit]
+    log_event(
+        "discovery.seeds",
+        query=query,
+        result_count=len(seeds),
+        details={
+            "words_looked_up": sorted(terms),
+            "chunks": [list(chunk) for chunk in chunks],
+            "chunks_needed": seed_needed,
+            "candidates": [
+                {
+                    "url": url,
+                    "chunks_covered": score.covered,
+                    "seed": url in seeds,
+                }
+                for url, score in sorted(
+                    scores.items(), key=lambda item: item[1], reverse=True
+                )[: limit * 4]
+            ],
+        },
+    )
+
+    return seeds
 
 
 def page_artifact_save(
@@ -699,13 +724,33 @@ class _DiscoveryRun:
 
     def page_record(self, candidate: _Candidate, page: dict[str, Any]) -> None:
         self.recorded_urls.add(page["url"])
-        passage = best_passage_score(
+        passage, passage_text = best_passage(
             self.chunks,
             page["content_text"],
             title=page.get("title"),
         )
+        found, missing = chunk_words_found(self.chunks, passage_text)
+        verdict = {
+            "title": (page.get("title") or "").strip(),
+            "method": candidate.method,
+            "via": candidate.via,
+            "depth": candidate.depth,
+            "chunks_covered": passage.covered,
+            "chunks_needed": chunks_needed(len(self.chunks)),
+            "names_required": sorted(
+                word for words in chunk_key_words(self.chunks).values() for word in words
+            ),
+            "words_found": found,
+            "words_missing": missing,
+        }
 
         if not score_relevant(self.chunks, passage):
+            log_event(
+                "discovery.page",
+                url=page["url"],
+                event_outcome="not_relevant",
+                details=verdict,
+            )
             return
 
         # Rank by chunks covered, then by chunk words present.
@@ -718,9 +763,18 @@ class _DiscoveryRun:
         ).hexdigest()
 
         if content_hash in self.recorded_content:
+            log_event(
+                "discovery.page",
+                url=page["url"],
+                event_outcome="duplicate",
+                details=verdict,
+            )
             return
 
         self.recorded_content.add(content_hash)
+        log_event(
+            "discovery.page", url=page["url"], event_outcome="kept", details=verdict
+        )
 
         provenance = {
             "method": candidate.method,

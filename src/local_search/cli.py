@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 import time
 
+from local_search.trace import trace_command
 from local_search.ingest import file_index, web_artifact_index
 from local_search.log import log_event
 from local_search.paths import (
@@ -195,6 +196,13 @@ def build_parser() -> argparse.ArgumentParser:
     eval_parser.add_argument("--limit", type=int, default=5)
     eval_parser.add_argument("--json", action="store_true")
     eval_parser.set_defaults(handler=eval_retrieval_command)
+
+    trace_parser = subparsers.add_parser(
+        "trace",
+        help="Explain the last web search for a question (reads run.log).",
+    )
+    trace_parser.add_argument("query")
+    trace_parser.set_defaults(handler=lambda args: trace_command(args.query))
 
     evidence_parser = subparsers.add_parser(
         "evidence",
@@ -738,6 +746,7 @@ def main() -> int:
         "evidence",
         "web-search",
         "eval-retrieval",
+        "trace",
     }
 
     argv = sys.argv[1:]

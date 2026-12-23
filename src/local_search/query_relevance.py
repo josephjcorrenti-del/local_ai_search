@@ -224,8 +224,10 @@ def query_chunks(query: str) -> QueryChunks:
     return QueryChunks(result, key_words)
 
 
-def _chunk_key_words(chunks: tuple[tuple[str, ...], ...]) -> dict[int, frozenset[str]]:
+def chunk_key_words(chunks: tuple[tuple[str, ...], ...]) -> dict[int, frozenset[str]]:
+    """Name words a passage must contain, by chunk index (see QueryChunks)."""
     return getattr(chunks, "key_words", {})
+
 
 
 def chunks_needed(chunk_count: int) -> int:
@@ -271,7 +273,7 @@ def passage_score(
 
     keys = sum(
         1
-        for words in _chunk_key_words(chunks).values()
+        for words in chunk_key_words(chunks).values()
         if words <= present
     )
 
@@ -297,18 +299,44 @@ def best_passage_score(
     Scoring single lines, not the whole text, stops scattered matches (one
     word per paragraph) from adding up to a relevant-looking page.
     """
+    return best_passage(chunks, content_text, title=title)[0]
+
+
+def best_passage(
+    chunks: tuple[tuple[str, ...], ...],
+    content_text: str,
+    *,
+    title: str | None = None,
+) -> tuple[PassageScore, str]:
+    """Best score of the title plus any one line, with that passage's text."""
     title_text = (title or "").strip()
     lines = [line.strip() for line in content_text.split("\n")]
     lines = [line for line in lines if line] or [""]
 
-    return max(passage_score(chunks, f"{title_text}\n{line}") for line in lines)
+    return max(
+        (passage_score(chunks, f"{title_text}\n{line}"), f"{title_text}\n{line}")
+        for line in lines
+    )
+
+
+def chunk_words_found(
+    chunks: tuple[tuple[str, ...], ...],
+    text: str,
+) -> tuple[list[str], list[str]]:
+    """Return the question's chunk words the text contains, and those it lacks."""
+    present = {word_normalize(word) for word in text_words(text)}
+    words = list(dict.fromkeys(word for chunk in chunks for word in chunk))
+    return (
+        [word for word in words if word in present],
+        [word for word in words if word not in present],
+    )
 
 
 def score_relevant(chunks: tuple[tuple[str, ...], ...], score: PassageScore) -> bool:
     """True when a passage covers every name chunk and enough chunks."""
     return (
         bool(chunks)
-        and score.keys >= len(_chunk_key_words(chunks))
+        and score.keys >= len(chunk_key_words(chunks))
         and score.covered >= chunks_needed(len(chunks))
     )
 

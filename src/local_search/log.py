@@ -93,6 +93,7 @@ def log_event(
     error_type: str | None = None,
     elapsed_ms: int | None = None,
     result_count: int | None = None,
+    details: dict[str, Any] | None = None,
 ) -> None:
     """Emit one structured log event as NDJSON to stdout and run.log."""
     frame_info = inspect.stack()[1]
@@ -131,6 +132,9 @@ def log_event(
         payload["elapsed_ms"] = elapsed_ms
     if result_count is not None:
         payload["result_count"] = result_count
+    # Structured detail for `trace`: what was searched and why.
+    if details is not None:
+        payload["details"] = details
 
     line = json.dumps(payload, ensure_ascii=False)
 

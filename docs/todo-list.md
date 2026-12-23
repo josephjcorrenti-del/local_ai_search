@@ -640,7 +640,10 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [ ] local-ai-search calls `local-ai` as a subprocess and parses its stdout; calling `chat_answer_get` in-process would remove the stdout contract and the subprocess cost
 
 ### Cleanup
-- [ ] local_search tests write events to the real `data/local_search/logs/run.log` (about 5,700 test lines so far, including a key-file permission warning from a test key); point logging at a temporary directory in tests
+- [x] local_search tests write events to the real `data/local_search/logs/run.log` (about 5,700 test lines so far, including a key-file permission warning from a test key); point logging at a temporary directory in tests (all three packages, including `local-ai` subprocesses; `trace` reads these logs)
+- [x] `trace` command: where an answer's evidence came from, seed sites, page verdicts, filter drops, provider attempts (`local-ai-search trace`, `local-search trace`)
+- [ ] `local-ai` CLI subprocess tests still read the real `data/local_ai` sessions and profile (only their logs are redirected)
+- [ ] `local-search` treats an unknown first word as a search: `local-search trace …` before the command existed searched the web and spent a Tavily credit. Consider requiring `search` for searches, or confirming before a paid provider runs from the CLI
 - [ ] detect a committed web/dist that is older than the frontend source (for example, a test or pre-commit check that rebuilds and compares)
 - [x] update README for the monorepo layout and current install steps
 - [ ] remove or verify the unused httpx2 dependency in pyproject.toml

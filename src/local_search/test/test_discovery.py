@@ -769,3 +769,56 @@ def test_config_excludes_ai_assistant_sites() -> None:
 
     for domain in ("chatgpt.com", "claude.ai", "perplexity.ai", "gemini.google.com"):
         assert domain in settings.excluded_domains
+
+
+def test_each_fetched_page_is_logged_with_its_verdict(make_provider, test_run_logs) -> None:
+    """`trace` shows why each page was kept or rejected."""
+    from local_search.trace import trace_lines
+    import json
+
+    site = default_site()
+    site["https://news.test/python/3-14-release"] = html(
+        "Python tips", "<p>Python packaging tips for beginners.</p>"
+    )
+
+    make_provider(site).search(QUERY, limit=10)
+
+    log = test_run_logs / "local_search.log"
+    pages = [
+        event
+        for event in map(json.loads, log.read_text(encoding="utf-8").splitlines())
+        if event["event"] == "discovery.page"
+    ]
+    rejected = next(
+        event for event in pages
+        if event["params"]["url"] == "https://news.test/python/3-14-release"
+    )
+
+    assert rejected["event_outcome"] == "not_relevant"
+    assert rejected["details"]["words_found"] == ["python"]
+    assert "release" in rejected["details"]["words_missing"]
+    assert any(event["event_outcome"] == "kept" for event in pages)
+
+    # The page events render without a retrieval.start (discovery alone).
+    lines = trace_lines(QUERY, [{"event": "retrieval.start", "params": {"query": QUERY}}, *pages,
+                                {"event": "retrieval.done", "event_outcome": "fresh"}])
+    assert any(line.startswith("  rejected news.test/python/3-14-release") for line in lines)
+
+
+def test_seed_choice_is_logged(tmp_path: Path, test_run_logs) -> None:
+    import json
+
+    from local_search.discovery import known_source_urls_from_index
+    from local_search.storage import schema_init
+
+    schema_init()
+    known_source_urls_from_index("how high can a cat jump", 5)
+
+    events = [
+        json.loads(line)
+        for line in (test_run_logs / "local_search.log").read_text(encoding="utf-8").splitlines()
+    ]
+    seeds = [event for event in events if event["event"] == "discovery.seeds"]
+
+    assert seeds[-1]["details"]["words_looked_up"] == ["cat", "high", "jump"]
+    assert seeds[-1]["details"]["candidates"] == []

@@ -62,6 +62,11 @@ def _params_build(
     return params
 
 
+def run_log_path() -> Path:
+    """The run.log that log_event writes to."""
+    return ensure_runtime_dirs().run_log
+
+
 def log_event(
     event: str,
     *,
@@ -74,6 +79,7 @@ def log_event(
     error_type: str | None = None,
     elapsed_ms: int | None = None,
     result_count: int | None = None,
+    details: dict[str, Any] | None = None,
 ) -> None:
     frame_info = inspect.stack()[1]
     fn_name = frame_info.function
@@ -106,6 +112,9 @@ def log_event(
         payload["elapsed_ms"] = elapsed_ms
     if result_count is not None:
         payload["result_count"] = result_count
+    # Structured detail for `trace`: what was searched and why.
+    if details is not None:
+        payload["details"] = details
 
     line = json.dumps(payload, ensure_ascii=False)
 
