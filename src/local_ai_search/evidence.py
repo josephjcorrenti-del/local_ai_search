@@ -171,10 +171,13 @@ def _web_evidence_retrieve(
     *,
     limit: int,
     max_chars: int,
+    paid: bool = True,
 ) -> dict[str, Any]:
     """Run web retrieval and load its saved results as evidence."""
     try:
-        payload = local_search.web_retrieve(query, limit=limit)
+        payload = local_search.web_retrieve(
+            query, limit=limit, **({} if paid else {"paid": False})
+        )
     except LocalSearchAdapterError as exc:
         return _no_web_evidence(
             query,
@@ -223,15 +226,20 @@ def resolve_evidence(
         filesystem_files: list[str] | None = None,
         limit: int | None = None,
         max_chars: int | None = None,
+        paid: bool = True,
     ) -> dict[str, Any] | None:
     """Return evidence for a query.
+
+    With ``paid`` False, a web search makes no new paid (Tavily) search.
 
     Web evidence carries a ``web_retrieval`` description. When web
     retrieval finds nothing, an evidence package with no results is
     returned so callers can still report why and answer without it.
     """
     if decision.needs_retrieval:
-        evidence = _web_evidence_resolve(query, limit=limit, max_chars=max_chars)
+        evidence = _web_evidence_resolve(
+            query, limit=limit, max_chars=max_chars, paid=paid
+        )
         evidence_log(query, decision, evidence)
         return evidence
 
@@ -291,6 +299,7 @@ def _web_evidence_resolve(
     *,
     limit: int | None,
     max_chars: int | None,
+    paid: bool = True,
 ) -> dict[str, Any]:
     """Return web evidence: exact cache, then related cache, then a search."""
     evidence_limit = limit or EVIDENCE_LIMIT
@@ -346,4 +355,5 @@ def _web_evidence_resolve(
         query,
         limit=evidence_limit,
         max_chars=evidence_max_chars,
+        paid=paid,
     )

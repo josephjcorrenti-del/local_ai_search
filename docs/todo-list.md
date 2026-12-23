@@ -509,7 +509,7 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [ ] with no evidence the model invents game facts (CK3: "Vladimir Putin is a playable ruler in EU4"); the sub-question search design should find real sources for it
 - [ ] the model adds wrong details to correct evidence: Demon Slayer "tasty" (Umai!) is Kyojuro Rengoku, answered as "Rengoku Kageyama, also known as Master Kage"; Rust hello world said to compile a single file with `cargo run` (that needs a Cargo project; `rustc hello.rs` compiles one file)
 - [ ] code requests ("Can you write hello world in rust?") go to web search and the answer opens by describing an irrelevant source; decide whether the intent gate should answer code requests from the model
-- [ ] add a Tavily credit cap to `eval-answers` like `eval-retrieval --max-credits` (evidence comes through the normal search path, which has only the monthly budget)
+- [x] add a Tavily credit cap to `eval-answers` like `eval-retrieval --max-credits` (`--max-credits N`; after N new Tavily searches, later questions run with `local-search web-search --no-paid`)
 - [ ] retry `phi4-mini`, `llama3.2:3b`, and `hermes3:3b` after an Ollama upgrade: with `OLLAMA_GPU_OVERHEAD` = 1 GiB the qwen models load, but these still fail to allocate compute buffers with only half their layers on the GPU, so it is not VRAM alone; retry `gemma3:4b` too (0.15.2 cannot pull it)
 - [ ] reduce each evidence item to the passage that answers the question
 - [ ] compare 3 and 5 evidence items and shorter snippets on the evaluation set

@@ -187,7 +187,7 @@ EvidenceGet = Callable[[str], dict[str, Any] | None]
 AnswerGet = Callable[..., str]
 
 
-def evidence_get_default(query: str) -> dict[str, Any] | None:
+def evidence_get_default(query: str, *, paid: bool = True) -> dict[str, Any] | None:
     """Evidence for a question, as an integrated answer would get it."""
     from local_ai_search.evidence import resolve_evidence
     from local_ai_search.intent_gate import decide_intent
@@ -201,6 +201,7 @@ def evidence_get_default(query: str) -> dict[str, Any] | None:
         query,
         decision=decision,
         session_name=EVALUATION_SESSION,
+        paid=paid,
     )
 
     if evidence is not None:
@@ -249,6 +250,16 @@ def evidence_summary(evidence: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
+def paid_search_credits(evidence: dict[str, Any] | None) -> int:
+    """Credits a question's evidence cost: 1 for a new Tavily search.
+
+    Cached and reused evidence cost nothing. Tavily's basic search depth
+    costs 1 credit (config.ini [tavily] search_depth).
+    """
+    info = (evidence or {}).get("web_retrieval") or {}
+    return 1 if info.get("status") == "fresh" and info.get("provider") == "tavily" else 0
+
+
 # -- run ----------------------------------------------------------------------
 
 
@@ -258,6 +269,7 @@ def answer_evaluation_run(
     *,
     rounds: int = DEFAULT_ROUNDS,
     saved_evidence: dict[str, Any] | None = None,
+    max_credits: int | None = None,
     evidence_get: EvidenceGet = evidence_get_default,
     answer_get: AnswerGet = answer_get_default,
     progress: Callable[[str], None] = lambda message: None,
@@ -267,8 +279,12 @@ def answer_evaluation_run(
     if rounds < 1:
         raise ValueError("rounds must be at least 1")
 
+    if max_credits is not None and max_credits < 0:
+        raise ValueError("max_credits cannot be negative")
+
     started_at = datetime.now(timezone.utc)
     evidence_by_id: dict[str, Any] = {}
+    credits_used = 0
 
     for question in questions:
         if saved_evidence is not None:
@@ -278,11 +294,19 @@ def answer_evaluation_run(
             continue
 
         progress(f"evidence: {question.id}")
+        capped = max_credits is not None and credits_used >= max_credits
 
         try:
-            evidence_by_id[question.id] = evidence_get(question.question)
+            evidence = (
+                evidence_get(question.question, paid=False)
+                if capped
+                else evidence_get(question.question)
+            )
         except Exception as exc:  # noqa: BLE001 - recorded, the run goes on
-            evidence_by_id[question.id] = {"results": [], "error": str(exc)}
+            evidence = {"results": [], "error": str(exc)}
+
+        evidence_by_id[question.id] = evidence
+        credits_used += paid_search_credits(evidence)
 
     answers: list[dict[str, Any]] = []
 
@@ -326,6 +350,8 @@ def answer_evaluation_run(
             "rounds": rounds,
             "question_ids": [question.id for question in questions],
             "evidence_reused": saved_evidence is not None,
+            "max_credits": max_credits,
+            "credits_used": credits_used,
         },
         "summary": run_summary(answers, models),
         "evidence": evidence_by_id,
@@ -486,5 +512,14 @@ def summary_lines(record: dict[str, Any]) -> list[str]:
             lines.append(
                 f"  inconsistent across rounds: {', '.join(totals['inconsistent_questions'])}"
             )
+
+    settings = record.get("settings") or {}
+
+    if not settings.get("evidence_reused"):
+        cap = settings.get("max_credits")
+        lines.append(
+            f"Tavily credits used: {settings.get('credits_used', 0)}"
+            + (f" (cap {cap})" if cap is not None else "")
+        )
 
     return lines

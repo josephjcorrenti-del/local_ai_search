@@ -156,12 +156,18 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Treat the query as time-sensitive (may use the paid reserve).",
     )
+    web_search_parser.add_argument(
+        "--no-paid",
+        action="store_true",
+        help="Make no new paid (Tavily) searches; cached paid results are still used.",
+    )
     web_search_parser.set_defaults(
         handler=lambda args: web_search_command(
             args.query,
             limit=args.limit,
             json_output=args.json,
             freshness_critical=True if args.fresh else None,
+            paid=not args.no_paid,
         )
     )
 
@@ -590,6 +596,7 @@ def web_search_command(
     limit: int,
     json_output: bool,
     freshness_critical: bool | None = None,
+    paid: bool = True,
 ) -> int:
     """Run web retrieval and print its results, status, and warnings.
 
@@ -607,6 +614,7 @@ def web_search_command(
         query,
         limit=max(limit, 1),
         freshness_critical=freshness_critical,
+        paid=paid,
     )
 
     if json_output:

@@ -270,6 +270,9 @@ local-ai-search eval-answers --evidence-from data/local_ai_search/evaluation/ans
   checks. Each answer is also checked for citations that name no evidence
   item, evidence that was not cited, opening by repeating the question,
   and refusing (a short answer that only says the sources did not answer).
+* `--max-credits N` caps new Tavily searches in a fresh run; after N, later
+  questions use discovery and cached results only (`local-search web-search
+  --no-paid`). The summary reports the credits used.
 * Each question is asked `--rounds` times; questions whose fact count
   changes between rounds are listed as inconsistent.
 * Answers use the `eval-answers` session with history excluded, cleared

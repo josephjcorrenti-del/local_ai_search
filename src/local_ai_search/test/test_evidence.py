@@ -305,7 +305,7 @@ def test_resolve_evidence_searches_when_saved_evidence_has_no_results(
         lambda path, *, limit, max_chars: empty,
     )
 
-    def web_retrieve(query, *, limit, max_chars):
+    def web_retrieve(query, *, limit, max_chars, paid=True):
         searched.append(query)
         return fresh
 

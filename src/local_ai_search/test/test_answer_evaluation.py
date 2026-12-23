@@ -302,3 +302,32 @@ def test_refusals_are_counted() -> None:
         + " Columns are place values: ones, tens, hundreds." * 4
     )
     assert not is_refusal("Canberra is the capital of Australia.")
+
+
+def test_credit_cap_stops_new_paid_searches() -> None:
+    from local_ai_search.answer_evaluation import (
+        AnswerQuestion,
+        answer_evaluation_run,
+        summary_lines,
+    )
+
+    calls = []
+
+    def evidence_get(query, *, paid=True):
+        calls.append((query, paid))
+        status = "fresh" if paid else "zero_results"
+        return {"results": [], "web_retrieval": {"status": status, "provider": "tavily"}}
+
+    questions = [
+        AnswerQuestion(id=f"q{n}", question=f"question {n}", must_contain=(), must_not_contain=(), confirmed=False)
+        for n in range(3)
+    ]
+
+    record = answer_evaluation_run(
+        questions, [None], rounds=1, max_credits=2,
+        evidence_get=evidence_get, answer_get=lambda q, e, *, model: "answer",
+    )
+
+    assert calls == [("question 0", True), ("question 1", True), ("question 2", False)]
+    assert record["settings"]["credits_used"] == 2
+    assert "Tavily credits used: 2 (cap 2)" in summary_lines(record)

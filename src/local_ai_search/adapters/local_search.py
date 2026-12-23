@@ -132,6 +132,7 @@ def web_retrieve(
     *,
     limit: int = 5,
     freshness_critical: bool | None = None,
+    paid: bool = True,
 ) -> dict[str, Any]:
     """Run local_search web retrieval and return its JSON result.
 
@@ -150,6 +151,9 @@ def web_retrieve(
 
     if freshness_critical:
         command.append("--fresh")
+
+    if not paid:
+        command.append("--no-paid")
 
     try:
         result = subprocess.run(

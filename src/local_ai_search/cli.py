@@ -431,6 +431,7 @@ def cmd_eval_answers(args: argparse.Namespace) -> int:
             models,
             rounds=args.rounds,
             saved_evidence=saved_evidence,
+            max_credits=args.max_credits,
             progress=lambda message: print(message, file=sys.stderr, flush=True),
         )
     except ValueError as exc:
@@ -535,6 +536,15 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "Reuse the evidence of an earlier answers_*.json run: no search, "
             "no Tavily credits, identical evidence"
+        ),
+    )
+    eval_answers_parser.add_argument(
+        "--max-credits",
+        type=int,
+        default=None,
+        help=(
+            "Stop new Tavily searches after this many credits; later questions "
+            "use discovery and cached results only"
         ),
     )
     eval_answers_parser.set_defaults(func=cmd_eval_answers)

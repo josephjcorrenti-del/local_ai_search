@@ -10,6 +10,7 @@ from local_search.provider_config import (
     retrieval_settings_load,
 )
 from local_search.retrieval_chain import RetrievalResult, retrieve
+from local_search.tavily import TAVILY_PROVIDER_NAME
 
 
 def web_search_run(
@@ -18,13 +19,30 @@ def web_search_run(
     limit: int = 5,
     freshness_critical: bool | None = None,
     config_path: Path | None = None,
+    paid: bool = True,
 ) -> RetrievalResult:
-    """Retrieve web results with the providers configured in config.ini."""
+    """Retrieve web results with the providers configured in config.ini.
+
+    With ``paid`` False, paid providers make no new searches; their cached
+    results are still used. Evaluation runs use this to stay within a
+    credit cap.
+    """
     settings = retrieval_settings_load(config_path)
+    providers = default_providers_build(config_path)
+
+    if not paid:
+        from local_search.retrieval_evaluation import CreditCappedProvider
+
+        providers = [
+            CreditCappedProvider(provider, lambda: False)
+            if provider.name == TAVILY_PROVIDER_NAME
+            else provider
+            for provider in providers
+        ]
 
     return retrieve(
         query,
-        default_providers_build(config_path),
+        providers,
         limit=limit,
         min_results=settings.min_results,
         freshness_critical=freshness_critical,
