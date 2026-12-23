@@ -125,9 +125,12 @@ def test_artifact_evidence_contract(tmp_path: Path) -> None:
         "provider",
         "fetched_at",
         "results",
+        # Saved results the current filter removed; 0 without a filter.
+        "dropped_by_filter",
     }
 
     assert set(evidence.keys()) == expected_keys
+    assert evidence["dropped_by_filter"] == 0
     assert isinstance(evidence["retrieval_version"], int)
     assert isinstance(evidence["artifact_type"], str)
     assert isinstance(evidence["query"], str)
@@ -211,3 +214,46 @@ def test_artifact_evidence_skips_results_with_too_little_room(tmp_path: Path) ->
 
     assert [r["title"] for r in evidence["results"]] == ["one"]
     assert _evidence_chars(evidence) <= 150
+
+
+def test_saved_results_pass_the_current_filter_again(tmp_path: Path) -> None:
+    """Regression: within the 24-hour cache, answers still used four
+    cgaa.org pages after cgaa.org was excluded and sites were capped."""
+    from local_search.result_filter import ResultFilterSettings, results_filter
+
+    def page(url, title="Longest day of the year"):
+        return {"title": title, "url": url, "snippet": "The longest day of the year is the solstice."}
+
+    artifact_path = tmp_path / "web_search.json"
+    artifact_path.write_text(
+        json.dumps(
+            {
+                "artifact_type": "web_search_results",
+                "query": "What is the longest day of the year?",
+                "provider": "tavily",
+                "results": [
+                    page("https://farm.test/a"),
+                    page("https://www.cgaa.org/b"),
+                    page("https://farm.test/c"),
+                    page("https://farm.test/d"),
+                    page("https://good.test/e"),
+                    {"title": "", "url": "", "snippet": "no address"},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    settings = ResultFilterSettings(excluded_domains=("cgaa.org",))
+
+    evidence = artifact_evidence_get(
+        artifact_path,
+        result_filter=lambda query, results: results_filter(query, results, settings),
+    )
+
+    assert [r["url"] for r in evidence["results"]] == [
+        "https://farm.test/a", "https://farm.test/c", "https://good.test/e",
+    ]
+    assert [r["rank"] for r in evidence["results"]] == [1, 2, 3]
+    assert evidence["dropped_by_filter"] == 3
+    # Without a filter the saved results are used as they are.
+    assert len(artifact_evidence_get(artifact_path)["results"]) == 5

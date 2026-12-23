@@ -569,10 +569,13 @@ def evidence_command(
 
     started = time.perf_counter()
 
+    from local_search.provider_config import result_filter_build
+
     evidence = artifact_evidence_get(
         Path(path_str),
         limit=limit,
         max_chars=max_chars,
+        result_filter=result_filter_build(),
     )
 
     elapsed_ms = int((time.perf_counter() - started) * 1000)

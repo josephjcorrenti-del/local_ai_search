@@ -65,16 +65,27 @@ def _cached_evidence_load(
     limit: int,
     max_chars: int,
 ) -> dict[str, Any]:
-    """Load saved evidence, treating a package with no results as a miss.
+    """Load saved evidence, treating an empty or filter-thinned package as a miss.
 
     A related artifact can be a single fetched page whose package has no
     results. Using it answered "Linux Mint" and "ollama vs llama.cpp" with
     no evidence and stopped a fresh search.
     """
     evidence = load_evidence_from_local_search(path, limit=limit, max_chars=max_chars)
+    results = evidence.get("results") or []
 
-    if not evidence.get("results"):
+    if not results:
         raise EvidenceError(f"saved evidence has no results: {path}")
+
+    # Saved before a filter change (a site excluded or capped): four
+    # cgaa.org pages of five left one source, and "When is the longest day
+    # of the year?" was answered from it. A new search (often from the
+    # provider cache) does better.
+    if evidence.get("dropped_by_filter") and len(results) < limit:
+        raise EvidenceError(
+            f"saved evidence lost {evidence['dropped_by_filter']} results to the "
+            f"current filter and has {len(results)}: {path}"
+        )
 
     return evidence
 

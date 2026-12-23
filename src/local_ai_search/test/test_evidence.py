@@ -315,3 +315,48 @@ def test_resolve_evidence_searches_when_saved_evidence_has_no_results(
 
     assert searched == ["Linux Mint"]
     assert resolved is fresh
+
+
+def test_resolve_evidence_searches_when_the_filter_thinned_saved_evidence(
+    monkeypatch,
+) -> None:
+    """Regression: saved results lost four cgaa.org pages to the current
+    filter, and the one left answered "When is the longest day of the year?"."""
+    from pathlib import Path
+
+    from local_ai_search import evidence
+    from local_ai_search.intent_gate import IntentDecision
+
+    thinned = {**good_evidence(), "dropped_by_filter": 4}
+    fresh = good_evidence()
+    searched = []
+
+    monkeypatch.setattr(
+        evidence, "latest_fresh_web_artifact_for_query",
+        lambda query, *, max_age_seconds: Path("/tmp/exact.json"),
+    )
+    monkeypatch.setattr(
+        evidence.local_search, "search_results",
+        lambda query, *, limit: [{"source_type": "web_artifact", "raw_ref": "/tmp/old.json"}],
+    )
+    monkeypatch.setattr(
+        evidence, "first_fresh_related_web_artifact",
+        lambda results, *, max_age_seconds: Path("/tmp/old.json"),
+    )
+    monkeypatch.setattr(
+        evidence, "load_evidence_from_local_search",
+        lambda path, *, limit, max_chars: thinned,
+    )
+
+    def web_retrieve(query, *, limit, max_chars, paid=True):
+        searched.append(query)
+        return fresh
+
+    monkeypatch.setattr(evidence, "_web_evidence_retrieve", web_retrieve)
+
+    resolved = evidence.resolve_evidence(
+        "When is the longest day of the year?", decision=IntentDecision("retrieve", "test")
+    )
+
+    assert searched == ["When is the longest day of the year?"]
+    assert resolved is fresh

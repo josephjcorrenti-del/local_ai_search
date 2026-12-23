@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
 from local_search.config import RETRIEVAL_VERSION
 from local_search.artifacts import artifact_load
+from local_search.provider_contract import SearchProviderResult
+from local_search.result_filter import FilterOutcome
 
 def _text_cap(text: str, max_chars: int) -> str:
     """Return text bounded to max_chars."""
@@ -27,18 +30,72 @@ def _text_cap(text: str, max_chars: int) -> str:
 MIN_SNIPPET_CHARS = 40
 
 
+def _results_refiltered(
+    query: str,
+    results: list[Any],
+    result_filter: Callable[[str, Sequence[SearchProviderResult]], FilterOutcome],
+) -> list[Any]:
+    """The saved results that the current filter still keeps, in order."""
+    candidates: list[SearchProviderResult | None] = []
+
+    for item in results:
+        try:
+            candidates.append(
+                SearchProviderResult(
+                    title=str(item.get("title") or ""),
+                    url=str(item.get("url") or ""),
+                    snippet=str(item.get("snippet") or ""),
+                )
+            )
+        except (AttributeError, ValueError):
+            # Not a valid search result (no http(s) address): the filter
+            # would never have kept it.
+            candidates.append(None)
+
+    # The filter returns the results it keeps, so identity tells which.
+    kept = {
+        id(result)
+        for result in result_filter(
+            query, [result for result in candidates if result is not None]
+        ).kept
+    }
+
+    return [
+        item
+        for item, result in zip(results, candidates)
+        if result is not None and id(result) in kept
+    ]
+
+
 def artifact_evidence_get(
     artifact_path: Path,
     *,
     limit: int = 5,
     max_chars: int = 4000,
+    result_filter: Callable[[str, Sequence[SearchProviderResult]], FilterOutcome]
+    | None = None,
 ) -> dict[str, Any]:
-    """Return an AI-ready evidence package from a saved web search artifact."""
+    """Return an AI-ready evidence package from a saved web search artifact.
+
+    With ``result_filter``, the saved results pass the current filter again
+    (against the artifact's own query), so a site excluded or capped after
+    the search was saved is not used: answers within the 24-hour cache
+    still got four cgaa.org pages after cgaa.org was excluded.
+    """
     artifact = artifact_load(artifact_path)
 
     results = artifact.get("results")
     if not isinstance(results, list):
         results = []
+
+    query = str(artifact.get("query") or "")
+
+    dropped_by_filter = 0
+
+    if result_filter is not None and query.strip() and results:
+        saved_count = len(results)
+        results = _results_refiltered(query, results, result_filter)
+        dropped_by_filter = saved_count - len(results)
 
     evidence_results: list[dict[str, Any]] = []
     remaining_chars = max_chars
@@ -83,4 +140,6 @@ def artifact_evidence_get(
         "provider": artifact.get("provider"),
         "fetched_at": artifact.get("fetched_at"),
         "results": evidence_results,
+        # Saved results the current filter removed (see result_filter).
+        "dropped_by_filter": dropped_by_filter,
     }
