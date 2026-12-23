@@ -9,6 +9,12 @@ keep more junk or drop more good results than these floors allow.
 48 of 52 junk; after it, 78 good and 31 junk. Most junk left cannot be
 told apart by words: an IT company named Abacus, pages in other
 languages, "Field of Mars" in Sydney, other people's breakfasts.
+
+2026-12-23, later: ten Tavily results added for "Can you recommend a tea
+that for winter?" (5 good) and "what franchise is concerned about winter
+coming" (2 good). Letting a three-chunk question miss one chunk kept 2
+more good and 4 more junk (Walking Dead and restaurant franchises), so
+every chunk is still required.
 """
 
 import json
@@ -33,8 +39,8 @@ def _kept_counts() -> tuple[int, int, int, int]:
 def test_rule_keeps_good_results_and_drops_junk() -> None:
     good_kept, good_total, junk_kept, junk_total = _kept_counts()
 
-    assert (good_total, junk_total) == (82, 52)
-    assert good_kept >= 78
+    assert (good_total, junk_total) == (89, 55)
+    assert good_kept >= 83
     assert junk_kept <= 31
 
 

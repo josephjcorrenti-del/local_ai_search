@@ -1012,3 +1012,22 @@ Cost: about 2 s when a question has a word the dictionary lacks, even a
 right one (ollama, distros); none otherwise. The dictionary check is in
 `local_ai_search` and the model call in `local_ai`, so neither package
 uses the other.
+
+## 2026-12-23 - Relevance pass: ranking combined results, strict rule kept
+
+Measured on `evaluation/relevance_labels.json`, now 144 hand-labeled
+results (89 good) with ten Tavily results added for the winter tea and
+"winter is coming" franchise questions.
+
+- Kept: a short question (up to three chunks) needs every chunk. Allowing
+  one missing chunk kept 85 good / 35 junk instead of 83 / 31: the two
+  Game of Thrones pages came back, with Elder Scrolls, restaurant and
+  Walking Dead "franchise ... winter is coming" pages and a PFAS page for
+  the boiling-point question.
+- Changed: combined provider results are sorted by `result_rank_key`
+  (name chunks, chunks covered, chunk words in the title, chunk words in
+  the best passage) before the cut to five, instead of keeping provider
+  order. On labeled pairs of kept results for the same question, good
+  ranked above junk 20 times and below 6 (passage score alone: 6 and 2,
+  43 ties). Ties keep provider order. Single-provider results keep the
+  provider's order.

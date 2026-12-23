@@ -454,6 +454,42 @@ def test_combined_results_skip_duplicates_and_respect_the_limit(chain) -> None:
     assert not any("already known" in warning for warning in combined.warnings)
 
 
+def test_combined_results_put_the_best_match_first(chain) -> None:
+    """Regression: a mobile-distro release note from discovery ranked
+    above Tavily's gaming guides for "popular linux distros for gaming"."""
+    from local_search.retrieval_chain import RetrievalResult, results_combine
+
+    question = "What are popular linux distros for gaming?"
+    combined = results_combine(
+        [
+            RetrievalResult(query=question, status="fresh", provider="discovery", results=(
+                SearchProviderResult(
+                    title="Nura 26.12 Mobile Linux Distro Debuts",
+                    url="https://commandlinux.com/nura",
+                    snippet="A popular mobile distro, not built for gaming.",
+                ),
+            )),
+            RetrievalResult(query=question, status="fresh", provider="tavily", results=(
+                SearchProviderResult(
+                    title="Best Linux Distros for Gaming in 2026",
+                    url="https://androidexperto.com/distros",
+                    snippet="Popular picks: Fedora, Pop!_OS, Nobara.",
+                ),
+                SearchProviderResult(
+                    title="Linux news",
+                    url="https://news.test/",
+                    snippet="Popular Linux distros for gaming this year.",
+                ),
+            )),
+        ],
+        limit=2,
+    )
+
+    assert [r.url for r in combined.results] == [
+        "https://androidexperto.com/distros", "https://commandlinux.com/nura",
+    ]
+
+
 def test_min_results_must_be_positive(chain) -> None:
     with pytest.raises(ValueError):
         chain([], min_results=0)

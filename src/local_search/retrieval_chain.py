@@ -36,6 +36,7 @@ from local_search.outcome_cache import (
     OutcomeCachePolicy,
 )
 from local_search.paths import DATA_ROOT, WEB_ARTIFACTS_DIR
+from local_search.query_relevance import query_chunks, result_rank_key
 from local_search.provider_contract import (
     SearchProviderResponse,
     SearchProviderResult,
@@ -222,11 +223,14 @@ def results_combine(
 ) -> RetrievalResult:
     """Combine the results of several providers into one result.
 
-    Earlier providers come first; a page found by two providers appears
-    once; at most ``limit`` results are kept. Before, the chain used one
-    provider's results: two results from discovery were "enough" and the
-    model answered "popular linux distros for gaming" from one market-share
-    page and a mobile-distro release note.
+    A page found by two providers appears once (the earlier provider's
+    copy). Results are ordered by how well they match the question
+    (``result_rank_key``; ties keep provider order), then cut to
+    ``limit``. Before, the chain used one provider's results: two results
+    from discovery were "enough" and the model answered "popular linux
+    distros for gaming" from one market-share page and a mobile-distro
+    release note, and when combined, discovery's weak note still ranked
+    above Tavily's gaming guides.
     """
     if len(parts) == 1:
         return parts[0]
@@ -242,9 +246,17 @@ def results_combine(
             host = (urlsplit(item.url).hostname or "").lower().removeprefix("www.")
             keys = {_url_key(item.url), f"{host}\n{' '.join(item.title.lower().split())}"}
 
-            if not keys & seen and len(results) < limit:
+            if not keys & seen:
                 seen.update(keys)
                 results.append(item)
+
+    chunks = query_chunks(parts[0].query)
+    # sorted() is stable, so equal matches keep provider order.
+    results = sorted(
+        results,
+        key=lambda item: result_rank_key(chunks, item.snippet, title=item.title),
+        reverse=True,
+    )[:limit]
 
     coverages = [part.coverage or "general" for part in parts]
     coverage = min(coverages, key=lambda value: (
