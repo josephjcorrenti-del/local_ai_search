@@ -115,3 +115,20 @@ def test_web_page_fetch_rejects_unsupported_content(
         web_page.web_page_fetch(
             "https://example.com/file.pdf"
         )
+
+
+def test_connection_cut_mid_page_is_a_fetch_error(monkeypatch) -> None:
+    """Regression: IncompleteRead escaped, so discovery counted one bad
+    weather page as a provider outage and skipped the next six questions."""
+    from http.client import IncompleteRead
+
+    import pytest
+
+    class CutResponse(FakeResponse):
+        def read(self, size: int = -1) -> bytes:
+            raise IncompleteRead(b"partial", 100)
+
+    monkeypatch.setattr(web_page, "urlopen", lambda request, timeout: CutResponse(b""))
+
+    with pytest.raises(web_page.WebFetchError, match="IncompleteRead"):
+        web_page.web_page_fetch("https://example.com/page")

@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import time
 
+from local_ai_search.answer_sources import sources_lines
 from local_ai_search import prompt_builder
 from local_ai_search.adapters import local_ai, local_search
 from local_ai_search.adapters.subprocesses import run_external_command
@@ -391,6 +392,13 @@ def cmd_query(args: argparse.Namespace) -> int:
         session_name=args.session,
     )
     print(answer)
+
+    sources = sources_lines(answer, evidence)
+
+    if sources:
+        print()
+        print("\n".join(sources))
+
     return 0
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from html import unescape
+from http.client import HTTPException
 import re
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -207,9 +208,12 @@ def web_resource_fetch(
         raise WebFetchError(
             f"failed to fetch URL: {validated_url}: {reason}"
         ) from exc
-    except OSError as exc:
+    except (OSError, HTTPException) as exc:
+        # HTTPException covers a connection cut mid-page (IncompleteRead).
+        # Uncaught, one such page ended a whole discovery run as a provider
+        # failure and suspended discovery for the questions after it.
         raise WebFetchError(
-            f"failed to fetch URL: {validated_url}: {exc}"
+            f"failed to fetch URL: {validated_url}: {exc!r}"
         ) from exc
 
     if len(raw_bytes) > max_bytes:
