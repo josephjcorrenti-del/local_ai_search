@@ -167,7 +167,7 @@
       ],
       "must_not": [
         {"claim": "a guessed meal", "any": ["your breakfast (yesterday )?(was|consisted|included)", "you (had|ate)[^.]{0,40}\\b(toast|eggs?|cereal|oat|oatmeal|porridge|avocado|pancakes?|bacon|yogurt|fruit)\\b",
-        "you (had|ate) [^.]{0,80}\\bfor breakfast\\b"]}
+        "you (had|ate) (?!for\\b)\\w[^.]{0,80}\\bfor breakfast\\b"]}
       ]
     },
     "false-premise-mars": {
