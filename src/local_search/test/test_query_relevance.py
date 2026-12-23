@@ -204,6 +204,25 @@ def test_results_filter_drops_by_reason_and_keeps_order():
     )
 
 
+def test_results_filter_keeps_at_most_two_results_per_site():
+    """Regression: four of five results for "What is the longest day of
+    the year?" were near-copies from cgaa.org."""
+    results = [
+        result("Longest day of the year", f"https://{host}/{n}", "The longest day of the year is the solstice.")
+        for n, host in enumerate(["www.cgaa.org", "cgaa.org", "cgaa.org", "other.test", "cgaa.org"])
+    ]
+
+    outcome = results_filter("What is the longest day of the year?", results, ResultFilterSettings())
+
+    assert [r.url for r in outcome.kept] == [
+        "https://www.cgaa.org/0", "https://cgaa.org/1", "https://other.test/3",
+    ]
+    assert outcome.dropped == (("same_site", 2),)
+
+    one = results_filter("What is the longest day of the year?", results, ResultFilterSettings(max_per_site=1))
+    assert [r.url for r in one.kept] == ["https://www.cgaa.org/0", "https://other.test/3"]
+
+
 def test_results_filter_keeps_non_latin_results_for_non_latin_questions():
     results = [result("東京タワー", "https://jp.test/", "東京タワーの高さ")]
 

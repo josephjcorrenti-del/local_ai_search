@@ -315,7 +315,10 @@ class TavilyProvider:
                 message=f"{TAVILY_API_KEY_ENV} is not set",
             )
 
-        max_results = max(1, min(limit, self.settings.max_results))
+        # Tavily charges per search, not per result: ask for max_results
+        # (at least limit) so results dropped by the filter or the per-site
+        # cap leave others to use; the retrieval chain cuts to its limit.
+        max_results = max(1, min(max(limit, self.settings.max_results), 20))
         body = json.dumps(
             {
                 "query": query,

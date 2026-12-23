@@ -14,6 +14,9 @@ cached, so discovery and Tavily are held to the same rules:
   example one written only in a non-Latin script, which the chunk rule
   cannot read) cannot be judged, so its results are not dropped for
   relevance.
+* same site: at most ``max_per_site`` results from one site (host, without
+  "www."), in result order. Four of five Tavily results for "What is the
+  longest day of the year?" were near-copies from cgaa.org.
 """
 
 from __future__ import annotations
@@ -63,12 +66,16 @@ NON_LATIN_LIMIT = 0.3
 REASON_EXCLUDED_DOMAIN = "excluded_domain"
 REASON_NON_LATIN = "non_latin_script"
 REASON_NOT_RELEVANT = "not_relevant"
+REASON_SAME_SITE = "same_site"
+
+DEFAULT_MAX_PER_SITE = 2
 
 
 @dataclass(frozen=True)
 class ResultFilterSettings:
     excluded_domains: tuple[str, ...] = DEFAULT_EXCLUDED_DOMAINS
     latin_script_only: bool = True
+    max_per_site: int = DEFAULT_MAX_PER_SITE
 
 
 @dataclass(frozen=True)
@@ -91,6 +98,11 @@ def domains_parse(value: str) -> tuple[str, ...]:
             domains.append(domain)
 
     return tuple(domains)
+
+
+def site_key(url: str) -> str:
+    """The site a URL belongs to, for the per-site cap: its host without "www."."""
+    return (urlsplit(url).hostname or "").lower().rstrip(".").removeprefix("www.")
 
 
 def domain_excluded(url: str, domains: Iterable[str]) -> bool:
@@ -129,6 +141,7 @@ def results_filter(
     kept: list[SearchProviderResult] = []
     dropped: Counter[str] = Counter()
     dropped_urls: list[tuple[str, str]] = []
+    per_site: Counter[str] = Counter()
 
     for result in results:
         if domain_excluded(result.url, settings.excluded_domains):
@@ -142,7 +155,10 @@ def results_filter(
             best_passage_score(chunks, result.snippet, title=result.title),
         ):
             reason = REASON_NOT_RELEVANT
+        elif per_site[site_key(result.url)] >= settings.max_per_site:
+            reason = REASON_SAME_SITE
         else:
+            per_site[site_key(result.url)] += 1
             kept.append(result)
             continue
 

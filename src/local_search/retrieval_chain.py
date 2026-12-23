@@ -41,7 +41,12 @@ from local_search.provider_contract import (
     SearchProviderResponse,
     SearchProviderResult,
 )
-from local_search.result_filter import FilterOutcome, dropped_text
+from local_search.result_filter import (
+    DEFAULT_MAX_PER_SITE,
+    FilterOutcome,
+    dropped_text,
+    site_key,
+)
 from local_search.provider_state import (
     ProviderHealthPolicy,
     ProviderStateStore,
@@ -220,6 +225,7 @@ def results_combine(
     parts: Sequence[RetrievalResult],
     *,
     limit: int,
+    max_per_site: int = DEFAULT_MAX_PER_SITE,
 ) -> RetrievalResult:
     """Combine the results of several providers into one result.
 
@@ -230,10 +236,20 @@ def results_combine(
     from discovery were "enough" and the model answered "popular linux
     distros for gaming" from one market-share page and a mobile-distro
     release note, and when combined, discovery's weak note still ranked
-    above Tavily's gaming guides.
+    above Tavily's gaming guides. At most ``max_per_site`` results come
+    from one site, across providers.
+
+    One provider's results keep its order and are only cut (Tavily is
+    asked for more results than are used); a cut result is saved anew.
     """
     if len(parts) == 1:
-        return parts[0]
+        part = parts[0]
+        results = _site_capped(part.results, max_per_site)[:limit]
+
+        if results == part.results:
+            return part
+
+        return replace(part, results=results, artifact_path=None)
 
     seen: set[str] = set()
     results: list[SearchProviderResult] = []
@@ -243,8 +259,10 @@ def results_combine(
             # The same page often has two URLs on one site (fosspost.org
             # served one article at /coding/... and at /...); the same site
             # and title count as one page.
-            host = (urlsplit(item.url).hostname or "").lower().removeprefix("www.")
-            keys = {_url_key(item.url), f"{host}\n{' '.join(item.title.lower().split())}"}
+            keys = {
+                _url_key(item.url),
+                f"{site_key(item.url)}\n{' '.join(item.title.lower().split())}",
+            }
 
             if not keys & seen:
                 seen.update(keys)
@@ -252,10 +270,15 @@ def results_combine(
 
     chunks = query_chunks(parts[0].query)
     # sorted() is stable, so equal matches keep provider order.
-    results = sorted(
-        results,
-        key=lambda item: result_rank_key(chunks, item.snippet, title=item.title),
-        reverse=True,
+    results = _site_capped(
+        tuple(
+            sorted(
+                results,
+                key=lambda item: result_rank_key(chunks, item.snippet, title=item.title),
+                reverse=True,
+            )
+        ),
+        max_per_site,
     )[:limit]
 
     coverages = [part.coverage or "general" for part in parts]
@@ -290,6 +313,24 @@ def results_combine(
         warnings=tuple(warnings),
         dropped=tuple(sorted(dropped.items())),
     )
+
+
+def _site_capped(
+    results: tuple[SearchProviderResult, ...],
+    max_per_site: int,
+) -> tuple[SearchProviderResult, ...]:
+    """The results, keeping at most ``max_per_site`` from any one site."""
+    per_site: Counter[str] = Counter()
+    kept: list[SearchProviderResult] = []
+
+    for item in results:
+        site = site_key(item.url)
+
+        if per_site[site] < max_per_site:
+            per_site[site] += 1
+            kept.append(item)
+
+    return tuple(kept)
 
 
 def _combined_persist(
@@ -396,6 +437,7 @@ def retrieve(
     indexer: Indexer | None = None,
     stale_lookup: StaleLookup | None = None,
     min_results: int = 1,
+    max_per_site: int = DEFAULT_MAX_PER_SITE,
     freshness_critical: bool | None = None,
     result_filter: ResultFilter | None = None,
 ) -> RetrievalResult:
@@ -452,7 +494,9 @@ def retrieve(
         nonlocal best_partial
 
         collected.append(candidate)
-        combined = results_combine(collected, limit=limit)
+        combined = results_combine(
+            collected, limit=limit, max_per_site=max_per_site
+        )
 
         if len(combined.results) >= min_results:
             return _combined_persist(

@@ -124,7 +124,8 @@ def test_request_uses_bearer_auth_and_bounded_options(make_tavily) -> None:
     assert body == {
         "query": "python 3.14",
         "search_depth": "basic",
-        "max_results": 5,
+        # A larger limit asks for more, up to Tavily's maximum of 20.
+        "max_results": 20,
         "include_answer": False,
         "include_raw_content": False,
         "include_images": False,
@@ -132,6 +133,16 @@ def test_request_uses_bearer_auth_and_bounded_options(make_tavily) -> None:
     }
     assert "api_key" not in body
     assert timeout == 20.0
+
+
+def test_request_asks_for_max_results_even_with_a_smaller_limit(make_tavily) -> None:
+    """The credit cost is per search, so a search asks for max_results and
+    the retrieval chain keeps what it needs."""
+    provider = make_tavily(HttpResponse(200, {}, ok_body(RESULTS)))
+
+    provider.search("python 3.14", limit=2)
+
+    assert provider.fake_transport.calls[0][1]["max_results"] == 5
 
 
 def test_api_key_is_not_in_repr(make_tavily) -> None:

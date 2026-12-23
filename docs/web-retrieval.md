@@ -77,11 +77,12 @@ min_results = 5          # fewer relevant results than this tries the next provi
 discovery_enabled = true
 excluded_domains = facebook.com, instagram.com, ...   # see Result filtering
 latin_script_only = true
+max_results_per_site = 2  # one site cannot fill the evidence
 
 [tavily]
 enabled = true
 search_depth = basic     # basic = 1 credit, advanced = 2
-max_results = 5
+max_results = 10         # per search, same cost; the chain uses at most 5
 timeout_seconds = 20
 monthly_credit_budget = 950
 freshness_reserve = 100
@@ -170,8 +171,9 @@ questions) need about half of their chunks and half of each chunk. Plurals are r
 them are not: "in Minecraft" makes Minecraft required.
 
 The rule is measured against hand-labeled results in
-`evaluation/relevance_labels.json` (`test_relevance_labels.py`): it keeps 78
-of 82 good results and 31 of 52 junk ones (before 2026-12-23: 80 and 48).
+`evaluation/relevance_labels.json` (`test_relevance_labels.py`): it keeps 83
+of 89 good results and 31 of 55 junk ones (before 2026-12-23, on the first
+134 labels: 80 of 82 and 48 of 52).
 Most remaining junk cannot be told apart by words: a company that shares
 the topic's name (Abacus), pages in another language, other people's
 posts for a personal question.
@@ -192,6 +194,14 @@ never used as evidence (social media, homework-answer farms). They are also
 sent to Tavily as `exclude_domains`, so they do not take result slots, and
 discovery never fetches them. An empty value excludes nothing; leaving the
 option out uses the built-in list.
+
+**One site.** `[retrieval] max_results_per_site` (2) keeps at most that
+many results from one site (host without "www."), in each provider's
+results and again when providers' results are combined. Four of five
+results for "What is the longest day of the year?" were near-copies from
+cgaa.org, some contradicting the others. Tavily is asked for
+`max_results` (10) per search, at the same credit cost, so capped or
+filtered results leave others to use; the chain uses at most five.
 
 **Language.** `[tavily] language = en` asks Tavily to return only English
 results. `[retrieval] latin_script_only` drops results from any provider

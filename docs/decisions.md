@@ -1031,3 +1031,17 @@ results (89 good) with ten Tavily results added for the winter tea and
   ranked above junk 20 times and below 6 (passage score alone: 6 and 2,
   43 ties). Ties keep provider order. Single-provider results keep the
   provider's order.
+
+## 2026-12-23 - At most two results per site
+
+Four of five Tavily results for "What is the longest day of the year?"
+were near-copies from cgaa.org, some contradicting each other, so five
+sources were really one. The result filter now keeps at most
+`[retrieval] max_results_per_site` (2) results per site (host without
+"www.") in each provider's results, dropped as `same_site` (shown by
+`trace`), and combining applies the cap across providers.
+
+Tavily is now asked for `max_results = 10` per search: its credit cost is
+per search (basic: 1), so the extra results replace capped or filtered
+ones at no cost, and the chain still uses at most five. Discovery's
+request size is unchanged, since its limit also sets how much it crawls.

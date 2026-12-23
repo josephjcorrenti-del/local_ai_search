@@ -376,13 +376,13 @@ def test_too_few_results_falls_through_to_next_provider(chain) -> None:
 
     result = chain([thin, general], min_results=2)
 
-    # The later provider adds to the earlier one's results.
+    # The later provider adds to the earlier one's results; all of its
+    # results share one site, so only two are used.
     assert result.provider == "discovery+tavily"
     assert [r.url for r in result.results] == [
         "https://discovery.test/0",
         "https://tavily.test/0",
         "https://tavily.test/1",
-        "https://tavily.test/2",
     ]
     assert [a.outcome for a in result.attempts] == ["results", "results"]
 
@@ -488,6 +488,41 @@ def test_combined_results_put_the_best_match_first(chain) -> None:
     assert [r.url for r in combined.results] == [
         "https://androidexperto.com/distros", "https://commandlinux.com/nura",
     ]
+
+
+def test_combined_results_keep_at_most_two_per_site(chain) -> None:
+    """Regression: four of five results for "What is the longest day of
+    the year?" came from cgaa.org."""
+    from local_search.retrieval_chain import RetrievalResult, results_combine
+
+    def part(provider, urls):
+        return RetrievalResult(
+            query="longest day", status="fresh", provider=provider,
+            artifact_path=None,
+            results=tuple(SearchProviderResult(title=u, url=u, snippet="the longest day") for u in urls),
+        )
+
+    combined = results_combine(
+        [
+            part("discovery", ["https://www.cgaa.org/a"]),
+            part("tavily", ["https://cgaa.org/b", "https://cgaa.org/c", "https://other.test/d"]),
+        ],
+        limit=5,
+    )
+    assert [r.url for r in combined.results] == [
+        "https://www.cgaa.org/a", "https://cgaa.org/b", "https://other.test/d",
+    ]
+
+    # One provider's results keep their order and are only capped and cut.
+    single = results_combine(
+        [part("tavily", ["https://cgaa.org/a", "https://cgaa.org/b", "https://cgaa.org/c",
+                         "https://b.test/", "https://c.test/", "https://d.test/", "https://e.test/"])],
+        limit=5,
+    )
+    assert [r.url for r in single.results] == [
+        "https://cgaa.org/a", "https://cgaa.org/b", "https://b.test/", "https://c.test/", "https://d.test/",
+    ]
+    assert single.artifact_path is None
 
 
 def test_min_results_must_be_positive(chain) -> None:

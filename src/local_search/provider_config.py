@@ -15,6 +15,7 @@ from local_search.discovery import DiscoveryProvider
 from local_search.provider_usage import ProviderUsageLedger
 from local_search.result_filter import (
     DEFAULT_EXCLUDED_DOMAINS,
+    DEFAULT_MAX_PER_SITE,
     ResultFilterSettings,
     domains_parse,
     results_filter,
@@ -40,17 +41,22 @@ class RetrievalSettings:
     discovery_enabled: bool = True
     excluded_domains: tuple[str, ...] = DEFAULT_EXCLUDED_DOMAINS
     latin_script_only: bool = True
+    max_results_per_site: int = DEFAULT_MAX_PER_SITE
 
     @property
     def result_filter_settings(self) -> ResultFilterSettings:
         return ResultFilterSettings(
             excluded_domains=self.excluded_domains,
             latin_script_only=self.latin_script_only,
+            max_per_site=self.max_results_per_site,
         )
 
     def __post_init__(self) -> None:
         if self.min_results < 1:
             raise ValueError("[retrieval] min_results must be at least 1")
+
+        if self.max_results_per_site < 1:
+            raise ValueError("[retrieval] max_results_per_site must be at least 1")
 
 
 def _parser_load(config_path: Path | None) -> configparser.ConfigParser:
@@ -74,6 +80,9 @@ def retrieval_settings_load(config_path: Path | None = None) -> RetrievalSetting
             DEFAULT_EXCLUDED_DOMAINS if excluded is None else domains_parse(excluded)
         ),
         latin_script_only=section.getboolean("latin_script_only", True),
+        max_results_per_site=section.getint(
+            "max_results_per_site", DEFAULT_MAX_PER_SITE
+        ),
     )
 
 
