@@ -18,6 +18,7 @@ available, an ``unavailable`` result explains why.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
@@ -25,6 +26,7 @@ import os
 from pathlib import Path
 import re
 import time
+from urllib.parse import urlsplit
 from typing import Any, Literal
 
 from local_search.log import log_event
@@ -205,6 +207,112 @@ def _age_text(seconds: float) -> str:
     return f"{int(seconds // 86_400)} days"
 
 
+_COVERAGE_ORDER = ("general", "familiar", "historical")
+
+
+def _url_key(url: str) -> str:
+    split = urlsplit(url)
+    return f"{(split.hostname or '').lower()}{split.path.rstrip('/')}?{split.query}"
+
+
+def results_combine(
+    parts: Sequence[RetrievalResult],
+    *,
+    limit: int,
+) -> RetrievalResult:
+    """Combine the results of several providers into one result.
+
+    Earlier providers come first; a page found by two providers appears
+    once; at most ``limit`` results are kept. Before, the chain used one
+    provider's results: two results from discovery were "enough" and the
+    model answered "popular linux distros for gaming" from one market-share
+    page and a mobile-distro release note.
+    """
+    if len(parts) == 1:
+        return parts[0]
+
+    seen: set[str] = set()
+    results: list[SearchProviderResult] = []
+
+    for part in parts:
+        for item in part.results:
+            # The same page often has two URLs on one site (fosspost.org
+            # served one article at /coding/... and at /...); the same site
+            # and title count as one page.
+            host = (urlsplit(item.url).hostname or "").lower().removeprefix("www.")
+            keys = {_url_key(item.url), f"{host}\n{' '.join(item.title.lower().split())}"}
+
+            if not keys & seen and len(results) < limit:
+                seen.update(keys)
+                results.append(item)
+
+    coverages = [part.coverage or "general" for part in parts]
+    coverage = min(coverages, key=lambda value: (
+        _COVERAGE_ORDER.index(value) if value in _COVERAGE_ORDER else len(_COVERAGE_ORDER)
+    ))
+    part_coverage_warnings = {
+        warning for part in parts for warning in coverage_warnings(part.coverage or "general")
+    }
+    warnings = list(coverage_warnings(coverage))
+
+    for part in parts:
+        for warning in part.warnings:
+            if warning not in part_coverage_warnings and warning not in warnings:
+                warnings.append(warning)
+
+    dropped: Counter[str] = Counter()
+
+    for part in parts:
+        dropped.update(dict(part.dropped))
+
+    fetched = [part.fetched_at for part in parts if part.fetched_at is not None]
+
+    return RetrievalResult(
+        query=parts[0].query,
+        status="fresh" if any(part.status == "fresh" for part in parts) else "cached",
+        provider="+".join(dict.fromkeys(part.provider or "unknown" for part in parts)),
+        results=tuple(results),
+        # The oldest part, so freshness is never overstated.
+        fetched_at=min(fetched) if fetched else None,
+        coverage=coverage,
+        warnings=tuple(warnings),
+        dropped=tuple(sorted(dropped.items())),
+    )
+
+
+def _combined_persist(
+    result: RetrievalResult,
+    *,
+    artifact_dir: Path,
+) -> RetrievalResult:
+    """Save a combined result so evidence can load it.
+
+    Each provider's own results were already saved and indexed; the
+    combined artifact is not indexed again, so the index holds no copies.
+    """
+    if result.artifact_path is not None or not result.results:
+        return result
+
+    artifact_path, _, warnings = _results_persist(
+        SearchProviderResponse(
+            provider=result.provider or "combined",
+            query=result.query,
+            outcome="results",
+            results=result.results,
+        ),
+        fetched_at=result.fetched_at or datetime.now(timezone.utc),
+        artifact_dir=artifact_dir,
+        indexer=lambda path: {"status": "not_indexed_combined"},
+    )
+
+    return replace(
+        result,
+        artifact_path=artifact_path,
+        index_status="not_indexed_combined",
+        warnings=result.warnings + tuple(warnings),
+    )
+
+
 def _results_persist(
     response: SearchProviderResponse,
     *,
@@ -321,19 +429,26 @@ def retrieve(
     attempts: list[ProviderAttempt] = []
     saw_zero_results = False
     best_partial: RetrievalResult | None = None
+    collected: list[RetrievalResult] = []
 
     def sufficient(candidate: RetrievalResult) -> RetrievalResult | None:
-        """Return the result to use now, or hold it as a partial answer."""
+        """Return the result to use now, or hold it as a partial answer.
+
+        Results from every provider so far are combined, so a later
+        provider adds to an earlier one's partial results.
+        """
         nonlocal best_partial
 
-        if len(candidate.results) >= min_results:
-            return replace(candidate, attempts=tuple(attempts))
+        collected.append(candidate)
+        combined = results_combine(collected, limit=limit)
 
-        if best_partial is None or len(candidate.results) > len(
-            best_partial.results
-        ):
-            best_partial = candidate
+        if len(combined.results) >= min_results:
+            return _combined_persist(
+                replace(combined, attempts=tuple(attempts)),
+                artifact_dir=artifact_dir,
+            )
 
+        best_partial = combined
         return None
 
     def results_filtered(
@@ -523,6 +638,7 @@ def retrieve(
 
     if best_partial is not None:
         count = len(best_partial.results)
+        best_partial = _combined_persist(best_partial, artifact_dir=artifact_dir)
         result = replace(
             best_partial,
             attempts=tuple(attempts),

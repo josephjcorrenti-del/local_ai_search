@@ -18,7 +18,11 @@ order:
 2. **Tavily**: a paid general-web search API, used once at the end.
 
 A later provider is used only when the earlier ones return fewer than
-`[retrieval] min_results` relevant results.
+`[retrieval] min_results` relevant results (default 5, the evidence limit).
+Its results are added to the earlier ones: earlier providers first, a page
+found twice kept once, at most the requested limit. The combined results
+are saved as their own artifact (not indexed again) so the evidence can
+load them; the source shows as, for example, `discovery+tavily`.
 
 ## Commands
 
@@ -69,7 +73,7 @@ To turn Tavily off, set `[tavily] enabled = false`. Discovery still runs.
 
 ```ini
 [retrieval]
-min_results = 2          # fewer relevant results than this tries the next provider
+min_results = 5          # fewer relevant results than this tries the next provider; results are combined
 discovery_enabled = true
 excluded_domains = facebook.com, instagram.com, ...   # see Result filtering
 latin_script_only = true

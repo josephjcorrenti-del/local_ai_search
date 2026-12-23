@@ -376,8 +376,14 @@ def test_too_few_results_falls_through_to_next_provider(chain) -> None:
 
     result = chain([thin, general], min_results=2)
 
-    assert result.provider == "tavily"
-    assert len(result.results) == 3
+    # The later provider adds to the earlier one's results.
+    assert result.provider == "discovery+tavily"
+    assert [r.url for r in result.results] == [
+        "https://discovery.test/0",
+        "https://tavily.test/0",
+        "https://tavily.test/1",
+        "https://tavily.test/2",
+    ]
     assert [a.outcome for a in result.attempts] == ["results", "results"]
 
 
@@ -396,13 +402,56 @@ def test_partial_results_are_used_when_nothing_better_exists(chain) -> None:
     assert [a.outcome for a in result.attempts] == ["results", "unavailable"]
 
 
-def test_largest_partial_result_wins(chain) -> None:
+def test_partial_results_are_combined(chain) -> None:
+    """Regression: "popular linux distros for gaming" got two discovery
+    results and never asked Tavily; now partial results add up."""
     result = chain(
         [CountedProvider("a", 1), CountedProvider("b", 2)],
-        min_results=3,
+        min_results=5,
     )
 
-    assert result.provider == "b"
+    assert result.provider == "a+b"
+    assert len(result.results) == 3
+    assert "only 3 results found; 5 were wanted" in result.warnings
+    # The combined results are saved so evidence can load them.
+    assert result.artifact_path is not None and result.artifact_path.exists()
+
+
+def test_combined_results_skip_duplicates_and_respect_the_limit(chain) -> None:
+    from local_search.retrieval_chain import RetrievalResult, results_combine
+
+    def part(provider, urls, coverage):
+        return RetrievalResult(
+            query="q", status="fresh", provider=provider, coverage=coverage,
+            results=tuple(SearchProviderResult(title=u, url=u, snippet="s") for u in urls),
+        )
+
+    combined = results_combine(
+        [
+            part("discovery", ["https://a.test/x/", "https://b.test/"], "familiar"),
+            part("tavily", ["https://A.test/x", "https://c.test/", "https://d.test/"], "general"),
+        ],
+        limit=3,
+    )
+
+    assert [r.url for r in combined.results] == [
+        "https://a.test/x/", "https://b.test/", "https://c.test/",
+    ]
+
+    same_title = results_combine(
+        [
+            RetrievalResult(query="q", status="fresh", provider="discovery", results=(
+                SearchProviderResult(title="Popular Distros", url="https://fosspost.org/coding/d/", snippet="s"),)),
+            RetrievalResult(query="q", status="fresh", provider="tavily", results=(
+                SearchProviderResult(title="Popular  distros", url="https://www.fosspost.org/d", snippet="s"),
+                SearchProviderResult(title="Popular Distros", url="https://other.test/d", snippet="s"),)),
+        ],
+        limit=5,
+    )
+    assert [r.url for r in same_title.results] == ["https://fosspost.org/coding/d/", "https://other.test/d"]
+    # General web search was used, so the "known sites only" warning goes.
+    assert combined.coverage == "general"
+    assert not any("already known" in warning for warning in combined.warnings)
 
 
 def test_min_results_must_be_positive(chain) -> None:

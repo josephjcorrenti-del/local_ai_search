@@ -36,7 +36,7 @@ PROVIDER_USAGE_PATH = RETRIEVAL_STATE_DIR / "provider_usage.json"
 class RetrievalSettings:
     """Options from the [retrieval] section of config.ini."""
 
-    min_results: int = 2
+    min_results: int = 5
     discovery_enabled: bool = True
     excluded_domains: tuple[str, ...] = DEFAULT_EXCLUDED_DOMAINS
     latin_script_only: bool = True
@@ -68,7 +68,7 @@ def retrieval_settings_load(config_path: Path | None = None) -> RetrievalSetting
     section = parser["retrieval"]
     excluded = section.get("excluded_domains")
     return RetrievalSettings(
-        min_results=section.getint("min_results", 2),
+        min_results=section.getint("min_results", 5),
         discovery_enabled=section.getboolean("discovery_enabled", True),
         excluded_domains=(
             DEFAULT_EXCLUDED_DOMAINS if excluded is None else domains_parse(excluded)
