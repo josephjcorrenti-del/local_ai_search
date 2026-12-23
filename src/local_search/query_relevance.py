@@ -94,6 +94,12 @@ ASKING_WORDS = frozenset(
         # Educ." in a reference list, and good pages say "height".
         "high", "far", "long", "tall", "fast", "old", "big", "large",
         "heavy", "deep", "wide", "often",
+        # Requests: "can you recommend a tea for winter" is about [tea]
+        # [winter]; as a topic word, "recommend" rejected all five tea
+        # guides Tavily found, since guides say "best", not "recommend".
+        "recommend", "recommends", "recommended", "recommendation",
+        "recommendations", "suggest", "suggests", "suggested", "suggestion",
+        "suggestions",
     }
 )
 

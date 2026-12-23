@@ -107,6 +107,10 @@ RELEVANCE_CASES = [
      "Browse authentic cats stock photos, high-res images, and pictures.", False),
     ("How high can a cat jump?", "How High Can Cats Jump? - Fluffy Tamer",
      "According to experts, the average cat can jump up to six times its height.", True),
+    # Regression: "recommend" was a topic word and rejected every tea guide.
+    ("Can you recommend a tea that for winter?",
+     "Seasonal Teas: Top 10 Best Teas For Winter And Summer", "", True),
+    ("Can you suggest a tea for winter?", "Winter tires buying guide", "", False),
 ]
 
 

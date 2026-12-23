@@ -504,6 +504,7 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [ ] the AND rule costs synonyms: "are people converting to windows 11" now keeps 1 result (pages say "adopting" or "moving")
 - [ ] words cannot separate a name collision: with good abacus pages now indexed, discovery returns two abacus guides and one goabacus.com IT page. Candidates: a small-model relevance check, or down-ranking sites whose other pages are off topic
 - [x] combine providers' results up to 5 (`min_results = 5`): "What are popular linux distros for gaming?" stopped at two discovery results (a market-share page and a mobile-distro release note) and never asked Tavily
+- [ ] misspelled words are required topic words, so a typo rejects every result ("what frantise is concerned about winter coming": no page says "frantise"; Tavily's results were off-topic anyway, so the filter was right). Options: let the model correct spelling before the search, or drop a word that no result contains
 - [ ] combined results keep provider order, so a weak discovery result ranks above better Tavily ones (the Nura mobile-distro note was [2] for the gaming question); consider ordering by passage score
 - [ ] with `min_results = 5`, Tavily runs whenever discovery finds fewer than five; watch the monthly credits (36 of 950 on 2026-12-23)
 - [x] list the sources under each `local-ai-search` answer: number, title, and link, with uncited sources marked "(not cited)"
