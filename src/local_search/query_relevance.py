@@ -379,12 +379,56 @@ def chunk_words_found(
     )
 
 
-def score_relevant(chunks: tuple[tuple[str, ...], ...], score: PassageScore) -> bool:
-    """True when a passage covers every name chunk and enough chunks."""
+def title_carries_topic(chunks: tuple[tuple[str, ...], ...], title: str) -> bool:
+    """True when a title covers all chunks but one, with two or more words.
+
+    Questions often word the topic differently from the answer: "are
+    people converting to windows 11" is answered by "Users are finally
+    switching over to Windows 11" and "Windows 11 has finally taken
+    over", which never say "people converting". A title that carries the
+    rest of the topic marks the page as about it. One title word is not
+    enough: "minecraft" alone kept an oak fence recipe for "where do i
+    find oak logs in minecraft", and "prejudice" kept Mr Darcy pages.
+    """
+    present = {word_normalize(word) for word in text_words(title)}
+    covered = 0
+    words = 0
+
+    for chunk in chunks:
+        found = sum(1 for word in chunk if word in present)
+
+        if found >= chunk_required(len(chunk), len(chunks)):
+            covered += 1
+            words += found
+
+    return covered >= len(chunks) - 1 and words >= 2
+
+
+def score_relevant(
+    chunks: tuple[tuple[str, ...], ...],
+    score: PassageScore,
+    *,
+    title: str | None = None,
+) -> bool:
+    """True when a passage covers every name chunk and enough chunks.
+
+    With a title, a two- or three-chunk question may miss one chunk when
+    the title carries the rest (see title_carries_topic). On the labeled
+    results (evaluation/relevance_labels.json) that kept 8 more good
+    results and 3 more junk; partial matches rank below full ones
+    (result_rank_key compares chunks covered first).
+    """
+    if not chunks or score.keys < len(chunk_key_words(chunks)):
+        return False
+
+    if score.covered >= chunks_needed(len(chunks)):
+        return True
+
     return (
-        bool(chunks)
-        and score.keys >= len(chunk_key_words(chunks))
-        and score.covered >= chunks_needed(len(chunks))
+        title is not None
+        and 2 <= len(chunks) <= 3
+        and score.covered >= len(chunks) - 1
+        and title_carries_topic(chunks, title)
     )
 
 
@@ -419,4 +463,8 @@ def text_relevant(
 ) -> bool:
     """True when the title plus any single line of the text covers the question."""
     chunks = query_chunks(query)
-    return score_relevant(chunks, best_passage_score(chunks, content_text, title=title))
+    return score_relevant(
+        chunks,
+        best_passage_score(chunks, content_text, title=title),
+        title=title,
+    )

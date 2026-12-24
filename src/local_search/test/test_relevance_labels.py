@@ -15,6 +15,13 @@ that for winter?" (5 good) and "what franchise is concerned about winter
 coming" (2 good). Letting a three-chunk question miss one chunk kept 2
 more good and 4 more junk (Walking Dead and restaurant franchises), so
 every chunk is still required.
+
+2026-12-24: 25 results added: five from Exa for "are people converting
+to windows 11" (4 good, all dropped: none says "people converting") and
+20 junk Wikipedia articles (Mars, franchise). With the old rule: 83 of 93
+good, 31 of 76 junk. Letting a two- or three-chunk question miss one
+chunk when the title carries the rest with two or more words: 91 good,
+34 junk (Windows 11 on a PS5, the German chip.de page, Walking Dead).
 """
 
 import json
@@ -39,9 +46,9 @@ def _kept_counts() -> tuple[int, int, int, int]:
 def test_rule_keeps_good_results_and_drops_junk() -> None:
     good_kept, good_total, junk_kept, junk_total = _kept_counts()
 
-    assert (good_total, junk_total) == (89, 55)
-    assert good_kept >= 83
-    assert junk_kept <= 31
+    assert (good_total, junk_total) == (93, 76)
+    assert good_kept >= 91
+    assert junk_kept <= 34
 
 
 def test_cat_jump_keeps_jumping_pages_and_drops_stock_photos() -> None:

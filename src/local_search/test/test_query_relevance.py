@@ -95,10 +95,14 @@ RELEVANCE_CASES = [
     ("Linux Mint", "Mint tea", "Fresh mint leaves in hot water.", False),
     ("Linux Mint", "Linux Mint", "A Linux distribution based on Ubuntu.", True),
     # Every word of a two-word chunk is required since 2026-12-23: the
-    # synonym "moving" no longer stands in for "converting". The accepted
-    # cost of dropping "cat" alone for [cat jump] (relevance_labels.json).
+    # synonym "moving" no longer stands in for "converting". Since
+    # 2026-12-24 a title that carries the rest of the topic ("people",
+    # "windows 11") may miss that chunk, so this page is kept again.
     ("are people converting to windows 11",
-     "3 reasons people are moving from Windows 11 back to Windows 10", "", False),
+     "3 reasons people are moving from Windows 11 back to Windows 10", "", True),
+    # Without such a title the chunk is still required.
+    ("are people converting to windows 11",
+     "", "3 reasons people are moving from Windows 11 back to Windows 10", False),
     ("are people converting to windows 11",
      "People converting to Windows 11 slowly", "", True),
     # Regression: stock photos of cats answered "how high can a cat jump".
@@ -322,3 +326,20 @@ def test_search_text_keeps_topic_words_as_written():
     assert query_search_text("what does chmod 600 do") == "chmod 600"
     # Only asking words: they are the topic.
     assert query_search_text("how does it work") == "work"
+
+
+def test_title_carrying_the_topic_may_miss_one_chunk():
+    from local_search.query_relevance import text_relevant
+
+    question = "are people converting to windows 11"
+    snippet = "Windows 11's market share is now at 73 percent."
+
+    assert text_relevant(question, snippet, title="Windows 11 has finally taken over")
+    # Without the title carrying "windows 11", the missing chunk drops it.
+    assert not text_relevant(question, snippet, title="Market report")
+    # One title word is not enough.
+    assert not text_relevant(
+        "Where do i find oak logs in minecraft?",
+        "Craft a fence from planks in Minecraft.",
+        title="How to make a fence in Minecraft",
+    )

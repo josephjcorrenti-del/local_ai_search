@@ -1161,3 +1161,30 @@ Exa (the backup candidate since 2026-10-23) is added after Tavily
   (TechRadar, PCWorld, Windows Central, The Register, chip.de); all five
   were dropped by the relevance filter for lacking "converting", the
   known AND-rule problem, not Exa's.
+
+## 2026-12-24 - A title that carries the topic may miss one chunk
+
+The relevance rule required every chunk of a short question in one
+passage (title plus one line). Questions word the topic differently from
+answers: Exa's five pages for "are people converting to windows 11"
+(TechRadar "Users are finally switching over to Windows 11", PCWorld
+"Windows 11 has finally taken over", ...) were all dropped for lacking
+[people converting].
+
+Now a two- or three-chunk question may miss one chunk when the title
+covers every other chunk with at least two words (`title_carries_topic`).
+One word was not enough: "minecraft" kept an oak fence recipe for "where
+do i find oak logs in minecraft" and "prejudice" kept Mr Darcy pages.
+
+- Labels: 25 added (the five Exa pages, 4 good; 20 junk Wikipedia
+  articles for Mars and the franchise riddle), 169 in all. Old rule: 83
+  of 93 good, 31 of 76 junk. New: 91 good, 34 junk (Windows 11 on a PS5,
+  the German chip.de page, a Walking Dead franchise page).
+- Tried and rejected: either chunk enough for two-chunk questions (90
+  good, 42 junk: Field of Mars, Jane Austen blog posts).
+- Partial matches rank below full ones (`result_rank_key` compares
+  chunks covered first), so they fill slots rather than displace.
+- Applies to provider results, discovery pages and the retrieval
+  evaluation; discovery's known-source seeds (no title) are unchanged.
+- The Wikipedia results dropped for Mars and the franchise riddle were
+  junk (Field of Mars, Le Mars in Iowa, Hellraiser); the filter was right.

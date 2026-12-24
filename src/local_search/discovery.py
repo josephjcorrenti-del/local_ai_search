@@ -807,7 +807,7 @@ class _DiscoveryRun:
             "words_missing": missing,
         }
 
-        if not score_relevant(self.chunks, passage):
+        if not score_relevant(self.chunks, passage, title=verdict["title"]):
             log_event(
                 "discovery.page",
                 url=page["url"],

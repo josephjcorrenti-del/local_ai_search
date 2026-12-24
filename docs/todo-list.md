@@ -704,6 +704,8 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [x] Exa as a second paid provider after Tavily, at most one paid search per question (`local_search/exa.py`, `[exa]`, budget $9.50 a month)
 - [ ] decide whether Exa should take some searches while Tavily still has budget (sub-searches, or alternating), once the credit watch shows the daily rate
 - [ ] `local-search status` should show Exa's spending (dollars this month) next to Tavily's credits
+- [x] loosen the relevance rule: a title carrying the rest of the topic may miss one chunk (labels: good 83 -> 91 of 93, junk 31 -> 34 of 76)
+- [ ] partial matches still count toward `min_results`, so they can stop Tavily from running; measure whether they should count less
 - [ ] search plans vary even with a fixed seed (franchise: "Game of Thrones winter coming" in one run, "franchise associated with winter" in the next); the weaker plan found winteriscoming.net news pages and the answer named Star Trek
 - [ ] the sub-question trigger counts sources, not relevant ones: "who was the first governor of the mars colony?" had 3 sources (For All Mankind wiki, ancient Rome, a blog) and was not split
 - [ ] give the model today's date for time-critical questions: "What is the weather in Philadelphia today?" got pages from different days and the prompt has no date

@@ -153,6 +153,7 @@ def results_filter(
         elif chunks and not score_relevant(
             chunks,
             best_passage_score(chunks, result.snippet, title=result.title),
+            title=result.title,
         ):
             reason = REASON_NOT_RELEVANT
         elif per_site[site_key(result.url)] >= settings.max_per_site:
