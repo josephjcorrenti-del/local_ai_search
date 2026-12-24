@@ -8,6 +8,7 @@ from local_search.discovery import (
     DiscoveryPolicy,
     DiscoveryProvider,
     HostThrottle,
+    _DiscoveryRun,
     query_terms,
     snippet_select,
 )
@@ -347,6 +348,47 @@ def test_run_time_budget_stops_discovery(make_provider) -> None:
     provider.search(QUERY, limit=10)
 
     assert len(provider.web.requests) < 6
+
+
+def test_slow_pages_cannot_overrun_the_time_budget(make_provider) -> None:
+    # Every request takes 3 s. Before, the budget was checked only between
+    # requests, so a run could end a whole request timeout late (28.7 s
+    # for a 30 s budget plus waits).
+    policy = DiscoveryPolicy(
+        max_run_seconds=8.0, request_timeout_seconds=10.0, min_request_interval_seconds=1.0
+    )
+    provider = make_provider(policy=policy)
+    clock = provider.fake_clock
+    web = provider.fetcher
+    started: list[tuple[float, float]] = []
+
+    def slow(url, **kwargs):
+        started.append((clock.now, kwargs["timeout_seconds"]))
+        clock.now += min(3.0, kwargs["timeout_seconds"])
+        return web(url, **kwargs)
+
+    provider.fetcher = slow
+    provider.search(QUERY, limit=10)
+
+    assert started
+    # Each request may use only the time left, and none starts with less
+    # than a second left.
+    assert all(at + timeout <= 8.0 for at, timeout in started)
+    assert all(8.0 - at >= 1.0 for at, _ in started)
+    assert clock.now <= 8.0
+
+
+def test_robots_is_not_fetched_without_time_left(make_provider) -> None:
+    provider = make_provider(policy=DiscoveryPolicy(max_run_seconds=2.0))
+    run = _DiscoveryRun(provider, QUERY, 5)
+    provider.fake_clock.now += 1.5
+
+    rules = run.robots_get("https://news.test/python")
+
+    assert rules.disallow_all
+    assert provider.web.requests == []
+    # Not remembered: a later run reads robots.txt normally.
+    assert run.robots == {}
 
 
 def test_no_known_sources_returns_zero_results(make_provider) -> None:

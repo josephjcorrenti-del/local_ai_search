@@ -93,6 +93,10 @@ _STOPWORDS = frozenset(
 )
 
 
+# A request with less time than this left is not started.
+MIN_REQUEST_SECONDS = 1.0
+
+
 @dataclass(frozen=True)
 class DiscoveryPolicy:
     """Bounds that keep one discovery run small and polite."""
@@ -109,7 +113,9 @@ class DiscoveryPolicy:
     max_links_per_page: int = 100
     min_request_interval_seconds: float = 1.0
     max_crawl_delay_seconds: float = 10.0
-    max_run_seconds: float = 30.0
+    # Most kept pages arrive early: of 82 in the logs (2026-12-24), 67 came
+    # within 15 s and 49 within 10 s. [retrieval] discovery_max_seconds.
+    max_run_seconds: float = 15.0
     request_timeout_seconds: float = 10.0
     page_max_bytes: int = 1_000_000
     xml_max_bytes: int = 2_000_000
@@ -243,15 +249,21 @@ class HostThrottle:
     sleep: Callable[[float], None] = time.sleep
     _last_request: dict[str, float] = field(default_factory=dict)
 
-    def wait(self, origin: str, crawl_delay: float | None = None) -> None:
+    def delay(self, origin: str, crawl_delay: float | None = None) -> float:
+        """Seconds to wait before the next request to ``origin``."""
         interval = max(self.min_interval_seconds, crawl_delay or 0.0)
         last = self._last_request.get(origin)
 
-        if last is not None:
-            remaining = last + interval - self.clock()
+        if last is None:
+            return 0.0
 
-            if remaining > 0:
-                self.sleep(remaining)
+        return max(last + interval - self.clock(), 0.0)
+
+    def wait(self, origin: str, crawl_delay: float | None = None) -> None:
+        remaining = self.delay(origin, crawl_delay)
+
+        if remaining > 0:
+            self.sleep(remaining)
 
         self._last_request[origin] = self.clock()
 
@@ -420,9 +432,26 @@ class _DiscoveryRun:
 
     # -- bounds -----------------------------------------------------------
 
+    def time_left(self) -> float:
+        return self.policy.max_run_seconds - (self.provider.clock() - self.started)
+
     def out_of_time(self) -> bool:
-        elapsed = self.provider.clock() - self.started
-        return elapsed >= self.policy.max_run_seconds
+        return self.time_left() <= 0
+
+    def request_timeout(self, origin: str, crawl_delay: float | None = None) -> float | None:
+        """The timeout for a request now, or None when it would not finish in time.
+
+        ``max_run_seconds`` was checked only between requests, so a run
+        could overrun it by a whole request timeout (10 s) plus a crawl
+        delay: "Windows 11 adoption rate" took 28.7 s. A request may now
+        use only the time left after the wait for its site.
+        """
+        left = self.time_left() - self.provider.throttle.delay(origin, crawl_delay)
+
+        if left < MIN_REQUEST_SECONDS:
+            return None
+
+        return min(self.policy.request_timeout_seconds, left)
 
     def done(self) -> bool:
         return (
@@ -443,8 +472,14 @@ class _DiscoveryRun:
         crawl_delay: float | None,
     ) -> FetchedResource | None:
         origin = url_origin(url)
-        self.provider.throttle.wait(origin, crawl_delay)
         self.last_fetch_network_error = False
+        timeout = self.request_timeout(origin, crawl_delay)
+
+        if timeout is None:
+            log_event("discovery.fetch.skip", url=url, event_outcome="out_of_time")
+            return None
+
+        self.provider.throttle.wait(origin, crawl_delay)
 
         try:
             return self.provider.fetcher(
@@ -452,7 +487,7 @@ class _DiscoveryRun:
                 accept=accept,
                 allowed_media_types=media_types,
                 max_bytes=max_bytes,
-                timeout_seconds=self.policy.request_timeout_seconds,
+                timeout_seconds=timeout,
             )
         except (WebFetchError, UnsafeUrlError, ValueError) as exc:
             # A page that answers with an HTTP error is not an outage;
@@ -477,6 +512,13 @@ class _DiscoveryRun:
         if rules is not None:
             return rules
 
+        timeout = self.request_timeout(origin)
+
+        if timeout is None:
+            # Out of time: fetch nothing from this site, and do not
+            # remember it, since robots.txt was not read.
+            return robots_rules_for_status(origin, None)
+
         self.provider.throttle.wait(origin)
 
         try:
@@ -485,7 +527,7 @@ class _DiscoveryRun:
                 accept="text/plain",
                 allowed_media_types=frozenset({"text/plain"}),
                 max_bytes=self.policy.robots_max_bytes,
-                timeout_seconds=self.policy.request_timeout_seconds,
+                timeout_seconds=timeout,
             )
         except WebFetchError as exc:
             rules = robots_rules_for_status(origin, exc.status)
@@ -660,6 +702,9 @@ class _DiscoveryRun:
     # -- pages ------------------------------------------------------------
 
     def page_visit(self, candidate: _Candidate) -> None:
+        if self.out_of_time():
+            return
+
         origin = url_origin(candidate.url)
 
         if self.pages_per_host.get(origin, 0) >= self.policy.max_pages_per_host:

@@ -131,8 +131,10 @@ Discovery is bounded so it stays polite and fast:
 * follows `robots.txt` (RFC 9309), including crawl delay; hosts asking for
   more than 10 seconds between requests are skipped
 * at most 12 pages per run, 5 per host, 4 on other sites, link depth 2
-* at most 30 seconds per run, and at least 1 second between requests to the
-  same host
+* at most `[retrieval] discovery_max_seconds` (15) per run, including the
+  wait for the last page: a request may use only the time left, and none
+  starts with less than a second left; at least 1 second between requests
+  to the same host
 * only public addresses: private, loopback, and link-local addresses are
   refused, including after redirects
 

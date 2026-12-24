@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from local_search.config import _config_path
-from local_search.discovery import DiscoveryProvider
+from local_search.discovery import DiscoveryPolicy, DiscoveryProvider
 from local_search.provider_usage import ProviderUsageLedger
 from local_search.result_filter import (
     DEFAULT_EXCLUDED_DOMAINS,
@@ -42,6 +42,7 @@ class RetrievalSettings:
     excluded_domains: tuple[str, ...] = DEFAULT_EXCLUDED_DOMAINS
     latin_script_only: bool = True
     max_results_per_site: int = DEFAULT_MAX_PER_SITE
+    discovery_max_seconds: float = DiscoveryPolicy.max_run_seconds
 
     @property
     def result_filter_settings(self) -> ResultFilterSettings:
@@ -57,6 +58,9 @@ class RetrievalSettings:
 
         if self.max_results_per_site < 1:
             raise ValueError("[retrieval] max_results_per_site must be at least 1")
+
+        if self.discovery_max_seconds <= 0:
+            raise ValueError("[retrieval] discovery_max_seconds must be above 0")
 
 
 def _parser_load(config_path: Path | None) -> configparser.ConfigParser:
@@ -82,6 +86,9 @@ def retrieval_settings_load(config_path: Path | None = None) -> RetrievalSetting
         latin_script_only=section.getboolean("latin_script_only", True),
         max_results_per_site=section.getint(
             "max_results_per_site", DEFAULT_MAX_PER_SITE
+        ),
+        discovery_max_seconds=section.getfloat(
+            "discovery_max_seconds", DiscoveryPolicy.max_run_seconds
         ),
     )
 
@@ -134,7 +141,10 @@ def default_providers_build(
 
     if retrieval.discovery_enabled:
         providers.append(
-            DiscoveryProvider(excluded_domains=retrieval.excluded_domains)
+            DiscoveryProvider(
+                excluded_domains=retrieval.excluded_domains,
+                policy=DiscoveryPolicy(max_run_seconds=retrieval.discovery_max_seconds),
+            )
         )
 
     if tavily.enabled:

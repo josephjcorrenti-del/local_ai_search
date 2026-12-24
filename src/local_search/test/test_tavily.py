@@ -324,6 +324,27 @@ def test_config_loading_and_default_order(tmp_path: Path, monkeypatch) -> None:
     assert providers[1].skip_reason(freshness_critical=True).startswith("no API key")
 
 
+def test_config_sets_the_discovery_time_limit(tmp_path: Path, monkeypatch) -> None:
+    import pytest
+
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    config = tmp_path / "config.ini"
+    config.write_text(
+        f"[retrieval]\ndiscovery_max_seconds = 9.5\n\n[tavily]\nkey_file = {tmp_path / 'none'}\n",
+        encoding="utf-8",
+    )
+
+    providers = default_providers_build(config, usage_path=tmp_path / "u.json")
+
+    assert providers[0].policy.max_run_seconds == 9.5
+    assert retrieval_settings_load(tmp_path / "missing.ini").discovery_max_seconds == 15.0
+
+    config.write_text("[retrieval]\ndiscovery_max_seconds = 0\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="discovery_max_seconds"):
+        retrieval_settings_load(config)
+
+
 def test_api_key_in_config_is_rejected(tmp_path: Path) -> None:
     config = tmp_path / "config.ini"
     config.write_text("[tavily]\napi_key = tvly-oops\n", encoding="utf-8")

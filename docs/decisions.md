@@ -1091,3 +1091,21 @@ answer, as asked; `trace` shows them.
   but took 55 s (a 28.7 s discovery crawl for one sub-search); the
   franchise answer stayed weak; CK3's plans are dropped; Mars, with three
   off-topic sources, is not split. Measuring with `eval-answers` is next.
+
+## 2026-12-24 - Discovery time limit: 15 s, enforced per request
+
+A sub-question search for "are people converting to windows 11" took 55 s,
+28.7 s of it in one discovery crawl. Discovery already stopped at
+`max_run_seconds` (30), but checked it only between requests, so one slow
+page could run 10 s (the request timeout) past it, plus a crawl delay.
+
+- The limit is now `[retrieval] discovery_max_seconds`, default 15. In the
+  logs, 67 of the 82 pages discovery kept arrived within 15 s, 49 within
+  10 s; half of all runs finished within 9 s.
+- A request's timeout is now at most the time left after the wait for its
+  site; a request with under a second left, or a robots.txt it cannot read
+  in time, is skipped (robots.txt not read is not remembered).
+- Live, with Tavily off: "Windows 11 market share growth" stopped at
+  14.0 s.
+- Cost: pages that arrived after 15 s (about 1 in 5) are left to Tavily, so
+  some searches may spend a credit that discovery used to save.

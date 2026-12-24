@@ -117,7 +117,7 @@ and the source list as today. `trace` shows each sub-search.
 | | Estimate (dev box) |
 |---|---|
 | planning call | 2-4 s (one short JSON answer) |
-| each sub-search | 1-6 s (discovery crawl, Tavily); measured up to 29 s |
+| each sub-search | 1-6 s (discovery crawl, Tavily); measured up to 29 s, now capped at 15 s for discovery (`discovery_max_seconds`) |
 | split question total | +5 to +20 s |
 | credits | up to 3 per split question |
 
