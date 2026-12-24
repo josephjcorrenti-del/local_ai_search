@@ -21,7 +21,17 @@ order:
    the relevance filter. Settings: `[wikipedia]` (`enabled`, `language`,
    `max_results`, `extract_chars`, and an optional `contact` that Wikimedia
    asks API clients to put in their User-Agent).
-3. **Tavily**: a paid general-web search API, used once at the end.
+3. **Tavily**: a paid general-web search API.
+4. **Exa**: a second paid general-web search API (`[exa]`), priced in
+   dollars. At most one paid search is made per question: Exa runs only
+   when Tavily is skipped (budget spent, no key), fails, or is rate
+   limited, so it extends the month rather than adding a second charge.
+   The key comes from `EXA_API_KEY` or `~/.config/local_ai_search/exa_api_key`
+   (chmod 600), never from config.ini. Spending is recorded in microdollars
+   under `exa` in `provider_usage.json`, from the cost each response
+   reports; `monthly_budget_dollars` (9.50; Exa's free plan resets to $10
+   on the 1st) stops it before the free credit runs out. Snippets are
+   Exa's highlights: the passages that match the question.
 
 A later provider is used only when the earlier ones return fewer than
 `[retrieval] min_results` relevant results (default 5, the evidence limit).
@@ -29,6 +39,7 @@ Its results are added to the earlier ones: earlier providers first, a page
 found twice kept once, at most the requested limit. The combined results
 are saved as their own artifact (not indexed again) so the evidence can
 load them; the source shows as, for example, `discovery+wikipedia+tavily`.
+`local-search web-search --no-paid` makes no new Tavily or Exa searches.
 
 ## Commands
 

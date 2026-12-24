@@ -25,7 +25,7 @@ Implemented:
 * ecosystem doctor checks
 * integrated query command (`--web-only`, `--ai-only`, `--session`)
 * local API and browser GUI (`local-ai-search serve`)
-* web retrieval: free discovery and Wikipedia first, then Tavily, with caching and a
+* web retrieval: free discovery and Wikipedia first, then Tavily (Exa as backup), with caching and a
   monthly credit budget (see [docs/web-retrieval.md](docs/web-retrieval.md))
 
 ## Architecture

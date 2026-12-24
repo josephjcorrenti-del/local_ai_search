@@ -45,6 +45,7 @@ from local_search.provider_config import (
 from local_search.provider_usage import ProviderUsageLedger
 from local_search.retrieval_chain import RetrievalResult, retrieve
 from local_search.search_provider import SearchProvider
+from local_search.provider_contract import PAID_PROVIDER_NAMES
 from local_search.tavily import TAVILY_PROVIDER_NAME
 
 DEFAULT_QUESTIONS_PATH = REPO_ROOT / "evaluation" / "questions.json"
@@ -372,7 +373,7 @@ def retrieval_evaluation_run(
     cap_state = {"allowed": False}
     providers = [
         CreditCappedProvider(provider, lambda: cap_state["allowed"])
-        if provider.name == TAVILY_PROVIDER_NAME
+        if provider.name in PAID_PROVIDER_NAMES
         else provider
         for provider in all_providers
     ]
@@ -404,6 +405,16 @@ def retrieval_evaluation_run(
 
             elapsed_ms = int((time.perf_counter() - timer) * 1000)
             credits_used = max(0, ledger.used(TAVILY_PROVIDER_NAME, clock()) - before)
+
+            if result is not None:
+                # Exa is priced in dollars; each new Exa search counts as
+                # one credit against the run's cap.
+                credits_used += sum(
+                    1
+                    for attempt in result.attempts
+                    if attempt.provider == "exa"
+                    and not attempt.outcome.startswith(("cached_", "skipped_"))
+                )
             spent += credits_used
 
             if result is None:

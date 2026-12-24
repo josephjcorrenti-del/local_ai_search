@@ -1,7 +1,7 @@
 """Build the configured retrieval providers from config.ini.
 
 Order: provider-independent discovery first, then Wikipedia (free), then
-Tavily. A later provider is used only when the earlier ones together
+Tavily, then Exa (at most one paid search per retrieval). A later provider is used only when the earlier ones together
 return fewer than ``[retrieval] min_results``.
 """
 
@@ -14,6 +14,7 @@ from pathlib import Path
 from local_search.config import _config_path
 from local_search.discovery import DiscoveryPolicy, DiscoveryProvider
 from local_search.wikipedia import WikipediaProvider, WikipediaSettings
+from local_search.exa import DEFAULT_KEY_FILE as EXA_DEFAULT_KEY_FILE, ExaProvider, ExaSettings, exa_api_key_get
 from local_search.provider_usage import ProviderUsageLedger
 from local_search.result_filter import (
     DEFAULT_EXCLUDED_DOMAINS,
@@ -149,6 +150,33 @@ def wikipedia_settings_load(config_path: Path | None = None) -> WikipediaSetting
     )
 
 
+def exa_settings_load(config_path: Path | None = None) -> ExaSettings:
+    parser = _parser_load(config_path)
+
+    if "exa" not in parser:
+        return ExaSettings()
+
+    section = parser["exa"]
+
+    if "api_key" in section:
+        raise ValueError(
+            "[exa] api_key is not allowed in config.ini; set EXA_API_KEY or use key_file"
+        )
+
+    defaults = ExaSettings()
+    return ExaSettings(
+        enabled=section.getboolean("enabled", defaults.enabled),
+        search_type=section.get("search_type", defaults.search_type).strip(),
+        max_results=section.getint("max_results", defaults.max_results),
+        highlight_chars=section.getint("highlight_chars", defaults.highlight_chars),
+        timeout_seconds=section.getfloat("timeout_seconds", defaults.timeout_seconds),
+        monthly_budget_dollars=section.getfloat(
+            "monthly_budget_dollars", defaults.monthly_budget_dollars
+        ),
+        key_file=Path(section.get("key_file", str(EXA_DEFAULT_KEY_FILE)).strip()),
+    )
+
+
 def default_providers_build(
     config_path: Path | None = None,
     *,
@@ -181,6 +209,17 @@ def default_providers_build(
                 ),
                 ledger=ProviderUsageLedger(usage_path),
                 api_key=tavily_api_key_get(tavily.key_file),
+            )
+        )
+
+    exa = exa_settings_load(config_path)
+
+    if exa.enabled:
+        providers.append(
+            ExaProvider(
+                settings=replace(exa, exclude_domains=retrieval.excluded_domains),
+                ledger=ProviderUsageLedger(usage_path),
+                api_key=exa_api_key_get(exa.key_file),
             )
         )
 

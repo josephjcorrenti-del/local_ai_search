@@ -701,7 +701,9 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [x] Wikipedia as a free provider between discovery and Tavily (`local_search/wikipedia.py`, `[wikipedia]`), searched with the question's topic words
 - [ ] choose a `[wikipedia] contact` (URL or email) for the User-Agent, as Wikimedia asks; about 20 requests in a row without one got HTTP 429
 - [ ] Wikipedia articles count against the 2-per-site cap like any site, so at most two reach the model and Tavily still runs for the rest; measure whether Wikipedia should get a higher cap
-- [ ] Exa as a second paid provider (needs an Exa account and key file; ~$10 free credit a month)
+- [x] Exa as a second paid provider after Tavily, at most one paid search per question (`local_search/exa.py`, `[exa]`, budget $9.50 a month)
+- [ ] decide whether Exa should take some searches while Tavily still has budget (sub-searches, or alternating), once the credit watch shows the daily rate
+- [ ] `local-search status` should show Exa's spending (dollars this month) next to Tavily's credits
 - [ ] search plans vary even with a fixed seed (franchise: "Game of Thrones winter coming" in one run, "franchise associated with winter" in the next); the weaker plan found winteriscoming.net news pages and the answer named Star Trek
 - [ ] the sub-question trigger counts sources, not relevant ones: "who was the first governor of the mars colony?" had 3 sources (For All Mankind wiki, ancient Rome, a blog) and was not split
 - [ ] give the model today's date for time-critical questions: "What is the weather in Philadelphia today?" got pages from different days and the prompt has no date

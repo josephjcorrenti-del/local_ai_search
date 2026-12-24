@@ -38,6 +38,7 @@ from local_search.outcome_cache import (
 from local_search.paths import DATA_ROOT, WEB_ARTIFACTS_DIR
 from local_search.query_relevance import query_chunks, result_rank_key
 from local_search.provider_contract import (
+    PAID_PROVIDER_NAMES,
     SearchProviderResponse,
     SearchProviderResult,
 )
@@ -538,7 +539,25 @@ def retrieve(
             detail = f"{last.detail}; {note}" if last.detail else note
             attempts[-1] = replace(last, detail=detail)
 
+    # At most one paid search per retrieval: once a paid provider has
+    # answered this query (new or cached), later ones are skipped. Exa
+    # follows Tavily to cover its outages and spent budget, not to add a
+    # second charge to every thin search.
+    paid_answered: str | None = None
+
     for provider in providers:
+        paid = provider.name in PAID_PROVIDER_NAMES
+
+        if paid and paid_answered is not None:
+            attempts.append(
+                ProviderAttempt(
+                    provider.name,
+                    "skipped_paid_answered",
+                    f"{paid_answered} already searched for this question",
+                )
+            )
+            continue
+
         if provider.requires_network and network_disabled():
             attempts.append(
                 ProviderAttempt(provider.name, "skipped_network_disabled")
@@ -569,6 +588,9 @@ def retrieve(
             attempts.append(
                 ProviderAttempt(provider.name, f"cached_{outcome}")
             )
+
+            if paid and outcome in ("results", "zero_results"):
+                paid_answered = provider.name
 
             if outcome == "results":
                 kept, dropped = results_filtered(cached.response.results)
@@ -633,6 +655,9 @@ def retrieve(
                 else _failure_detail(response),
             )
         )
+
+        if paid and response.outcome in ("results", "zero_results"):
+            paid_answered = provider.name
 
         log_event(
             "retrieval.provider.done",
@@ -788,19 +813,17 @@ def _retrieval_done_log(result: RetrievalResult, started: float) -> None:
 
 
 def paid_searches_count(result: RetrievalResult) -> int:
-    """New Tavily searches this retrieval made (each costs credits).
+    """New paid (Tavily, Exa) searches this retrieval made.
 
-    Every Tavily attempt that was not answered from the cache or skipped
-    counts: Tavily charges for any successful request, results or not.
-    Evaluation caps use it; the provider name alone undercounted
+    Every paid attempt that was not answered from the cache or skipped
+    counts: the providers charge for any successful request, results or
+    not. Evaluation caps use it; the provider name alone undercounted
     ("discovery+tavily" results and filtered-out searches counted 1 of 15).
     """
-    from local_search.tavily import TAVILY_PROVIDER_NAME
-
     return sum(
         1
         for attempt in result.attempts
-        if attempt.provider == TAVILY_PROVIDER_NAME
+        if attempt.provider in PAID_PROVIDER_NAMES
         and not attempt.outcome.startswith(("cached_", "skipped_"))
     )
 

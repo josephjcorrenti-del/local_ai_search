@@ -10,7 +10,7 @@ from local_search.provider_config import (
     retrieval_settings_load,
 )
 from local_search.retrieval_chain import RetrievalResult, retrieve
-from local_search.tavily import TAVILY_PROVIDER_NAME
+from local_search.provider_contract import PAID_PROVIDER_NAMES
 
 
 def web_search_run(
@@ -35,7 +35,7 @@ def web_search_run(
 
         providers = [
             CreditCappedProvider(provider, lambda: False)
-            if provider.name == TAVILY_PROVIDER_NAME
+            if provider.name in PAID_PROVIDER_NAMES
             else provider
             for provider in providers
         ]

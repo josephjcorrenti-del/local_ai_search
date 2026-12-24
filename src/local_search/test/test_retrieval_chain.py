@@ -688,3 +688,48 @@ def test_trace_uses_the_latest_search_and_matches_questions_loosely(test_run_log
     assert any("were not logged" in line for line in lines)
     assert search_events("bird", path=log) == []
     assert "No web search" in trace_lines("bird", [])[0]
+
+
+def test_one_paid_search_per_retrieval(chain) -> None:
+    # Tavily found too few; Exa is not asked as well.
+    tavily = CountedProvider("tavily", 1)
+    exa = CountedProvider("exa", 3)
+
+    result = chain([tavily, exa], min_results=3)
+
+    assert exa.calls == 0
+    assert [(a.provider, a.outcome) for a in result.attempts] == [
+        ("tavily", "results"),
+        ("exa", "skipped_paid_answered"),
+    ]
+
+
+def test_exa_covers_a_failed_or_skipped_tavily(chain) -> None:
+    exa = CountedProvider("exa", 3)
+
+    result = chain([FakeProvider("tavily", "provider_failure"), exa], min_results=3)
+
+    assert exa.calls == 1
+    assert result.provider == "exa"
+
+
+def test_cached_paid_answer_also_counts(chain) -> None:
+    chain([CountedProvider("tavily", 1)], min_results=3)
+    exa = CountedProvider("exa", 3)
+
+    result = chain([CountedProvider("tavily", 1), exa], min_results=3)
+
+    assert exa.calls == 0
+    assert result.attempts[0].outcome == "cached_results"
+
+
+def test_paid_searches_count_exa_too() -> None:
+    from local_search.retrieval_chain import ProviderAttempt, RetrievalResult, paid_searches_count
+
+    result = RetrievalResult(
+        query="q",
+        status="fresh",
+        attempts=(ProviderAttempt("tavily", "skipped_by_provider"), ProviderAttempt("exa", "results")),
+    )
+
+    assert paid_searches_count(result) == 1

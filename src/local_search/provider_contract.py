@@ -17,6 +17,12 @@ SearchProviderOutcome = Literal[
     "unavailable",
 ]
 
+# Providers that cost money per search. The chain makes at most one new
+# paid search per retrieval, `--no-paid` and evaluation caps skip them, and
+# `paid_searches` counts them. Names, not imports: the providers import
+# this module.
+PAID_PROVIDER_NAMES = frozenset({"tavily", "exa"})
+
 SEARCH_PROVIDER_OUTCOMES = frozenset(
     {
         "results",

@@ -233,6 +233,7 @@ class TavilyProvider:
     name = TAVILY_PROVIDER_NAME
     requires_network = True
     coverage = "general"
+    paid = True
 
     def __init__(
         self,

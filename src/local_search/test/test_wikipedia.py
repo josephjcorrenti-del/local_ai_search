@@ -161,7 +161,8 @@ def test_config_turns_wikipedia_off_and_sets_options(tmp_path: Path, monkeypatch
     )
 
     config.write_text(
-        f"[wikipedia]\nenabled = false\n\n[tavily]\nkey_file = {tmp_path / 'none'}\n",
+        f"[wikipedia]\nenabled = false\n\n[tavily]\nkey_file = {tmp_path / 'none'}\n\n"
+        "[exa]\nenabled = false\n",
         encoding="utf-8",
     )
     names = [p.name for p in default_providers_build(config, usage_path=tmp_path / "u.json")]

@@ -159,7 +159,7 @@ def build_parser() -> argparse.ArgumentParser:
     web_search_parser.add_argument(
         "--no-paid",
         action="store_true",
-        help="Make no new paid (Tavily) searches; cached paid results are still used.",
+        help="Make no new paid (Tavily, Exa) searches; cached paid results are still used.",
     )
     web_search_parser.set_defaults(
         handler=lambda args: web_search_command(

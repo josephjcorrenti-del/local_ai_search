@@ -1136,3 +1136,28 @@ Order is now discovery, Wikipedia, Tavily (`[wikipedia]`, on by default).
 - Tavily still runs when discovery and Wikipedia together find fewer than
   `min_results` (5), so credits are saved only when Wikipedia fills the
   gap; Wikipedia's 2-per-site cap limits that.
+
+## 2026-12-24 - Exa as the second paid provider, one paid search per question
+
+Exa (the backup candidate since 2026-10-23) is added after Tavily
+(`local_search/exa.py`, `[exa]`). Its free plan gives $10 a month; an
+`auto` search with five pages of highlights is listed at about $0.012
+(a live search reported $0.007).
+
+- At most one paid search per retrieval: once Tavily has searched a
+  question (new or cached), Exa is skipped (`skipped_paid_answered`). Exa
+  runs when Tavily is skipped (budget, reserve, no key), fails, or is rate
+  limited. Running both on every thin search would double the cost for a
+  few more candidates the 4000-character evidence cannot use.
+- Budget in dollars: each response's `costDollars.total` is recorded in
+  microdollars; before a search, the estimate for the configured type and
+  result count must fit in `monthly_budget_dollars` (9.50).
+- Snippets are Exa's highlights (passages matching the query), not the
+  page's first text, which is often navigation.
+- "Paid" is now a list of providers (`PAID_PROVIDER_NAMES`): `--no-paid`,
+  `paid_searches`, and both evaluation caps cover Exa; `eval-retrieval`
+  counts an Exa search as one credit.
+- Live: "are people converting to windows 11" returned five good pages
+  (TechRadar, PCWorld, Windows Central, The Register, chip.de); all five
+  were dropped by the relevance filter for lacking "converting", the
+  known AND-rule problem, not Exa's.

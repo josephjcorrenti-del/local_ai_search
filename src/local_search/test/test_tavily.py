@@ -312,7 +312,8 @@ def test_config_loading_and_default_order(tmp_path: Path, monkeypatch) -> None:
     config.write_text(
         "[retrieval]\nmin_results = 3\n\n"
         "[tavily]\nsearch_depth = advanced\nmonthly_credit_budget = 50\n"
-        f"freshness_reserve = 5\nkey_file = {tmp_path / 'none'}\n",
+        f"freshness_reserve = 5\nkey_file = {tmp_path / 'none'}\n\n"
+        f"[exa]\nkey_file = {tmp_path / 'none'}\n",
         encoding="utf-8",
     )
 
@@ -320,7 +321,8 @@ def test_config_loading_and_default_order(tmp_path: Path, monkeypatch) -> None:
 
     assert retrieval_settings_load(config).min_results == 3
     assert tavily_settings_load(config).search_depth == "advanced"
-    assert [p.name for p in providers] == ["discovery", "wikipedia", "tavily"]
+    assert [p.name for p in providers] == ["discovery", "wikipedia", "tavily", "exa"]
+    assert providers[3].skip_reason(freshness_critical=False).startswith("no API key")
     assert providers[2].skip_reason(freshness_critical=True).startswith("no API key")
 
 
@@ -386,12 +388,13 @@ def test_config_wires_excluded_domains_and_language(tmp_path: Path, monkeypatch)
     config.write_text(
         "[retrieval]\nexcluded_domains = Instagram.com,\n  quora.com\n"
         "latin_script_only = false\n\n"
-        f"[tavily]\nlanguage = EN\nkey_file = {tmp_path / 'none'}\n",
+        f"[tavily]\nlanguage = EN\nkey_file = {tmp_path / 'none'}\n\n"
+        f"[exa]\nkey_file = {tmp_path / 'none'}\n",
         encoding="utf-8",
     )
 
     settings = retrieval_settings_load(config)
-    discovery, _wikipedia, tavily = default_providers_build(
+    discovery, _wikipedia, tavily, exa = default_providers_build(
         config, usage_path=tmp_path / "u.json"
     )
 
@@ -399,6 +402,7 @@ def test_config_wires_excluded_domains_and_language(tmp_path: Path, monkeypatch)
     assert settings.latin_script_only is False
     assert discovery.excluded_domains == ("instagram.com", "quora.com")
     assert tavily.settings.exclude_domains == ("instagram.com", "quora.com")
+    assert exa.settings.exclude_domains == ("instagram.com", "quora.com")
     assert tavily.settings.language == "en"
 
     # Without the option the built-in list applies; an empty value means none.
