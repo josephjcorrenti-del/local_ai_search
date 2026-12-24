@@ -1,7 +1,8 @@
 """Build the configured retrieval providers from config.ini.
 
-Order: provider-independent discovery first, then Tavily. Tavily is used
-only when discovery returns fewer than ``[retrieval] min_results``.
+Order: provider-independent discovery first, then Wikipedia (free), then
+Tavily. A later provider is used only when the earlier ones together
+return fewer than ``[retrieval] min_results``.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from pathlib import Path
 
 from local_search.config import _config_path
 from local_search.discovery import DiscoveryPolicy, DiscoveryProvider
+from local_search.wikipedia import WikipediaProvider, WikipediaSettings
 from local_search.provider_usage import ProviderUsageLedger
 from local_search.result_filter import (
     DEFAULT_EXCLUDED_DOMAINS,
@@ -129,6 +131,24 @@ def tavily_settings_load(config_path: Path | None = None) -> TavilySettings:
     )
 
 
+def wikipedia_settings_load(config_path: Path | None = None) -> WikipediaSettings:
+    parser = _parser_load(config_path)
+
+    if "wikipedia" not in parser:
+        return WikipediaSettings()
+
+    section = parser["wikipedia"]
+    defaults = WikipediaSettings()
+    return WikipediaSettings(
+        enabled=section.getboolean("enabled", defaults.enabled),
+        language=section.get("language", defaults.language).strip().lower(),
+        max_results=section.getint("max_results", defaults.max_results),
+        timeout_seconds=section.getfloat("timeout_seconds", defaults.timeout_seconds),
+        extract_chars=section.getint("extract_chars", defaults.extract_chars),
+        contact=section.get("contact", defaults.contact).strip(),
+    )
+
+
 def default_providers_build(
     config_path: Path | None = None,
     *,
@@ -146,6 +166,11 @@ def default_providers_build(
                 policy=DiscoveryPolicy(max_run_seconds=retrieval.discovery_max_seconds),
             )
         )
+
+    wikipedia = wikipedia_settings_load(config_path)
+
+    if wikipedia.enabled:
+        providers.append(WikipediaProvider(settings=wikipedia))
 
     if tavily.enabled:
         providers.append(

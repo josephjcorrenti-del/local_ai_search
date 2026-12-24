@@ -698,6 +698,10 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [ ] run a question's sub-searches in parallel: search is the slow part (last eval: median 16.1 s per search, 9.8 s per answer), and mostly waiting. One `local-search web-search` call with several queries on threads in one process, sharing the per-site throttle, with a lock around the Tavily ledger, the outcome cache and provider state (all read-modify-write files today). Three sub-searches: about 15 s instead of 45 s
 - [ ] spend credits only where discovery fails: run sub-searches on discovery first (free), then Tavily only for those still thin; often 0-1 credits instead of up to 3
 - [ ] consider Tavily `max_results = 20` (same 1 credit for basic search) so more results survive the filter
+- [x] Wikipedia as a free provider between discovery and Tavily (`local_search/wikipedia.py`, `[wikipedia]`), searched with the question's topic words
+- [ ] choose a `[wikipedia] contact` (URL or email) for the User-Agent, as Wikimedia asks; about 20 requests in a row without one got HTTP 429
+- [ ] Wikipedia articles count against the 2-per-site cap like any site, so at most two reach the model and Tavily still runs for the rest; measure whether Wikipedia should get a higher cap
+- [ ] Exa as a second paid provider (needs an Exa account and key file; ~$10 free credit a month)
 - [ ] search plans vary even with a fixed seed (franchise: "Game of Thrones winter coming" in one run, "franchise associated with winter" in the next); the weaker plan found winteriscoming.net news pages and the answer named Star Trek
 - [ ] the sub-question trigger counts sources, not relevant ones: "who was the first governor of the mars colony?" had 3 sources (For All Mankind wiki, ancient Rome, a blog) and was not split
 - [ ] give the model today's date for time-critical questions: "What is the weather in Philadelphia today?" got pages from different days and the prompt has no date

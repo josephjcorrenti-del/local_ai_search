@@ -15,14 +15,20 @@ order:
 1. **Discovery**: free, no account. It starts from sources already in the
    local index and follows their sitemaps, RSS/Atom feeds, and relevant
    links.
-2. **Tavily**: a paid general-web search API, used once at the end.
+2. **Wikipedia**: free, no account. One request to the Wikipedia search
+   API returns articles with their plain-text introductions, used as
+   snippets. Disambiguation pages are skipped; every article still passes
+   the relevance filter. Settings: `[wikipedia]` (`enabled`, `language`,
+   `max_results`, `extract_chars`, and an optional `contact` that Wikimedia
+   asks API clients to put in their User-Agent).
+3. **Tavily**: a paid general-web search API, used once at the end.
 
 A later provider is used only when the earlier ones return fewer than
 `[retrieval] min_results` relevant results (default 5, the evidence limit).
 Its results are added to the earlier ones: earlier providers first, a page
 found twice kept once, at most the requested limit. The combined results
 are saved as their own artifact (not indexed again) so the evidence can
-load them; the source shows as, for example, `discovery+tavily`.
+load them; the source shows as, for example, `discovery+wikipedia+tavily`.
 
 ## Commands
 
@@ -65,7 +71,8 @@ chmod 600 ~/.config/local_ai_search/tavily_api_key
 The key file lives outside the repository, so it does not need a
 `.gitignore` entry.
 
-To turn Tavily off, set `[tavily] enabled = false`. Discovery still runs.
+To turn Tavily off, set `[tavily] enabled = false`. Discovery and Wikipedia
+still run. To turn Wikipedia off, set `[wikipedia] enabled = false`.
 
 ## Configuration
 

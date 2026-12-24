@@ -308,3 +308,17 @@ def test_result_filter_drops_off_subject_results_for_long_questions():
     )
 
     assert [r.url for r in outcome.kept] == ["https://ck3.test/rurik"]
+
+
+def test_search_text_keeps_topic_words_as_written():
+    from local_search.query_relevance import query_search_text
+
+    assert query_search_text("Tell me about the uss enterprise") == "uss enterprise"
+    # Not stemmed: "mars" stays "mars".
+    assert query_search_text("who was the first governor of the mars colony?") == (
+        "first governor mars colony"
+    )
+    assert query_search_text("ollama vs llama.cpp") == "ollama llama.cpp"
+    assert query_search_text("what does chmod 600 do") == "chmod 600"
+    # Only asking words: they are the topic.
+    assert query_search_text("how does it work") == "work"

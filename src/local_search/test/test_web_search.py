@@ -15,6 +15,7 @@ def test_web_search_json_reports_status_and_attempts(capsys, monkeypatch) -> Non
     assert [a["outcome"] for a in payload["attempts"]] == [
         "skipped_network_disabled",
         "skipped_network_disabled",
+        "skipped_network_disabled",
     ]
     assert payload["warnings"]
 

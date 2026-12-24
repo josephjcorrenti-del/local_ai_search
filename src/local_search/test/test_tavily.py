@@ -320,8 +320,8 @@ def test_config_loading_and_default_order(tmp_path: Path, monkeypatch) -> None:
 
     assert retrieval_settings_load(config).min_results == 3
     assert tavily_settings_load(config).search_depth == "advanced"
-    assert [p.name for p in providers] == ["discovery", "tavily"]
-    assert providers[1].skip_reason(freshness_critical=True).startswith("no API key")
+    assert [p.name for p in providers] == ["discovery", "wikipedia", "tavily"]
+    assert providers[2].skip_reason(freshness_critical=True).startswith("no API key")
 
 
 def test_config_sets_the_discovery_time_limit(tmp_path: Path, monkeypatch) -> None:
@@ -391,7 +391,9 @@ def test_config_wires_excluded_domains_and_language(tmp_path: Path, monkeypatch)
     )
 
     settings = retrieval_settings_load(config)
-    discovery, tavily = default_providers_build(config, usage_path=tmp_path / "u.json")
+    discovery, _wikipedia, tavily = default_providers_build(
+        config, usage_path=tmp_path / "u.json"
+    )
 
     assert settings.excluded_domains == ("instagram.com", "quora.com")
     assert settings.latin_script_only is False

@@ -237,6 +237,31 @@ def query_chunks(query: str) -> QueryChunks:
     return QueryChunks(result, key_words)
 
 
+_SEARCH_WORD_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9.'+#-]*")
+
+
+def query_search_text(query: str) -> str:
+    """The question's topic words as written, for a search engine.
+
+    Wikipedia's search treats every word as a search word: "Tell me about
+    the uss enterprise" returned Star Trek episodes and characters, and
+    "uss enterprise" returned the ships. Unlike ``query_chunks``, words
+    keep their spelling and case ("Mars", not "mar"; "llama.cpp" whole).
+    """
+    words = [word.rstrip(".'-") for word in _SEARCH_WORD_PATTERN.findall(query)]
+
+    def dropped(word: str, breaks: frozenset[str]) -> bool:
+        lower = word.lower().removesuffix("'s")
+        return lower in breaks or (len(word) < 3 and not word.isdigit())
+
+    kept = [word for word in words if word and not dropped(word, IGNORED_WORDS | ASKING_WORDS)]
+
+    if not kept:
+        kept = [word for word in words if word and not dropped(word, IGNORED_WORDS)]
+
+    return " ".join(kept) or query.strip()
+
+
 def chunk_key_words(chunks: tuple[tuple[str, ...], ...]) -> dict[int, frozenset[str]]:
     """Name words a passage must contain, by chunk index (see QueryChunks)."""
     return getattr(chunks, "key_words", {})

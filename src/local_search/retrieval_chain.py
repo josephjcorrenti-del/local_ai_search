@@ -213,7 +213,7 @@ def _age_text(seconds: float) -> str:
     return f"{int(seconds // 86_400)} days"
 
 
-_COVERAGE_ORDER = ("general", "familiar", "historical")
+_COVERAGE_ORDER = ("general", "encyclopedia", "familiar", "historical")
 
 
 def _url_key(url: str) -> str:

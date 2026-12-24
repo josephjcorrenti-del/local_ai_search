@@ -1109,3 +1109,30 @@ page could run 10 s (the request timeout) past it, plus a crawl delay.
   14.0 s.
 - Cost: pages that arrived after 15 s (about 1 in 5) are left to Tavily, so
   some searches may spend a credit that discovery used to save.
+
+## 2026-12-24 - Wikipedia as a free provider before Tavily
+
+Tavily's 1000 credits a month are the limit once searches are fast, and
+many questions are encyclopedic. Wikipedia's API is free and needs no
+account, and its introductions are reliable where content farms were not.
+Order is now discovery, Wikipedia, Tavily (`[wikipedia]`, on by default).
+
+- One request per search: `generator=search` with plain-text intro
+  extracts, URLs and disambiguation flags; disambiguation pages and empty
+  intros are skipped; every article passes the same relevance filter and
+  per-site cap (2) as other providers.
+- Searched with the question's topic words (`query_search_text`), not the
+  question: "Tell me about the uss enterprise" returned Star Trek episodes
+  and characters (both dropped or ranked below Tavily's pages); "uss
+  enterprise" returned USS Enterprise (CVN-65) and (NCC-1701).
+- Live, Tavily off: "winter is coming game of thrones" (a sub-search) got
+  the Winter Is Coming article in 0.8 s where discovery found nothing;
+  "what is sqlite?" added the SQLite article.
+- About 20 test requests in a row got HTTP 429 from Wikipedia; it lifted
+  within minutes. A rate-limited provider is backed off by the chain.
+  Wikimedia asks clients to name a contact in the User-Agent;
+  `[wikipedia] contact` is empty until the user chooses one, since it is
+  sent with every search.
+- Tavily still runs when discovery and Wikipedia together find fewer than
+  `min_results` (5), so credits are saved only when Wikipedia fills the
+  gap; Wikipedia's 2-per-site cap limits that.
