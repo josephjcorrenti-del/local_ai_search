@@ -45,6 +45,7 @@ from local_search.provider_contract import (
 from local_search.result_filter import (
     DEFAULT_MAX_PER_SITE,
     FilterOutcome,
+    domain_demoted,
     dropped_text,
     site_key,
 )
@@ -227,6 +228,7 @@ def results_combine(
     *,
     limit: int,
     max_per_site: int = DEFAULT_MAX_PER_SITE,
+    demoted_domains: Sequence[str] = (),
 ) -> RetrievalResult:
     """Combine the results of several providers into one result.
 
@@ -242,10 +244,19 @@ def results_combine(
 
     One provider's results keep its order and are only cut (Tavily is
     asked for more results than are used); a cut result is saved anew.
+
+    Results from ``demoted_domains`` go after others that match the
+    question as well (in one provider's results, after all others), so
+    they are the first cut by ``limit`` and by the evidence length.
     """
+    def demoted(item: SearchProviderResult) -> bool:
+        return domain_demoted(item.url, demoted_domains)
+
     if len(parts) == 1:
         part = parts[0]
-        results = _site_capped(part.results, max_per_site)[:limit]
+        # sorted() is stable: only demoted results move.
+        ordered = tuple(sorted(part.results, key=demoted))
+        results = _site_capped(ordered, max_per_site)[:limit]
 
         if results == part.results:
             return part
@@ -275,7 +286,10 @@ def results_combine(
         tuple(
             sorted(
                 results,
-                key=lambda item: result_rank_key(chunks, item.snippet, title=item.title),
+                key=lambda item: _rank_with_demotion(
+                    result_rank_key(chunks, item.snippet, title=item.title),
+                    demoted(item),
+                ),
                 reverse=True,
             )
         ),
@@ -314,6 +328,19 @@ def results_combine(
         warnings=tuple(warnings),
         dropped=tuple(sorted(dropped.items())),
     )
+
+
+def _rank_with_demotion(
+    rank: tuple[int, int, int, int],
+    demoted: bool,
+) -> tuple[int, int, int, int, int]:
+    """Rank key with demotion after match quality (names, chunks covered).
+
+    A demoted page that covers the question still ranks above one that
+    misses a chunk; among equal matches it goes last.
+    """
+    keys, covered, title_matched, matched = rank
+    return (keys, covered, int(not demoted), title_matched, matched)
 
 
 def _site_capped(
@@ -439,6 +466,7 @@ def retrieve(
     stale_lookup: StaleLookup | None = None,
     min_results: int = 1,
     max_per_site: int = DEFAULT_MAX_PER_SITE,
+    demoted_domains: Sequence[str] = (),
     freshness_critical: bool | None = None,
     result_filter: ResultFilter | None = None,
 ) -> RetrievalResult:
@@ -496,7 +524,10 @@ def retrieve(
 
         collected.append(candidate)
         combined = results_combine(
-            collected, limit=limit, max_per_site=max_per_site
+            collected,
+            limit=limit,
+            max_per_site=max_per_site,
+            demoted_domains=demoted_domains,
         )
 
         if len(combined.results) >= min_results:

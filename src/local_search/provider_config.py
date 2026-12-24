@@ -46,6 +46,7 @@ class RetrievalSettings:
     latin_script_only: bool = True
     max_results_per_site: int = DEFAULT_MAX_PER_SITE
     discovery_max_seconds: float = DiscoveryPolicy.max_run_seconds
+    demoted_domains: tuple[str, ...] = ("quora.com",)
 
     @property
     def result_filter_settings(self) -> ResultFilterSettings:
@@ -92,6 +93,11 @@ def retrieval_settings_load(config_path: Path | None = None) -> RetrievalSetting
         ),
         discovery_max_seconds=section.getfloat(
             "discovery_max_seconds", DiscoveryPolicy.max_run_seconds
+        ),
+        demoted_domains=(
+            RetrievalSettings.demoted_domains
+            if section.get("demoted_domains") is None
+            else domains_parse(section.get("demoted_domains"))
         ),
     )
 

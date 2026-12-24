@@ -215,6 +215,17 @@ sent to Tavily as `exclude_domains`, so they do not take result slots, and
 discovery never fetches them. An empty value excludes nothing; leaving the
 option out uses the built-in list.
 
+**Shop search pages.** A shop's own search-result listing, such as
+Amazon's `/s?k=linux+laptop`, is dropped (`search page`): it lists product
+names and prices for another query. Amazon product pages are kept. Rules
+are in `result_filter.SEARCH_PAGE_RULES`.
+
+**Demoted sites.** `[retrieval] demoted_domains` (quora.com) lists sites
+that are used but go after other results that match the question as well,
+so they are the first cut by the five-result limit and the evidence
+length. A demoted page that covers the question still ranks above one
+that misses part of it.
+
 **One site.** `[retrieval] max_results_per_site` (2) keeps at most that
 many results from one site (host without "www."), in each provider's
 results and again when providers' results are combined. Four of five

@@ -398,6 +398,8 @@ def retrieval_evaluation_run(
                     providers,
                     limit=limit,
                     min_results=settings.min_results,
+                    max_per_site=settings.max_results_per_site,
+                    demoted_domains=settings.demoted_domains,
                     freshness_critical=question.freshness_critical,
                     cache=cache,
                     result_filter=result_filter,

@@ -1188,3 +1188,24 @@ do i find oak logs in minecraft" and "prejudice" kept Mr Darcy pages.
   evaluation; discovery's known-source seeds (no title) are unchanged.
 - The Wikipedia results dropped for Mars and the franchise riddle were
   junk (Field of Mars, Le Mars in Iowa, Hellraiser); the filter was right.
+
+## 2026-12-24 - Drop shop search pages, demote Quora
+
+"Can you recommend a laptop with Linux as the OS for around 1200?" got
+Amazon.ca's search listing (`/linux-laptop/s?k=linux+laptop`) and a Quora
+thread among its five sources. The listing has no content to cite; it
+was uncited. The answer's Acer suggestion came from the Quora thread.
+
+- Shop search pages are dropped (`search_page`, reason `search page`):
+  Amazon pages whose last path segment is `s` with a `k=` query, on any
+  Amazon country site. Product pages stay: the user wants the
+  marketplace's products, not its search. Other shops can be added to
+  `SEARCH_PAGE_RULES` when they show up.
+- Quora is not blocked (the user's choice: it is sometimes the only
+  "what do people actually use" source) but demoted
+  (`[retrieval] demoted_domains`): after other results of equal match
+  quality, and after all others within one provider's results, so it is
+  the first cut. Match quality still comes first.
+- The same question from cache now uses Ubuntu Free, Compute Expert,
+  Beebom, Linux Hint and linuxstans.com; Amazon is dropped and Quora is
+  cut by the limit.

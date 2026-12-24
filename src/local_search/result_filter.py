@@ -14,6 +14,10 @@ cached, so discovery and Tavily are held to the same rules:
   example one written only in a non-Latin script, which the chunk rule
   cannot read) cannot be judged, so its results are not dropped for
   relevance.
+* search pages: a shop's own search-result listing (Amazon's
+  ``/s?k=linux+laptop``) is a list of product names and prices for some
+  other query, not evidence; its product pages are kept
+  (``SEARCH_PAGE_RULES``)
 * same site: at most ``max_per_site`` results from one site (host, without
   "www."), in result order. Four of five Tavily results for "What is the
   longest day of the year?" were near-copies from cgaa.org.
@@ -24,7 +28,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from local_search.provider_contract import SearchProviderResult
 from local_search.query_relevance import (
@@ -67,6 +71,13 @@ REASON_EXCLUDED_DOMAIN = "excluded_domain"
 REASON_NON_LATIN = "non_latin_script"
 REASON_NOT_RELEVANT = "not_relevant"
 REASON_SAME_SITE = "same_site"
+REASON_SEARCH_PAGE = "search_page"
+
+# (site name, last path segment, query key) of shop search-result pages.
+# The site name is the label before the country suffix, so "amazon"
+# covers amazon.com, amazon.ca and amazon.co.uk. Amazon search pages end
+# in /s with a k= query, also under a category ("/linux-laptop/s?k=...").
+SEARCH_PAGE_RULES = (("amazon", "s", "k"),)
 
 DEFAULT_MAX_PER_SITE = 2
 
@@ -115,6 +126,25 @@ def domain_excluded(url: str, domains: Iterable[str]) -> bool:
     return any(host == domain or host.endswith("." + domain) for domain in domains)
 
 
+def search_page(url: str) -> bool:
+    """True when the URL is a shop's search-result listing (SEARCH_PAGE_RULES)."""
+    parts = urlsplit(url)
+    labels = (parts.hostname or "").lower().rstrip(".").split(".")
+    segments = [segment for segment in parts.path.split("/") if segment]
+    keys = set(parse_qs(parts.query))
+
+    for site, segment, key in SEARCH_PAGE_RULES:
+        if site in labels[:-1] and segments and segments[-1] == segment and key in keys:
+            return True
+
+    return False
+
+
+def domain_demoted(url: str, domains: Iterable[str]) -> bool:
+    """True when the URL's host is a demoted domain or one of its subdomains."""
+    return domain_excluded(url, domains)
+
+
 def non_latin_share(text: str) -> float:
     """Share of the text's letters that are outside the Latin script."""
     letters = [char for char in text if char.isalpha()]
@@ -146,6 +176,8 @@ def results_filter(
     for result in results:
         if domain_excluded(result.url, settings.excluded_domains):
             reason = REASON_EXCLUDED_DOMAIN
+        elif search_page(result.url):
+            reason = REASON_SEARCH_PAGE
         elif check_script and (
             non_latin_share(f"{result.title} {result.snippet}") > NON_LATIN_LIMIT
         ):

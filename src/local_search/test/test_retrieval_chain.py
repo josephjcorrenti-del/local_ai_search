@@ -733,3 +733,31 @@ def test_paid_searches_count_exa_too() -> None:
     )
 
     assert paid_searches_count(result) == 1
+
+
+def test_demoted_sites_go_after_equal_matches() -> None:
+    from local_search.retrieval_chain import RetrievalResult, results_combine
+
+    def item(url, title):
+        return SearchProviderResult(title=title, url=url, snippet="best linux laptop")
+
+    quora = item("https://www.quora.com/q", "Best linux laptop?")
+    guide = item("https://guide.test/a", "Best linux laptop")
+    one = RetrievalResult(query="best linux laptop", status="fresh", provider="tavily",
+                          results=(quora, guide))
+
+    # One provider: only the demoted result moves.
+    combined = results_combine([one], limit=5, demoted_domains=("quora.com",))
+    assert [r.url for r in combined.results] == [guide.url, quora.url]
+    # And it is the first cut.
+    assert results_combine([one], limit=1, demoted_domains=("quora.com",)).results == (guide,)
+    # Not demoted: provider order.
+    assert results_combine([one], limit=5).results == (quora, guide)
+
+    # Combined: a demoted page that covers the question still beats one
+    # that misses a chunk.
+    weak = SearchProviderResult(title="Laptop deals", url="https://weak.test/b", snippet="laptop deals")
+    two = RetrievalResult(query="best linux laptop", status="fresh", provider="wikipedia",
+                          results=(weak,))
+    combined = results_combine([two, one], limit=5, demoted_domains=("quora.com",))
+    assert [r.url for r in combined.results] == [guide.url, quora.url, weak.url]
