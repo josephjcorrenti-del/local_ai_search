@@ -73,3 +73,30 @@ def test_no_sources_are_reported_plainly():
     lines = trace.evidence_lines({"ts": "t", "details": {"query": "q", "source": "web", "results": []}})
 
     assert "  none: the model answered from its own knowledge" in lines
+
+
+def test_trace_shows_sub_question_searches_and_which_found_each_source():
+    lines = trace.evidence_lines(
+        {
+            "ts": "t",
+            "details": {
+                "query": "what franchise is concerned about winter coming",
+                "source": "sub_questions",
+                "search_query": "what franchise is concerned about winter coming",
+                "sub_searches": [
+                    {"search": "winter is coming game of thrones", "source": "web",
+                     "status": "fresh", "result_count": 2},
+                ],
+                "results": [
+                    {"rank": 1, "title": "HBO", "url": "https://hbo.com",
+                     "search": "winter is coming game of thrones"},
+                ],
+            },
+        }
+    )
+
+    assert "  evidence: too few sources; merged with the searches below" in lines
+    assert '    "winter is coming game of thrones": 2 sources (a new web search)' in lines
+    assert '      found by: "winter is coming game of thrones"' in lines
+    # The original search is not shown as a cache that saved the evidence.
+    assert not any("saved by the search for" in line for line in lines)

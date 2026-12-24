@@ -1,7 +1,7 @@
 # Sub-question search (design)
 
-Status: approved 2026-12-23 (decisions below); step 1, the planner
-experiment, is done (results below); step 2, the build, is next.
+Status: built 2026-12-24 behind `[integration] sub_questions = true`
+(step 2, results below); step 3, measuring with `eval-answers`, is next.
 
 ## Problem
 
@@ -117,7 +117,7 @@ and the source list as today. `trace` shows each sub-search.
 | | Estimate (dev box) |
 |---|---|
 | planning call | 2-4 s (one short JSON answer) |
-| each sub-search | 1-6 s (discovery crawl, Tavily) |
+| each sub-search | 1-6 s (discovery crawl, Tavily); measured up to 29 s |
 | split question total | +5 to +20 s |
 | credits | up to 3 per split question |
 
@@ -189,6 +189,52 @@ What changes in the design:
 
 Expected gain: franchise and windows-11 should gain sources; mars may;
 CK3 will not. Step 3 measures this.
+
+## Build (step 2, 2026-12-24)
+
+- `local-ai plan QUESTION` prints the proposed searches as a JSON list
+  (`local_ai.chat.search_plan`: the experiment's second prompt,
+  temperature 0, seed 42).
+- `local_ai_search/sub_questions.py`: the checks (`plan_check`), merging
+  (`evidence_merge`) and the split (`sub_question_evidence`), called from
+  `resolve_evidence` after the normal search. Each sub-search goes through
+  the exact cache, then the related cache or a web search, like any
+  question. Merged sources keep the search that found them; snippets get
+  an even share of `evidence_max_chars`.
+- Settings: `[integration] sub_questions`, `sub_question_min_sources` (3),
+  `sub_question_max_sources` (6).
+- Not split: 3 or more sources, time-critical questions (the same words
+  local_search uses to spend its freshness reserve), routes without a web
+  search, a failed web search ("unavailable"), a planner error, a plan
+  the checks drop.
+- Shown: the CLI prints "too few sources; also searched for:" with each
+  search and its source count before the answer; `trace` lists the
+  sub-searches and, under each source, the search that found it. The
+  prompt names the searches, labels each source "Found by", and adds
+  "Answer the question, not the searches."
+- Credits are summed into `paid_searches`, so the evaluation's cap counts
+  them; a split question can pass the cap by up to 3.
+
+First live runs (4 thin questions, 5 credits in all, 59 -> 64):
+
+| Question | Before | After | Time |
+|---|---|---|---|
+| are people converting to windows 11 | 1 source | 5, answer cites 3 (73.81% of Windows PCs in Nov 2026) | 55 s |
+| what franchise is concerned about winter coming | 0 | 3 winteriscoming.net/IMDb pages; answer weak (names Star Trek) | 18.5 s |
+| who was the first governor of the mars colony? | 3 | not split (3 sources): answered from the For All Mankind wiki | 14 s |
+| CK3 / Putin | 0 | plan dropped (misses CK3, Ukraine), as in the experiment | 10 s |
+
+Found by the live runs (todo):
+
+- **Time.** A sub-search runs discovery's crawl like any search: "Windows
+  11 adoption rate" took 28.7 s (one page over 1 MB failed). The estimate
+  of 1-6 s per search was low; the Windows answer took 55 s.
+- **Plans still vary.** With the seed set, the franchise question was
+  planned as "Game of Thrones winter coming" by `local-ai plan` and as
+  "franchise associated with winter" seconds later in the answer run.
+- **Three sources of fiction is not thin.** The Mars question had three
+  sources, all about Mars governors in fiction or ancient Rome, so it was
+  not split.
 
 ## Decisions (2026-12-23)
 

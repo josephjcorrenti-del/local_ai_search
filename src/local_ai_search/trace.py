@@ -22,6 +22,7 @@ _SOURCE_TEXT = {
     "local_cache": "saved evidence for this exact question (no new search)",
     "related_cache": "saved evidence from a related earlier search (no new search)",
     "web": "a new web search",
+    "sub_questions": "too few sources; merged with the searches below",
     None: "none: the intent gate sent the question to the model without a search",
 }
 
@@ -73,7 +74,18 @@ def evidence_lines(event: dict[str, Any]) -> list[str]:
     if details.get("searched_for"):
         lines.append(f'  spelling corrected, searched for: "{details["searched_for"]}"')
 
-    if source != "web" and details.get("search_query"):
+    sub_searches = details.get("sub_searches") or []
+
+    if sub_searches:
+        lines.append("  sub-question searches (proposed by the model):")
+
+    for item in sub_searches:
+        lines.append(
+            f'    "{item.get("search")}": {item.get("result_count") or 0} sources '
+            f'({_SOURCE_TEXT.get(item.get("source"), item.get("source"))})'
+        )
+
+    if source not in ("web", "sub_questions") and details.get("search_query"):
         lines.append(f'  saved by the search for: "{details.get("search_query")}"')
 
     if details.get("fetched_at"):
@@ -92,6 +104,9 @@ def evidence_lines(event: dict[str, Any]) -> list[str]:
     for result in results:
         lines.append(f"  [{result.get('rank')}] {result.get('title')}")
         lines.append(f"      {result.get('url')}")
+
+        if result.get("search"):
+            lines.append(f'      found by: "{result["search"]}"')
 
     return lines
 

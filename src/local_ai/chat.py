@@ -278,3 +278,86 @@ def spelling_choose(
         return unchanged
 
     return [item.strip() for item in chosen]
+
+
+SEARCH_PLAN_SCHEMA = {
+    "type": "object",
+    "properties": {"searches": {"type": "array", "items": {"type": "string"}}},
+    "required": ["searches"],
+}
+
+# Plans repeat only with a fixed seed: at temperature 0 alone the CK3
+# question got two different plans on two runs.
+SEARCH_PLAN_SEED = 42
+
+_SEARCH_PLAN_SYSTEM = (
+    "A web search for a question found too few pages. Write up to three "
+    "short web searches (2 to 8 words each) that would find pages which "
+    "together answer it. Use the words such pages would use, not the "
+    "question's wording. Each search covers one part or one fact the answer "
+    "needs. If the question joins two topics, search each topic on its own, "
+    "with its names. If the question describes something without naming it, "
+    "search for the well-known phrase or quote it describes. Copy every name, "
+    "abbreviation, game, product and place exactly as the question writes "
+    "it. Do not answer the question and do not assume its claims are true. "
+    'Return JSON: {"searches": [...]}.'
+)
+
+# Few-shot examples, unrelated to the evaluation questions. The last two
+# taught the riddle ("what franchise is concerned about winter coming"
+# became "winter is coming game of thrones") and two joined topics
+# (docs/sub-question-search.md, planner experiment).
+_SEARCH_PLAN_EXAMPLES = (
+    ("can my dog eat the food i buy for my cat?",
+     ("can dogs eat cat food", "cat food vs dog food nutrition")),
+    ("did the Dune movie leave out anything important from the book?",
+     ("Dune 2021 movie differences from book", "Dune book scenes cut from film")),
+    ("who was the first king of the moon kingdom?",
+     ("moon kingdom history", "has any country claimed the moon")),
+    ("did Tolkien's time in WW1 shape the battles in LOTR?",
+     ("Tolkien WW1 Somme experience", "LOTR battles inspired by WW1")),
+    ("which movie is worried about a box of chocolates",
+     ("life is like a box of chocolates movie quote",)),
+)
+
+
+def search_plan(question: str, model_name: str | None = None) -> list[str]:
+    """Propose up to three web searches that together answer ``question``.
+
+    Used when one search for the question found too few sources. The model
+    only proposes: callers check each search before running it. An answer
+    of the wrong shape returns no searches.
+    """
+    import json
+
+    ollama_ensure_running()
+
+    messages = [{"role": "system", "content": _SEARCH_PLAN_SYSTEM}]
+
+    for example, searches in _SEARCH_PLAN_EXAMPLES:
+        messages.append({"role": "user", "content": example})
+        messages.append(
+            {"role": "assistant", "content": json.dumps({"searches": list(searches)})}
+        )
+
+    messages.append({"role": "user", "content": question})
+
+    result = ollama_chat(
+        {
+            "model": model_name or CONFIG.chat_model_name,
+            "stream": False,
+            "format": SEARCH_PLAN_SCHEMA,
+            "options": {"temperature": 0, "seed": SEARCH_PLAN_SEED},
+            "messages": messages,
+        }
+    )
+
+    try:
+        searches = json.loads(result["message"]["content"])["searches"]
+    except (KeyError, TypeError, ValueError):
+        return []
+
+    if not isinstance(searches, list):
+        return []
+
+    return [item.strip() for item in searches if isinstance(item, str) and item.strip()]

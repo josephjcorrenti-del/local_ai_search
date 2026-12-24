@@ -686,6 +686,10 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [ ] add .idea/ to .gitignore and remove it from the repo
 - [ ] test_api.py has duplicate test_api_query_contract names
 - [ ] test_prompt_builder.py appears to have nested tests under test_run_query_uses_build_prompt
-- [ ] sub-question search: design approved 2026-12-23 (`docs/sub-question-search.md`: thin only, up to 3 credits, +5-20 s, print the sub-searches); planner experiment done (CK3 not solved by a 3B planner), build next
+- [x] sub-question search built behind `[integration] sub_questions` (`docs/sub-question-search.md`; `local-ai plan`, `sub_questions.py`): windows-11 went from 1 source to 5
+- [ ] measure sub-question search with `eval-answers` (step 3; credit cap about 25): thin questions should gain sources and facts, the others should not change
+- [ ] sub-searches are slow: each runs discovery's crawl ("Windows 11 adoption rate" 28.7 s; the answer took 55 s against the agreed +5-20 s). Options: skip discovery for sub-searches (more credits), a time limit on the crawl, or run discovery once for all of them
+- [ ] search plans vary even with a fixed seed (franchise: "Game of Thrones winter coming" in one run, "franchise associated with winter" in the next); the weaker plan found winteriscoming.net news pages and the answer named Star Trek
+- [ ] the sub-question trigger counts sources, not relevant ones: "who was the first governor of the mars colony?" had 3 sources (For All Mankind wiki, ancient Rome, a blog) and was not split
 - [ ] give the model today's date for time-critical questions: "What is the weather in Philadelphia today?" got pages from different days and the prompt has no date
 - [ ] the same page on two country domains (weatherandradar.in, .co.uk) passes the per-site cap

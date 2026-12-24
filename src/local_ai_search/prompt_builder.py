@@ -98,6 +98,35 @@ _ANSWER_RULES = [
 ]
 
 
+# Evidence merged from sub-question searches (sub_questions.py). The
+# searches are the model's own guesses at what pages say; the question is
+# still the user's. A source from one search may not say anything about
+# another's topic.
+_SUB_SEARCH_RULES = [
+    "- Answer the question, not the searches. Join facts from different "
+    "searches only where a source connects them; otherwise give them "
+    "separately.",
+]
+
+
+def _sub_searches(evidence: dict[str, Any]) -> list[str]:
+    """The searches merged into the evidence, the question's own first."""
+    info = evidence.get("web_retrieval")
+
+    if not isinstance(info, dict) or info.get("source") != "sub_questions":
+        return []
+
+    searches: list[str] = []
+
+    for result in evidence.get("results", []):
+        search = result.get("search")
+
+        if search and search not in searches:
+            searches.append(search)
+
+    return searches
+
+
 def build_prompt(
     query: str,
     evidence: dict[str, Any],
@@ -124,22 +153,36 @@ def build_prompt(
         return "\n".join(parts)
 
     web = evidence.get("artifact_type") not in _USER_EVIDENCE_TYPES
+    searches = _sub_searches(evidence)
     parts = [
         "Answer the question using the numbered sources below.",
         "",
         "Rules:",
         *_SOURCE_RULES,
         *(_WEB_RULES if web else []),
+        *(_SUB_SEARCH_RULES if searches else []),
         *_ANSWER_RULES,
         *freshness_notes,
         "",
-        "Sources:",
-        "",
     ]
+
+    if searches:
+        parts.append(
+            "The sources come from these web searches: "
+            + "; ".join(f'"{search}"' for search in searches)
+            + "."
+        )
+        parts.append("")
+
+    parts.extend(["Sources:", ""])
 
     for result in results:
         parts.append(f"[{result['rank']}] {result['title']}")
         parts.append(f"URL: {result['url']}")
+
+        if searches and result.get("search"):
+            parts.append(f'Found by: "{result["search"]}"')
+
         parts.append(result["snippet"])
         parts.append("")
 

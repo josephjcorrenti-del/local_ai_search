@@ -50,3 +50,15 @@ def no_spelling_model(monkeypatch: pytest.MonkeyPatch) -> None:
         "spelling_choose",
         lambda question, words: [word for word, _ in words],
     )
+
+
+@pytest.fixture(autouse=True)
+def no_search_plan_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Propose no extra searches unless a test asks for them.
+
+    A thin web search would otherwise start a local-ai subprocess and an
+    Ollama call to plan sub-question searches.
+    """
+    from local_ai_search.adapters import local_ai
+
+    monkeypatch.setattr(local_ai, "search_plan", lambda question: [])

@@ -349,3 +349,39 @@ def test_run_query_sends_empty_citation_ranks_without_evidence(monkeypatch):
 
     assert calls[0]["citation_ranks"] == ()
     assert calls[1]["citation_ranks"] == (1, 3)
+
+
+def test_build_prompt_names_the_sub_searches_and_labels_sources():
+    evidence = {
+        "artifact_type": "web_search_results",
+        "results": [
+            {"rank": 1, "title": "A", "url": "https://a.com", "snippet": "a text",
+             "search": "what franchise is concerned about winter coming"},
+            {"rank": 2, "title": "B", "url": "https://b.com", "snippet": "b text",
+             "search": "winter is coming game of thrones"},
+        ],
+        "web_retrieval": {"status": "fresh", "source": "sub_questions"},
+    }
+
+    prompt = build_prompt("what franchise is concerned about winter coming", evidence)
+
+    assert (
+        'The sources come from these web searches: "what franchise is concerned '
+        'about winter coming"; "winter is coming game of thrones".'
+    ) in prompt
+    assert 'Found by: "winter is coming game of thrones"' in prompt
+    assert "Answer the question, not the searches." in prompt
+
+
+def test_build_prompt_without_sub_searches_has_no_search_labels():
+    evidence = {
+        "artifact_type": "web_search_results",
+        "results": [{"rank": 1, "title": "A", "url": "https://a.com", "snippet": "a text"}],
+        "web_retrieval": {"status": "fresh", "source": "web"},
+    }
+
+    prompt = build_prompt("what is sqlite", evidence)
+
+    assert "web searches" not in prompt
+    assert "Found by" not in prompt
+    assert "not the searches" not in prompt

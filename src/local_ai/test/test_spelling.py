@@ -31,3 +31,29 @@ def test_spelling_choose_trusts_only_one_string_per_word(monkeypatch, content, e
 def test_spelling_choose_without_words_asks_nothing(monkeypatch):
     monkeypatch.setattr(chat, "ollama_chat", lambda payload: pytest.fail("asked the model"))
     assert chat.spelling_choose("what is sqlite", []) == []
+
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        (json.dumps({"searches": [" winter is coming game of thrones ", ""]}),
+         ["winter is coming game of thrones"]),
+        (json.dumps({"searches": "not a list"}), []),
+        (json.dumps({"searches": [3, "Windows 11 adoption rate"]}), ["Windows 11 adoption rate"]),
+        ("not json", []),
+    ],
+)
+def test_search_plan_returns_only_search_strings(monkeypatch, content, expected):
+    sent = []
+    monkeypatch.setattr(chat, "ollama_ensure_running", lambda: None)
+    monkeypatch.setattr(
+        chat, "ollama_chat", lambda payload: sent.append(payload) or {"message": {"content": content}}
+    )
+
+    assert chat.search_plan("what franchise is concerned about winter coming") == expected
+    # A fixed seed: at temperature 0 alone, plans changed between runs.
+    assert sent[0]["options"] == {"temperature": 0, "seed": chat.SEARCH_PLAN_SEED}
+    assert sent[0]["messages"][-1] == {
+        "role": "user",
+        "content": "what franchise is concerned about winter coming",
+    }

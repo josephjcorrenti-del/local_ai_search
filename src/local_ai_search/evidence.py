@@ -17,11 +17,15 @@ from local_ai_search.config import (
     EVIDENCE_LIMIT,
     EVIDENCE_MAX_CHARS,
     SPELLING_FIX,
+    SUB_QUESTION_MAX_SOURCES,
+    SUB_QUESTION_MIN_SOURCES,
+    SUB_QUESTIONS,
 )
 from local_ai_search.intent_gate import IntentDecision
 from local_ai_search.logging import log_event
 from local_ai_search.session_evidence import build_session_evidence
 from local_ai_search.spelling import spelling_correct
+from local_ai_search.sub_questions import sub_question_evidence
 from local_ai_search.workspace_evidence import build_workspace_evidence
 from local_ai_search.filesystem_evidence import build_filesystem_evidence
 
@@ -255,6 +259,12 @@ def resolve_evidence(
         evidence = _web_evidence_resolve(
             query, limit=limit, max_chars=max_chars, paid=paid
         )
+
+        if SUB_QUESTIONS:
+            evidence = _sub_question_evidence(
+                query, evidence, limit=limit, max_chars=max_chars, paid=paid
+            )
+
         evidence_log(query, decision, evidence)
         return evidence
 
@@ -277,6 +287,42 @@ def resolve_evidence(
         return build_workspace_evidence(workspace_name)
 
     return build_session_evidence(session_name)
+
+
+def _sub_question_evidence(
+    query: str,
+    evidence: dict[str, Any],
+    *,
+    limit: int | None,
+    max_chars: int | None,
+    paid: bool,
+) -> dict[str, Any]:
+    """Split a question whose search found too few sources (sub_questions.py)."""
+    evidence_limit = limit or EVIDENCE_LIMIT
+    evidence_max_chars = max_chars or EVIDENCE_MAX_CHARS
+
+    def fetch(search: str) -> dict[str, Any]:
+        # Saved evidence first, as for any question: a repeated
+        # sub-search costs nothing.
+        found = _exact_cached_evidence(
+            search, limit=evidence_limit, max_chars=evidence_max_chars
+        )
+
+        if found is not None:
+            return found
+
+        return _related_or_searched_evidence(
+            search, limit=evidence_limit, max_chars=evidence_max_chars, paid=paid
+        )
+
+    return sub_question_evidence(
+        query,
+        evidence,
+        fetch=fetch,
+        min_sources=SUB_QUESTION_MIN_SOURCES,
+        max_sources=SUB_QUESTION_MAX_SOURCES,
+        max_chars=evidence_max_chars,
+    )
 
 
 def evidence_log(
@@ -305,6 +351,9 @@ def evidence_log(
             "search_query": evidence.get("query"),
             # The question with spelling corrected, when it was.
             "searched_for": info.get("searched_for"),
+            # Searches the model proposed when this one found too few
+            # sources: search, source, status, result_count.
+            "sub_searches": info.get("sub_searches") or [],
             "artifact_path": evidence.get("artifact_path"),
             "warnings": info.get("warnings") or [],
             "results": [
@@ -312,6 +361,7 @@ def evidence_log(
                     "rank": result.get("rank"),
                     "title": result.get("title"),
                     "url": result.get("url"),
+                    **({"search": result["search"]} if result.get("search") else {}),
                 }
                 for result in results
             ],

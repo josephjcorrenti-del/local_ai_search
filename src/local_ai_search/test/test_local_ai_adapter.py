@@ -211,3 +211,38 @@ def test_chat_passes_history_mode(monkeypatch):
     index = calls[0].index("--history")
     assert calls[0][index + 1] == "auto"
     assert "--history" not in calls[1]
+
+
+# Taken at import: an autouse fixture replaces it in every test.
+_SEARCH_PLAN = local_ai.search_plan
+
+
+def test_search_plan_runs_local_ai_plan(monkeypatch):
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 0, stdout='["winter is coming game of thrones"]\n', stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+
+    assert _SEARCH_PLAN("what franchise is concerned about winter coming") == [
+        "winter is coming game of thrones"
+    ]
+    assert calls == [["local-ai", "plan", "what franchise is concerned about winter coming"]]
+
+
+def test_search_plan_raises_on_failure_or_bad_output(monkeypatch):
+    import pytest
+
+    for code, stdout in ((1, ""), (0, "not json"), (0, '{"searches": []}')):
+        monkeypatch.setattr(
+            subprocess,
+            "run",
+            lambda command, code=code, stdout=stdout, **kwargs: subprocess.CompletedProcess(
+                command, code, stdout=stdout, stderr="boom"
+            ),
+        )
+
+        with pytest.raises(RuntimeError):
+            _SEARCH_PLAN("q")

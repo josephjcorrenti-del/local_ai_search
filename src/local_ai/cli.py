@@ -307,6 +307,15 @@ def spell_command_run(args: argparse.Namespace) -> None:
     print(json.dumps(spelling_choose(args.question, words)))
 
 
+def plan_command_run(args: argparse.Namespace) -> None:
+    """Print, as a JSON list, the web searches proposed for a question."""
+    import json
+
+    from local_ai.chat import search_plan
+
+    print(json.dumps(search_plan(args.question)))
+
+
 def json_command_run(args: argparse.Namespace) -> None:
     json_run()
 
@@ -887,6 +896,7 @@ def argv_normalize(argv: list[str]) -> list[str]:
 COMMAND_HANDLERS: dict[str, Callable[[argparse.Namespace], None]] = {
     "prompt": prompt_command_run,
     "spell": spell_command_run,
+    "plan": plan_command_run,
     "json": json_command_run,
     "tool": tool_command_run,
     "chat": chat_command_run,
@@ -965,6 +975,11 @@ def parser_build() -> argparse.ArgumentParser:
         required=True,
         help='JSON list of [word, [suggestions]], e.g. [["teh", ["the", "ten"]]]',
     )
+
+    p_plan = subparsers.add_parser(
+        "plan", help="Propose web searches for a question one search could not answer"
+    )
+    p_plan.add_argument("question", help="The question to plan searches for")
 
     subparsers.add_parser("json", help="Run structured JSON test")
 

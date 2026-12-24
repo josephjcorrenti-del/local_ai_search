@@ -520,3 +520,20 @@ def test_top_level_query_ai_only_uses_canonical_default_session(
     assert cli.main() == 0
     assert calls == [("what is sqlite?", None)]
     assert "answer text" in capsys.readouterr().out
+
+def test_sub_searches_are_listed_before_the_answer():
+    from local_ai_search import cli
+
+    assert cli.sub_search_lines({}) == []
+    assert cli.sub_search_lines(
+        {
+            "sub_searches": [
+                {"search": "Windows 11 adoption rate", "result_count": 1},
+                {"search": "Windows 10 users upgrading to Windows 11", "result_count": 0},
+            ]
+        }
+    ) == [
+        "too few sources; also searched for:",
+        '  "Windows 11 adoption rate": 1 source',
+        '  "Windows 10 users upgrading to Windows 11": 0 sources',
+    ]

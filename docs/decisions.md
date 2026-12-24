@@ -1069,3 +1069,25 @@ NPR's article, the best source, was cut by `evidence_max_chars`.
 - Not changed: asking the user which Enterprise they meant (todo), and the
   4000-character evidence limit, which was a test number; larger limits
   need measuring against the model's context size and answer time (todo).
+
+## 2026-12-24 - Sub-question search built
+
+Built as designed (`docs/sub-question-search.md`, approved 2026-12-23):
+when a web search finds fewer than `[integration] sub_question_min_sources`
+(3) sources and the question is not time-critical, `local-ai plan` proposes
+up to three searches, `sub_questions.plan_check` keeps those that stay on
+topic and keep every name, each runs through the usual evidence path, and
+the sources are merged (original first, then round-robin, 2 per site, up
+to 6, within `evidence_max_chars`). The CLI prints the searches before the
+answer, as asked; `trace` shows them.
+
+- The planner sets Ollama's `seed`; plans still varied between two runs
+  of the franchise question, so the seed does not make them repeatable.
+- Time-critical words are copied from local_search's freshness rule
+  rather than imported: the packages do not use each other.
+- When the sub-searches add nothing, the original evidence is kept, but
+  its `web_retrieval` still lists the sub-searches and their credits.
+- First live runs: windows-11 went from 1 source to 5 with a cited answer,
+  but took 55 s (a 28.7 s discovery crawl for one sub-search); the
+  franchise answer stayed weak; CK3's plans are dropped; Mars, with three
+  off-topic sources, is not split. Measuring with `eval-answers` is next.

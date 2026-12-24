@@ -132,3 +132,28 @@ def spelling_choose(
         raise RuntimeError("local-ai spell returned an unexpected answer")
 
     return chosen
+
+
+def search_plan(question: str) -> list[str]:
+    """Ask local-ai for web searches that together answer ``question``."""
+    import json
+
+    result = subprocess.run(
+        ["local-ai", "plan", question],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip() or "local-ai plan failed")
+
+    try:
+        searches = json.loads(result.stdout)
+    except ValueError as exc:
+        raise RuntimeError(f"local-ai plan returned invalid JSON: {exc}") from exc
+
+    if not isinstance(searches, list) or not all(isinstance(item, str) for item in searches):
+        raise RuntimeError("local-ai plan returned an unexpected answer")
+
+    return searches

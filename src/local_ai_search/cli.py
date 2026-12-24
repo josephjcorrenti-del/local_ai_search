@@ -327,6 +327,24 @@ def cmd_local_search(args: argparse.Namespace) -> int:
     return _external_command_run(["local-search", *args.args])
 
 
+def sub_search_lines(info: dict) -> list[str]:
+    """The extra searches run because the first found too few sources."""
+    sub_searches = info.get("sub_searches") or []
+
+    if not sub_searches:
+        return []
+
+    lines = ["too few sources; also searched for:"]
+
+    for item in sub_searches:
+        count = item.get("result_count") or 0
+        lines.append(
+            f'  "{item.get("search")}": {count} source{"" if count == 1 else "s"}'
+        )
+
+    return lines
+
+
 def web_retrieval_report(evidence: dict) -> None:
     """Tell the user how current the web evidence is, on stderr."""
     info = evidence.get("web_retrieval")
@@ -336,6 +354,9 @@ def web_retrieval_report(evidence: dict) -> None:
 
     if info.get("searched_for"):
         info_print(f"spelling corrected; searched for: {info['searched_for']}")
+
+    for line in sub_search_lines(info):
+        info_print(line)
 
     status = info.get("status")
 

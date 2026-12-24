@@ -25,6 +25,9 @@ class IntegrationConfig:
     evidence_max_chars: int
     evidence_cache_max_age_seconds: int
     spelling_fix: bool = True
+    sub_questions: bool = True
+    sub_question_min_sources: int = 3
+    sub_question_max_sources: int = 6
 
 
 @dataclass(frozen=True)
@@ -171,6 +174,15 @@ def load_config(path: Path | None = None) -> AppConfig:
                 spelling_fix=parser.getboolean(
                     "integration", "spelling_fix", fallback=True
                 ),
+                sub_questions=parser.getboolean(
+                    "integration", "sub_questions", fallback=True
+                ),
+                sub_question_min_sources=parser.getint(
+                    "integration", "sub_question_min_sources", fallback=3
+                ),
+                sub_question_max_sources=parser.getint(
+                    "integration", "sub_question_max_sources", fallback=6
+                ),
             ),
             filesystem=FilesystemConfig(
                 enabled=parser.getboolean("filesystem", "enabled"),
@@ -236,6 +248,9 @@ DEFAULT_SEARCH_PROVIDER = _CONFIG.search.provider
 EVIDENCE_LIMIT = _CONFIG.integration.evidence_limit
 EVIDENCE_MAX_CHARS = _CONFIG.integration.evidence_max_chars
 SPELLING_FIX = _CONFIG.integration.spelling_fix
+SUB_QUESTIONS = _CONFIG.integration.sub_questions
+SUB_QUESTION_MIN_SOURCES = _CONFIG.integration.sub_question_min_sources
+SUB_QUESTION_MAX_SOURCES = _CONFIG.integration.sub_question_max_sources
 EVIDENCE_CACHE_MAX_AGE_SECONDS = (
     _CONFIG.integration.evidence_cache_max_age_seconds
 )
