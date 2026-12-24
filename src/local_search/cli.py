@@ -567,12 +567,18 @@ def evidence_command(
         path=path_str,
     )
 
+    path = Path(path_str)
+
+    if not path.is_file():
+        fail_print(f"not an evidence artifact file: {path_str}")
+        return 1
+
     started = time.perf_counter()
 
     from local_search.provider_config import result_filter_build
 
     evidence = artifact_evidence_get(
-        Path(path_str),
+        path,
         limit=limit,
         max_chars=max_chars,
         result_filter=result_filter_build(),

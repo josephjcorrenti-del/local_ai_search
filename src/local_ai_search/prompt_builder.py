@@ -67,6 +67,10 @@ _SOURCE_RULES = [
     "cover it.",
     "- Do not calculate or estimate numbers the sources do not give.",
     "- If the sources disagree, say so and give both claims.",
+    # "Tell me about the uss enterprise" merged several ships into "it".
+    "- If the sources describe different things with the same name (such "
+    "as two ships or two people), keep them apart and say which one each "
+    "fact is about.",
     "- After each fact from a source, put the source number in brackets, "
     "like [1] or [1][3]. Use only the numbers listed below.",
 ]

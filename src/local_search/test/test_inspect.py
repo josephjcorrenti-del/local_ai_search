@@ -28,3 +28,11 @@ def test_document_inspect_returns_document_and_chunks(tmp_path: Path) -> None:
     assert inspected["document"]["index_path"] == str(sample.resolve())
     assert len(inspected["chunks"]) == 1
     assert inspected["chunks"][0]["chunk_index"] == 0
+
+
+def test_evidence_command_rejects_a_missing_file(capsys) -> None:
+    from local_search.cli import evidence_command
+
+    # A question passed as the path crashed with a FileNotFoundError traceback.
+    assert evidence_command("Tell me about the uss enterprise", limit=5, max_chars=4000) == 1
+    assert "not an evidence artifact file" in capsys.readouterr().out

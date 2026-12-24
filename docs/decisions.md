@@ -1045,3 +1045,27 @@ Tavily is now asked for `max_results = 10` per search: its credit cost is
 per search (basic: 1), so the extra results replace capped or filtered
 ones at no cost, and the chain still uses at most five. Discovery's
 request size is unchanged, since its limit also sets how much it crawls.
+
+## 2026-12-24 - Same-name things, uncited answers, three content farms
+
+"Tell me about the uss enterprise" answered as if one ship fought in the
+Civil War, WWI, Midway and the Suez Crisis and is now a museum. The
+merged history came from one source, a newfounding.com page that itself
+merges every USS Enterprise (cardsplug.com supplied "museum"; source [1]
+was a tavily.com/knowledge company stub). The answer cited nothing, and
+NPR's article, the best source, was cut by `evidence_max_chars`.
+
+- Added newfounding.com, cardsplug.com and tavily.com to
+  `excluded_domains`. Rerun (from the provider cache, 0 credits): hullnumber,
+  NPR and Smithsonian; no Civil War, WWI or museum claims.
+- Added a source rule: keep different things with the same name apart and
+  say which one each fact is about. On the rerun the model introduced the
+  1961 nuclear ship as "a new Enterprise" but still put its Cuba and Iraq
+  facts under CV-6, so the rule helps only partly (todo).
+- An answer that cites none of its sources now ends its source list with
+  "Note: the answer cites none of these sources; check its claims."
+  `eval-answers` already counted this (19 of 56 answers in
+  `answers_20261223223135`).
+- Not changed: asking the user which Enterprise they meant (todo), and the
+  4000-character evidence limit, which was a test number; larger limits
+  need measuring against the model's context size and answer time (todo).

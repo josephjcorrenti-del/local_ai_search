@@ -20,6 +20,14 @@ def test_sources_list_links_and_marks_uncited_sources() -> None:
     ]
 
 
+def test_uncited_answer_gets_a_warning() -> None:
+    # [7] is not one of the sources, so it does not count as citing them.
+    lines = sources_lines("The USS Enterprise fought in the Civil War [7].", EVIDENCE)
+
+    assert lines[-1] == "Note: the answer cites none of these sources; check its claims."
+    assert "[1] How high can a cat jump?  (not cited)" in lines
+
+
 def test_no_sources_means_no_list() -> None:
     assert sources_lines("Canberra.", {"results": []}) == []
     assert cited_ranks("a [1][3] b [10]") == {1, 3, 10}

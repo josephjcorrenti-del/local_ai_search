@@ -3,7 +3,9 @@
 Each source the model was given is listed with its number, title, and
 link, so a reader can open what an answer's [n] points to. Sources the
 answer did not cite are marked: a reader can see that a claim came from
-the model rather than from them.
+the model rather than from them. An answer that cites none of them gets
+a warning line: "Tell me about the uss enterprise" cited nothing, and its
+errors read as if they were backed by the list.
 """
 
 from __future__ import annotations
@@ -36,5 +38,10 @@ def sources_lines(answer: str, evidence: dict[str, Any]) -> list[str]:
         mark = "" if rank in cited else "  (not cited)"
         lines.append(f"[{rank}] {result.get('title')}{mark}")
         lines.append(f"    {result.get('url')}")
+
+    ranks = {result.get("rank") for result in results}
+
+    if not cited & ranks:
+        lines.append("Note: the answer cites none of these sources; check its claims.")
 
     return lines

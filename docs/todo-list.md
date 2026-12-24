@@ -512,10 +512,12 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [ ] spelling needs a system word list (/usr/share/dict/words); with none (Windows, minimal Linux) questions are searched as typed
 - [x] at most 2 results per site (`[retrieval] max_results_per_site`), and Tavily asked for 10 results per search at the same credit cost: "What is the longest day of the year?" had 4 of 5 results from cgaa.org, now 2 plus time.now, ownyourweather.com and miniwebtool
 - [x] saved evidence passes the current filter again (`local-search evidence`), and saved evidence the filter thinned below five counts as a cache miss: "When is the longest day of the year?" was answered from one source left of an old cgaa.org-heavy search
-- [ ] on-topic but low-quality pages (cgaa.org "[Comprehensive Answer]" pages contradict themselves) pass every word rule; options: a configured list of content-farm sites like `excluded_domains`, or preferring sources that agree; cgaa.org added to `excluded_domains` 2026-12-23
+- [ ] on-topic but low-quality pages (cgaa.org "[Comprehensive Answer]" pages contradict themselves) pass every word rule; options: a configured list of content-farm sites like `excluded_domains`, or preferring sources that agree; cgaa.org added to `excluded_domains` 2026-12-23; newfounding.com, cardsplug.com (both merged every USS Enterprise into one ship) and tavily.com (generated company stubs) added 2026-12-24. One site at a time does not scale
 - [x] combined results are ordered by match (chunks covered, then topic words in the title): the Nura mobile-distro note no longer makes the gaming question's top five
 - [ ] with `min_results = 5`, Tavily runs whenever discovery finds fewer than five; watch the monthly credits (36 of 950 on 2026-12-23)
 - [x] list the sources under each `local-ai-search` answer: number, title, and link, with uncited sources marked "(not cited)"
+- [x] warn under the source list when an answer cites none of its sources
+- [x] `inspect-evidence` given a question instead of an artifact path crashed with a traceback in `local-search`; both CLIs now say it needs a file and point to `trace`
 - [ ] final cleanup: `local-search` result output shows internal fields (score, source, document_id, source_id, raw_ref, chunk_id, chunk_index); show only number, title, URL, and snippet by default, and the rest behind a flag
 - [ ] `local-search "<question>"` (index search) lists every indexed page that matches the words, including junk saved before the relevance fix (the cat stock photos, ranks 6-9 on 2026-12-23); it does not apply the relevance rule. Decide whether it should, or whether old junk should be purged from the index
 - [ ] Latin-script pages in another language pass the script check (a Polish robots.txt guide); consider a language check on snippets
@@ -531,6 +533,10 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [ ] detect answers that contradict their cited evidence
 - [ ] add an integrated regression test proving Qwen produces valid inline references (moved from Inline evidence references)
 - [x] measure citation-repair frequency and added latency (moved from Inline evidence references): replaced by deterministic cleanup, logged as `chat.citations.cleaned`
+- [ ] ask a clarifying question when a name is ambiguous ("Tell me about the uss enterprise": which USS Enterprise? CV-6, CVN-65, the Civil War sloop...); the model could answer briefly for the best-known one and ask which was meant, or the intent gate could ask before searching. Decide how it is detected (sources describing different things with one name?) and how the CLI and API return a question instead of an answer
+- [ ] same-name things are merged into one: "Tell me about the uss enterprise" put CVN-65 facts (Cuban missile crisis, Iraq War, 50 years at sea) under CV-6. The prompt rule "keep them apart" (2026-12-24) did not fully fix it; measure with an evaluation question
+- [ ] answers given evidence often cite none of it: 19 of 56 answers in `answers_20261223223135`, and "Tell me about the uss enterprise" twice. The CLI now prints a warning under the source list; find why the model drops citations (long answers? "tell me about" questions?)
+- [ ] `evidence_max_chars = 4000` was a test number: it cut NPR's "Farewell, USS Enterprise" (5th, the best source) while kept pages were junk. Measure larger limits (6000, 8000, none) on the Mint box: Ollama's context size (`num_ctx`, not set, so Ollama's default) must hold the prompt, the sources and the answer, and answer time grows with prompt length
 
 ### Phase 2.4 – Geek tabs
 - [ ] adjustable config

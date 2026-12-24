@@ -209,6 +209,14 @@ def cmd_inspect_evidence(args: argparse.Namespace) -> int:
     log_event("evidence.inspect.start", command="inspect-evidence", event_outcome="start")
 
     try:
+        if not Path(args.path).is_file():
+            # A question here went to local-search as a path and crashed.
+            raise EvidenceError(
+                f"not an evidence artifact file: {args.path} "
+                "(inspect-evidence takes a saved artifact path; "
+                "use `trace QUESTION` to see a question's sources)"
+            )
+
         evidence = load_evidence_from_local_search(
             Path(args.path),
             limit=args.limit,

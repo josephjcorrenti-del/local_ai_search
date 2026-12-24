@@ -39,8 +39,11 @@ def test_doctor_command(capsys, monkeypatch):
     assert "search_provider valid: local_search" in output
     assert "doctor passed" in output
 
-def test_inspect_evidence_json_command(capsys, monkeypatch):
+def test_inspect_evidence_json_command(capsys, monkeypatch, tmp_path):
     from local_ai_search import cli
+
+    artifact = tmp_path / "artifact.json"
+    artifact.write_text("{}", encoding="utf-8")
 
     evidence = {
         "retrieval_version": 1,
@@ -52,7 +55,7 @@ def test_inspect_evidence_json_command(capsys, monkeypatch):
     }
 
     def fake_load_evidence(path, *, limit, max_chars):
-        assert str(path) == "artifact.json"
+        assert path == artifact
         assert limit == 5
         assert max_chars == 4000
         return evidence
@@ -60,7 +63,7 @@ def test_inspect_evidence_json_command(capsys, monkeypatch):
     monkeypatch.setattr(cli, "load_evidence_from_local_search", fake_load_evidence)
 
     parser = cli.build_parser()
-    args = parser.parse_args(["inspect-evidence", "artifact.json", "--json"])
+    args = parser.parse_args(["inspect-evidence", str(artifact), "--json"])
 
     assert args.func(args) == 0
 
@@ -68,6 +71,23 @@ def test_inspect_evidence_json_command(capsys, monkeypatch):
     assert '"retrieval_version": 1' in output
     assert '"provider": "local_search"' in output
     assert "[*] local_ai_search evidence" not in output
+
+
+def test_inspect_evidence_given_a_question_explains_instead_of_crashing(capsys, monkeypatch):
+    from local_ai_search import cli
+
+    def fake_load_evidence(path, *, limit, max_chars):
+        raise AssertionError("a question must not reach local-search as a path")
+
+    monkeypatch.setattr(cli, "load_evidence_from_local_search", fake_load_evidence)
+
+    parser = cli.build_parser()
+    args = parser.parse_args(["inspect-evidence", "Tell me about the uss enterprise"])
+
+    assert args.func(args) == 1
+    output = capsys.readouterr().out
+    assert "not an evidence artifact file" in output
+    assert "trace QUESTION" in output
 
 
 def test_status_self_skips_ecosystem(capsys, monkeypatch):
