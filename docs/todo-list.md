@@ -680,6 +680,6 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [ ] add .idea/ to .gitignore and remove it from the repo
 - [ ] test_api.py has duplicate test_api_query_contract names
 - [ ] test_prompt_builder.py appears to have nested tests under test_run_query_uses_build_prompt
-- [ ] sub-question search: design in `docs/sub-question-search.md`, waiting for review (trigger, credits, time, display)
+- [ ] sub-question search: design approved 2026-12-23 (`docs/sub-question-search.md`: thin only, up to 3 credits, +5-20 s, print the sub-searches); planner experiment done (CK3 not solved by a 3B planner), build next
 - [ ] give the model today's date for time-critical questions: "What is the weather in Philadelphia today?" got pages from different days and the prompt has no date
 - [ ] the same page on two country domains (weatherandradar.in, .co.uk) passes the per-site cap

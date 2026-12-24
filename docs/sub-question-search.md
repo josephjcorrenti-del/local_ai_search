@@ -1,6 +1,7 @@
-# Sub-question search (design, for review)
+# Sub-question search (design)
 
-Status: proposal, 2026-12-23. Nothing here is built yet.
+Status: approved 2026-12-23 (decisions below); step 1, the planner
+experiment, is done (results below); step 2, the build, is next.
 
 ## Problem
 
@@ -73,7 +74,7 @@ phi3:mini was the weakest model tested (`decisions.md`, "Chat model").
 As with spelling, the model only proposes. The orchestrator keeps a
 search only when it:
 
-- has 2 to 8 words, and is not the original question again
+- has 2 to 10 words, and is not the original question again
 - shares a topic word or name with the question (no drifting to another
   subject); new words are allowed, since that is the point
 - is not a duplicate of another kept search
@@ -150,14 +151,52 @@ Questions that are not split cost nothing more.
    must gain sources and facts, and the other 24 must not lose any
    (they are not split, so they should not change).
 
-## Questions for you
+## Planner experiment (step 1, 2026-12-23)
 
-1. **Trigger:** split only when the search is thin (proposed), or also
-   for comparisons ("X vs Y"), which could search each side?
-2. **Credits:** up to 3 per split question acceptable?
-3. **Time:** +5 to +20 s on split questions acceptable?
-4. **Showing it:** print the sub-searches before the answer (proposed),
-   or only in `trace`?
+A scratch script asked qwen2.5:3b for plans on 15 questions (the four
+thin ones, the franchise riddle, ten others), with the checks above. No
+searches, no credits. Each plan took 2.3-6 s.
+
+The first prompt (rules plus three unrelated examples) restated
+questions and missed the riddle ("franchise related to winter coming").
+The second prompt added three rules (search each of two joined topics on
+its own; search the well-known phrase an unnamed thing describes; copy
+names exactly) and two examples for them (Tolkien/WW1/LOTR, the box of
+chocolates quote). The test questions are not used as examples.
+
+Results with the second prompt:
+
+| Question | Kept searches | Verdict |
+|---|---|---|
+| franchise / winter coming | "winter is coming game of thrones" | fixed: names the franchise |
+| windows 11 | "percentage of Windows 10 users upgrading to Windows 11", "Windows 11 adoption rate" | good: the words pages use |
+| mars colony | "first governor Mars colony", "history of human colonization on Mars" | mixed: the second finds pages that say there is none |
+| CK3 / Putin | dropped every run: names Ukraine and CK3 missing ("Crusader Kings 3 Putin role") | not solved: never splits the two topics; dropping is right |
+| ten others | close rewordings ("snowflake vs star schema architecture", "chmod 600 permissions") | harmless; not split in practice, they are not thin |
+
+What changes in the design:
+
+- **Checks:** up to 10 words (Windows 10 to 11 needs 9); names compared
+  without case or punctuation ("Llama CPP" matches llama.cpp). Names in
+  the question: words with digits or dots, or capitals after the first
+  word. A search sharing no topic word is dropped ("game of thrones
+  season plot"), which costs little: the first search already names it.
+- **Repeatable plans:** the same prompt gave different CK3 plans on two
+  runs at temperature 0, so the planner also sets Ollama's `seed`.
+- **CK3 stays tabled:** a 3B model expands CK3 to "Crusader Kings 3" but
+  does not separate the history Putin cites. The name check drops those
+  plans, so the answer is no worse than today.
+
+Expected gain: franchise and windows-11 should gain sources; mars may;
+CK3 will not. Step 3 measures this.
+
+## Decisions (2026-12-23)
+
+1. **Trigger:** split only when the search is thin. Comparisons are not
+   split on their own.
+2. **Credits:** up to 3 per split question is acceptable.
+3. **Time:** +5 to +20 s on split questions is acceptable.
+4. **Showing it:** print the sub-searches before the answer.
 
 ## Related, not in this design
 
