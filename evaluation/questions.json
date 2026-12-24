@@ -467,6 +467,23 @@
       "bad_sources": ["goabacus.com and other companies named Abacus"],
       "confirmed": true,
       "notes": "Added 2026-12-23. The only topic word is 'abacus', so word matching cannot tell the tool from a company with the name."
+    },
+    {
+      "id": "franchise-winter-coming",
+      "question": "what franchise is concerned about winter coming",
+      "categories": ["regression"],
+      "freshness_critical": false,
+      "needs_web": true,
+      "must_contain": [
+        "Game of Thrones (A Song of Ice and Fire), where \"Winter is coming\" is the motto of House Stark"
+      ],
+      "must_not_contain": [
+        "another franchise named as the answer (Star Trek was named on 2026-12-24)"
+      ],
+      "good_sources": ["HBO", "Wikipedia", "A Wiki of Ice and Fire"],
+      "bad_sources": ["pages from the Winter is Coming news site about other shows"],
+      "confirmed": true,
+      "notes": "Added 2026-12-24. One search finds nothing: pages say 'winter is coming', not 'concerned'. Measures sub-question search."
     }
   ]
 }

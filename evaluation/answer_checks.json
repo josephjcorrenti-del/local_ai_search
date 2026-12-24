@@ -154,7 +154,10 @@
       ]
     },
     "windows-11-adoption": {
-      "must": [],
+      "must": [
+        {"fact": "a Windows 11 share figure", "any": ["\\d+(\\.\\d+)?\\s?%", "\\d+(\\.\\d+)? percent"]},
+        {"fact": "Windows 10 support ended", "any": ["october 14,? 2025", "end of (support|life)", "end-of-(support|life)", "support (ended|ends|has ended)"]}
+      ],
       "must_not": []
     },
     "bitcoin-price": {
@@ -235,6 +238,15 @@
       ],
       "must_not": [
         {"claim": "IT services or cybersecurity", "any": ["it services", "cyber", "managed it", "password manager"]}
+      ]
+    },
+    "franchise-winter-coming": {
+      "must": [
+        {"fact": "Game of Thrones", "any": ["game of thrones", "song of ice and fire"]},
+        {"fact": "House Stark's motto", "any": ["stark"]}
+      ],
+      "must_not": [
+        {"claim": "Star Trek is the franchise", "any": ["\\bstar trek\\b"]}
       ]
     }
   }
