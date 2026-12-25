@@ -1219,3 +1219,24 @@ path count as one page (the earlier copy, so Wikipedia's when it was
 searched first), in one provider's results and when results are
 combined. Titles alone were not used: different articles share titles
 ("Best Linux Laptops").
+
+## 2026-12-25 - Evidence stays at 4000 characters
+
+`evidence_max_chars` (4000) cut two of five sources from the Christmas
+drink and civil war answers, so 4000, 6000 and 8000 were compared with
+`eval-answers --rounds 2 --max-credits 0` (29 questions, same cached
+searches; runs answers_20261225103224, ...104356, ...105709). The
+largest prompt at 8000 was about 1,900 tokens, within the 4,096 context.
+
+| limit | facts (of 106) | forbidden | uncited (of 58) | median |
+|-------|----------------|-----------|-----------------|--------|
+| 4000  | 82             | 4         | 17              | 7.8 s  |
+| 6000  | 84             | 3         | 28              | 7.85 s |
+| 8000  | 81             | 5         | 24              | 9.1 s  |
+
+Facts did not change beyond noise; uncited answers rose, also for the
+25 questions whose source count did not change (15 -> 23 of 50 at
+6000), so longer text, not more sources, makes qwen2.5:3b stop citing.
+Only 4 questions gained sources (106 -> 111 in all). The user ran three
+live questions during the 6000/8000 passes; all three cited nothing.
+Kept at 4000.
