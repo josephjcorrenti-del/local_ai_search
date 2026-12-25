@@ -166,3 +166,25 @@ def test_trace_explains_a_question_answered_without_search(monkeypatch, test_run
 
     assert "route: model_knowledge (question about the user's own life" in text
     assert "evidence: none: the intent gate sent the question to the model" in text
+
+
+def test_questions_about_the_assistant_skip_the_web():
+    for question in (
+        "What ai model are you running?",
+        "which model are you using",
+        "what LLM powers you?",
+        "Which language model are you based on?",
+        "who made you?",
+        "are you chatgpt?",
+        "what are you?",
+    ):
+        assert decide_intent(question).route == "about_app", question
+
+    # Questions that only mention models or "you" are searched.
+    for question in (
+        "What ai model should I run on a 4 GB GPU?",
+        "which ai model is best for coding?",
+        "who made you laugh the most in sitcoms",
+        "what model are you thinking of buying, a ford?",
+    ):
+        assert decide_intent(question).route == "retrieve", question

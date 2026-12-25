@@ -540,6 +540,8 @@ Evidence sufficiency, Source quality, Evidence for small models
   - measured 2026-12-25 (decisions): 6000/8000 add no facts and more uncited answers; kept at 4000
 - [ ] fit more sources in 4000 characters: shorter cut per source, or keep each source's passages that match the question rather than its first text
 - [ ] put relative dates ("yesterday", "today", "last night") into the search as real dates, tell the model today's date, and use Tavily's news topic with a time range for time-critical questions: "Did the Eagles win yesterday?" got October's Cowboys 38-21 Eagles and the model said the Eagles won
+- [x] answer questions about the assistant ("What ai model are you running?") from its settings, without a search (`about_app` route)
+- [ ] when a place name is ambiguous, prefer or ask about the likelier place: "How far is Pittsburg from DC?" answered for Pittsburg, Kansas (1,038 miles, cited to a page without the distance) where Pittsburgh, PA was meant
 - [ ] ask a clarifying question when a question refers to something unnamed and there is no session ("Was Hamilton there?" was answered about the musical); check whether `--session` puts the earlier question into the follow-up's search
 
 ### Phase 2.4 – Geek tabs

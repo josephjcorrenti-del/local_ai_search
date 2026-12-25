@@ -194,7 +194,7 @@ def evidence_get_default(query: str, *, paid: bool = True) -> dict[str, Any] | N
 
     decision = decide_intent(query, mode="integrated", session_name=EVALUATION_SESSION)
 
-    if decision.route == "insufficient_context":
+    if decision.route in ("insufficient_context", "about_app"):
         return {"results": [], "route": decision.route}
 
     evidence = resolve_evidence(

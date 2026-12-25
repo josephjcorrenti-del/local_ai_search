@@ -171,6 +171,12 @@ def query(request: QueryRequest) -> QueryResponse:
     elif decision.route == "insufficient_context":
         retrieval = {"status": "insufficient_context", "reason": decision.reason}
 
+    elif decision.route == "about_app":
+        from local_ai_search.about_app import about_answer
+
+        answer = about_answer()
+        retrieval = {"status": "skipped", "reason": decision.reason}
+
     else:
         evidence = resolve_evidence(
             request.query,

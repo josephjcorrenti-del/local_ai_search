@@ -67,11 +67,30 @@ _CODE_PATTERN = re.compile(
 )
 
 
+# Questions about this assistant ("What ai model are you running?"). A web
+# search found articles about other people's local models, and the model
+# described them, inventing "Meta (now part of Apple)". The app knows the
+# answer, so it is given from local-ai's settings (about_app.py). The
+# question must end at "you" (or "you running", "you based on"), so "who
+# made you laugh in sitcoms" and "what model are you buying" are searched.
+_ABOUT_APP_PATTERN = re.compile(
+    r"\b(what|which)\b[^?]{0,25}\b(model|llm|ai|language model)\b[^?]{0,20}"
+    r"\b(are you|do you use|powers you|runs you|is running you)"
+    r"( running| using| running on| based on| built on| on)?\W*$"
+    r"|\bwhat are you running (on|with)\W*$"
+    r"|\bwho (made|built|created|trained|wrote) you\W*$"
+    r"|\bare you (chatgpt|gpt|claude|gemini|copilot|llama|qwen|an ai|a bot|a robot|a human)\W*$"
+    r"|^what are you\W*$",
+    re.IGNORECASE,
+)
+
+
 IntentRoute = Literal[
     "model_only",
     "model_knowledge",
     "retrieve",
     "insufficient_context",
+    "about_app",
 ]
 
 
@@ -106,6 +125,12 @@ def decide_intent(
 
     if mode == "ai_only":
         return IntentDecision("model_only", "ai_only mode skips retrieval")
+
+    if _ABOUT_APP_PATTERN.search(normalized):
+        return IntentDecision(
+            "about_app",
+            "question about this assistant; answered from its settings",
+        )
 
     if _PERSONAL_PATTERN.search(normalized):
         # The session may hold the answer ("I had eggs"); its history

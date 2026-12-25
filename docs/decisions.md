@@ -1240,3 +1240,20 @@ Facts did not change beyond noise; uncited answers rose, also for the
 Only 4 questions gained sources (106 -> 111 in all). The user ran three
 live questions during the 6000/8000 passes; all three cited nothing.
 Kept at 4000.
+
+## 2026-12-25 - Questions about the assistant are answered from its settings
+
+"What ai model are you running?" was searched on the web; the sources
+were about other people's local models (an 816B Meta model on a Mac) and
+the answer invented "Meta (now part of Apple)". A new `about_app` route
+(`intent_gate._ABOUT_APP_PATTERN`) answers such questions from local-ai's
+settings (`local-ai about`, JSON) with no search and no model call:
+the chat model, that it runs on this computer through Ollama, and that
+web sources are listed. The question must end at "you" (or "you
+running", "you based on"), so "who made you laugh the most in sitcoms"
+and "what model are you thinking of buying" are still searched.
+"Who made you?" gets the same answer; it does not name the model's maker,
+which the settings do not hold.
+
+Four orchestrator tests expected `evidence_max_chars` to be 4000; they now
+read the configured value, so changing config.ini does not fail them.

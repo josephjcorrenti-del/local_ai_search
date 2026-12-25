@@ -316,6 +316,21 @@ def plan_command_run(args: argparse.Namespace) -> None:
     print(json.dumps(search_plan(args.question)))
 
 
+def about_command_run(args: argparse.Namespace) -> None:
+    """Print, as JSON, the chat model and runtime this package answers with."""
+    import json
+
+    print(
+        json.dumps(
+            {
+                "chat_model": CONFIG.chat_model_name,
+                "runtime": "Ollama",
+                "ollama_base_url": CONFIG.ollama_base_url,
+            }
+        )
+    )
+
+
 def json_command_run(args: argparse.Namespace) -> None:
     json_run()
 
@@ -897,6 +912,7 @@ COMMAND_HANDLERS: dict[str, Callable[[argparse.Namespace], None]] = {
     "prompt": prompt_command_run,
     "spell": spell_command_run,
     "plan": plan_command_run,
+    "about": about_command_run,
     "json": json_command_run,
     "tool": tool_command_run,
     "chat": chat_command_run,
@@ -980,6 +996,8 @@ def parser_build() -> argparse.ArgumentParser:
         "plan", help="Propose web searches for a question one search could not answer"
     )
     p_plan.add_argument("question", help="The question to plan searches for")
+
+    subparsers.add_parser("about", help="Print the chat model and runtime as JSON")
 
     subparsers.add_parser("json", help="Run structured JSON test")
 

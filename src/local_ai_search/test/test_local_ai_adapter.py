@@ -246,3 +246,30 @@ def test_search_plan_raises_on_failure_or_bad_output(monkeypatch):
 
         with pytest.raises(RuntimeError):
             _SEARCH_PLAN("q")
+
+
+def test_about_runs_local_ai_about(monkeypatch):
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        lambda command, **kwargs: subprocess.CompletedProcess(
+            command, 0,
+            stdout='{"chat_model": "qwen2.5:3b", "runtime": "Ollama", "ollama_base_url": "x"}\n',
+            stderr="",
+        ),
+    )
+
+    assert local_ai.about()["chat_model"] == "qwen2.5:3b"
+
+
+def test_about_answer_names_the_model_or_explains_failure(monkeypatch):
+    from local_ai_search import about_app
+
+    monkeypatch.setattr(about_app.local_ai, "about", lambda: {"chat_model": "qwen2.5:3b", "runtime": "Ollama"})
+    assert "qwen2.5:3b model, running on this computer through Ollama" in about_app.about_answer()
+
+    def broken():
+        raise RuntimeError("local-ai about failed")
+
+    monkeypatch.setattr(about_app.local_ai, "about", broken)
+    assert "could not read my model settings" in about_app.about_answer()

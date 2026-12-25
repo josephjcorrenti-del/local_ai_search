@@ -1,3 +1,4 @@
+from local_ai_search.config import EVIDENCE_MAX_CHARS
 from local_ai_search.prompt_builder import build_prompt
 
 
@@ -209,7 +210,7 @@ def test_run_query_from_evidence_path_uses_defaults(monkeypatch):
     assert prompt_builder.run_query_from_evidence_path("question text", "artifact.json") == "answer text"
 
     assert calls == [
-        ("load_evidence", Path("artifact.json"), 5, 4000),
+        ("load_evidence", Path("artifact.json"), 5, EVIDENCE_MAX_CHARS),
         ("run_query", "question text", {"results": []}),
     ]
 

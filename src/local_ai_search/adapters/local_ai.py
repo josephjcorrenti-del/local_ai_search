@@ -157,3 +157,28 @@ def search_plan(question: str) -> list[str]:
         raise RuntimeError("local-ai plan returned an unexpected answer")
 
     return searches
+
+
+def about() -> dict[str, str]:
+    """The chat model and runtime local-ai answers with (``local-ai about``)."""
+    import json
+
+    result = subprocess.run(
+        ["local-ai", "about"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip() or "local-ai about failed")
+
+    try:
+        info = json.loads(result.stdout)
+    except ValueError as exc:
+        raise RuntimeError(f"local-ai about returned invalid JSON: {exc}") from exc
+
+    if not isinstance(info, dict) or not isinstance(info.get("chat_model"), str):
+        raise RuntimeError("local-ai about returned an unexpected answer")
+
+    return {str(key): str(value) for key, value in info.items()}

@@ -404,6 +404,12 @@ def cmd_query(args: argparse.Namespace) -> int:
         )
         return 0
 
+    if decision.route == "about_app":
+        from local_ai_search.about_app import about_answer
+
+        print(about_answer())
+        return 0
+
     evidence = resolve_evidence(
         args.query,
         decision=decision,

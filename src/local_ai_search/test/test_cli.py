@@ -1,3 +1,4 @@
+from local_ai_search.config import EVIDENCE_MAX_CHARS
 from local_ai_search.cli import main
 
 
@@ -314,7 +315,7 @@ def test_top_level_query_uses_fresh_cache_then_prompt_builder(monkeypatch, capsy
 
     assert calls == [
         ("latest_fresh", "what is sqlite?", 86400),
-        ("load", "/tmp/search_what_is_sqlite.json", 5, 4000),
+        ("load", "/tmp/search_what_is_sqlite.json", 5, EVIDENCE_MAX_CHARS),
         ("run_query", "what is sqlite?", evidence, None),
     ]
 
@@ -537,3 +538,22 @@ def test_sub_searches_are_listed_before_the_answer():
         '  "Windows 11 adoption rate": 1 source',
         '  "Windows 10 users upgrading to Windows 11": 0 sources',
     ]
+
+
+def test_question_about_the_assistant_is_answered_without_search(capsys, monkeypatch):
+    from local_ai_search import cli, evidence
+
+    monkeypatch.setattr("sys.argv", ["local-ai-search", "What ai model are you running?"])
+    monkeypatch.setattr(
+        "local_ai_search.adapters.local_ai.about",
+        lambda: {"chat_model": "qwen2.5:3b", "runtime": "Ollama"},
+    )
+
+    def no_search(*args, **kwargs):
+        raise AssertionError("searched")
+
+    monkeypatch.setattr(cli, "resolve_evidence", no_search)
+    monkeypatch.setattr(evidence, "resolve_evidence", no_search)
+
+    assert cli.main() == 0
+    assert "qwen2.5:3b" in capsys.readouterr().out

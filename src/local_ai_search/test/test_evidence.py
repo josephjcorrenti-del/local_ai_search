@@ -1,3 +1,4 @@
+from local_ai_search.config import EVIDENCE_MAX_CHARS
 import pytest
 
 from local_ai_search.evidence import (
@@ -200,7 +201,7 @@ def test_resolve_evidence_uses_fresh_cache_before_search(
     assert resolved == cached_evidence
     assert calls == [
         ("cache", "antique shops", 86400),
-        ("load", Path("/tmp/cached.json"), 5, 4000),
+        ("load", Path("/tmp/cached.json"), 5, EVIDENCE_MAX_CHARS),
     ]
 
 
@@ -271,7 +272,7 @@ def test_resolve_evidence_uses_related_cache_before_external_search(
         ("exact", "current stable Python version", 86400),
         ("related-search", "current stable Python version", 10),
         ("related-select", related_results, 86400),
-        ("load", related_path, 5, 4000),
+        ("load", related_path, 5, EVIDENCE_MAX_CHARS),
     ]
 
 def test_resolve_evidence_searches_when_saved_evidence_has_no_results(
