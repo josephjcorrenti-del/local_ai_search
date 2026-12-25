@@ -1209,3 +1209,13 @@ was uncited. The answer's Acer suggestion came from the Quora thread.
 - The same question from cache now uses Ubuntu Free, Compute Expert,
   Beebom, Linux Hint and linuxstans.com; Amazon is dropped and Quora is
   cut by the limit.
+
+## 2026-12-24 - Wikipedia mirrors are the same page
+
+"What was the turning point of the civil war?" used Wikipedia's article
+and owiki.org's copy of it as two of three sources. owiki.org is now an
+excluded domain, and any two results with the same `/wiki/<article>`
+path count as one page (the earlier copy, so Wikipedia's when it was
+searched first), in one provider's results and when results are
+combined. Titles alone were not used: different articles share titles
+("Best Linux Laptops").

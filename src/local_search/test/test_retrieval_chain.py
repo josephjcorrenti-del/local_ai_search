@@ -761,3 +761,29 @@ def test_demoted_sites_go_after_equal_matches() -> None:
                           results=(weak,))
     combined = results_combine([two, one], limit=5, demoted_domains=("quora.com",))
     assert [r.url for r in combined.results] == [guide.url, quora.url, weak.url]
+
+
+def test_wikipedia_mirror_is_one_page_with_the_article() -> None:
+    from local_search.retrieval_chain import RetrievalResult, results_combine
+
+    def part(provider, *urls):
+        return RetrievalResult(
+            query="turning point civil war",
+            status="fresh",
+            provider=provider,
+            results=tuple(
+                SearchProviderResult(title=f"Turning point {n}", url=url,
+                                     snippet="turning point civil war")
+                for n, url in enumerate(urls)
+            ),
+        )
+
+    article = "https://en.wikipedia.org/wiki/Turning_point_of_the_American_Civil_War"
+    mirror = "https://owiki.org/wiki/Turning_point_of_the_American_Civil_War"
+    other = "https://army.test/article"
+
+    combined = results_combine([part("wikipedia", article), part("tavily", mirror, other)], limit=5)
+    assert [r.url for r in combined.results] == [article, other]
+    # Also within one provider's results.
+    single = results_combine([part("tavily", article, mirror, other)], limit=5)
+    assert [r.url for r in single.results] == [article, other]

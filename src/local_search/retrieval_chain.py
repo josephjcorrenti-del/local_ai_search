@@ -19,14 +19,14 @@ available, an ``unavailable`` result explains why.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 import os
 from pathlib import Path
 import re
 import time
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 from typing import Any, Literal
 
 from local_search.log import log_event
@@ -223,6 +223,45 @@ def _url_key(url: str) -> str:
     return f"{(split.hostname or '').lower()}{split.path.rstrip('/')}?{split.query}"
 
 
+def _page_keys(item: SearchProviderResult) -> set[str]:
+    """Keys under which two results are the same page.
+
+    The same page often has two URLs on one site (fosspost.org served one
+    article at /coding/... and at /...); the same site and title count as
+    one page. Wikipedia mirrors copy the article path: owiki.org's
+    /wiki/Turning_point_of_the_American_Civil_War took a slot beside
+    Wikipedia's (2026-12-24), so one /wiki/ path counts as one page on any
+    site.
+    """
+    keys = {
+        _url_key(item.url),
+        f"{site_key(item.url)}\n{' '.join(item.title.lower().split())}",
+    }
+    path = unquote(urlsplit(item.url).path).rstrip("/")
+
+    if path.startswith("/wiki/") and len(path) > len("/wiki/"):
+        keys.add(f"wiki\n{path.lower()}")
+
+    return keys
+
+
+def _deduplicated(
+    results: Iterable[SearchProviderResult],
+) -> tuple[SearchProviderResult, ...]:
+    """The results without later copies of a page (see _page_keys)."""
+    seen: set[str] = set()
+    kept: list[SearchProviderResult] = []
+
+    for item in results:
+        keys = _page_keys(item)
+
+        if not keys & seen:
+            seen.update(keys)
+            kept.append(item)
+
+    return tuple(kept)
+
+
 def results_combine(
     parts: Sequence[RetrievalResult],
     *,
@@ -255,7 +294,7 @@ def results_combine(
     if len(parts) == 1:
         part = parts[0]
         # sorted() is stable: only demoted results move.
-        ordered = tuple(sorted(part.results, key=demoted))
+        ordered = _deduplicated(sorted(part.results, key=demoted))
         results = _site_capped(ordered, max_per_site)[:limit]
 
         if results == part.results:
@@ -263,22 +302,7 @@ def results_combine(
 
         return replace(part, results=results, artifact_path=None)
 
-    seen: set[str] = set()
-    results: list[SearchProviderResult] = []
-
-    for part in parts:
-        for item in part.results:
-            # The same page often has two URLs on one site (fosspost.org
-            # served one article at /coding/... and at /...); the same site
-            # and title count as one page.
-            keys = {
-                _url_key(item.url),
-                f"{site_key(item.url)}\n{' '.join(item.title.lower().split())}",
-            }
-
-            if not keys & seen:
-                seen.update(keys)
-                results.append(item)
+    results = list(_deduplicated(item for part in parts for item in part.results))
 
     chunks = query_chunks(parts[0].query)
     # sorted() is stable, so equal matches keep provider order.
