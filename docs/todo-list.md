@@ -538,6 +538,8 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [ ] answers given evidence often cite none of it: 19 of 56 answers in `answers_20261223223135`, and "Tell me about the uss enterprise" twice. The CLI now prints a warning under the source list; find why the model drops citations (long answers? "tell me about" questions?)
 - [x] `evidence_max_chars = 4000` was a test number: it cut NPR's "Farewell, USS Enterprise" (5th, the best source) while kept pages were junk. Measure larger limits (6000, 8000, none) on the Mint box: Ollama's context size (`num_ctx`, not set, so Ollama's default) must hold the prompt, the sources and the answer, and answer time grows with prompt length
   - measured 2026-12-25 (decisions): 6000/8000 add no facts and more uncited answers; kept at 4000
+- [x] answers stopped citing: the citation rule is now repeated right before the question (uncited 24 -> 1 of 58)
+- [ ] since the citation reminder, more answers open by describing a source ("[1] ... states that", 9 against 2 of 58) and answers are shorter (median 503 against 698 chars); find a wording that keeps citations without either
 - [ ] fit more sources in 4000 characters: shorter cut per source, or keep each source's passages that match the question rather than its first text
 - [ ] put relative dates ("yesterday", "today", "last night") into the search as real dates, tell the model today's date, and use Tavily's news topic with a time range for time-critical questions: "Did the Eagles win yesterday?" got October's Cowboys 38-21 Eagles and the model said the Eagles won
 - [x] answer questions about the assistant ("What ai model are you running?") from its settings, without a search (`about_app` route)

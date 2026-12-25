@@ -80,6 +80,14 @@ _WEB_RULES = [
     "user: never present them as the user's own life, history, or data.",
 ]
 
+# Asking for a complete answer here as well ("Give a complete answer, and
+# after each fact ... Do not describe the sources themselves.") made
+# answers shorter: facts 66 of 106 against 78 (decisions.md, 2026-12-25).
+_CITE_REMINDER = (
+    "Cite the sources: after each fact taken from a source, put its number "
+    "in brackets, like [1] or [2][3]."
+)
+
 _NO_SOURCE_RULES = [
     "- Do not use bracketed reference numbers such as [1].",
     "- If you are not sure of a fact, say so. Do not invent names, numbers, "
@@ -186,6 +194,11 @@ def build_prompt(
         parts.append(result["snippet"])
         parts.append("")
 
+    # Repeated next to the question: with only the rule at the top, above
+    # up to 2,000 tokens of sources, qwen2.5:3b cited in 6 of 12 answers;
+    # with this line, 11 of 12 (decisions.md, 2026-12-25).
+    parts.append(_CITE_REMINDER)
+    parts.append("")
     parts.append(f"Question: {query}")
 
     return "\n".join(parts)

@@ -386,3 +386,19 @@ def test_build_prompt_without_sub_searches_has_no_search_labels():
     assert "web searches" not in prompt
     assert "Found by" not in prompt
     assert "not the searches" not in prompt
+
+
+def test_citation_reminder_comes_right_before_the_question():
+    from local_ai_search.prompt_builder import build_prompt
+
+    prompt = build_prompt(
+        "what is sqlite?",
+        {"results": [{"rank": 1, "title": "SQLite", "url": "https://sqlite.org", "snippet": "An embedded database."}]},
+    )
+
+    assert prompt.endswith(
+        "Cite the sources: after each fact taken from a source, put its number "
+        "in brackets, like [1] or [2][3].\n\nQuestion: what is sqlite?"
+    )
+    # Not when there are no sources: then no [n] may be used.
+    assert "put its number in brackets" not in build_prompt("what is sqlite?", {"results": []})

@@ -1257,3 +1257,30 @@ which the settings do not hold.
 
 Four orchestrator tests expected `evidence_max_chars` to be 4000; they now
 read the configured value, so changing config.ini does not fail them.
+
+## 2026-12-25 - The citation rule is repeated right before the question
+
+Answers stopped citing: every answer since the evidence limit went to
+6000/8000 logged `chat.citations.cleaned` "missing" with 0 citations, so
+the model wrote none (the cleanup removed nothing). The prompt was not
+cut off (about 1,900 tokens at 8000, within 4,096). The citation rule
+was one of ten rules at the top, above up to 2,000 tokens of sources.
+
+Experiment (12 questions, 8000-character evidence, one answer each):
+current prompt 6/12 answers cited; the rule repeated before the
+question 11/12; the rule added to the user message 12/12. The prompt
+version was chosen: the user message is saved to session history.
+
+Answer evaluation on the same saved evidence (answers_20261225105709,
+2 rounds):
+
+| prompt                          | facts | uncited | median | chars |
+|---------------------------------|-------|---------|--------|-------|
+| no reminder                     | 81    | 24/58   | 9.1 s  | 698   |
+| "Cite the sources: ..."         | 78    | 1/58    | 7.1 s  | 503   |
+| "Give a complete answer, and ..." | 66  | 1/58    | 7.8 s  | 410   |
+
+Kept the first wording. Facts moved within the run-to-run range seen
+before (81-84). Side effects: shorter answers ("Jane Austen [3]" lost
+1813), and more answers open by describing a source ("[1] ... states
+that"): 9 against 2.
