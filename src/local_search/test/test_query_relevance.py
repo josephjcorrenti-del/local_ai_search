@@ -343,3 +343,18 @@ def test_title_carrying_the_topic_may_miss_one_chunk():
         "Craft a fence from planks in Minecraft.",
         title="How to make a fence in Minecraft",
     )
+
+
+def test_title_must_carry_each_chunk_as_a_phrase():
+    from local_search.query_relevance import text_relevant
+
+    question = "why did Jefferson davis get his land back?"
+
+    assert not text_relevant(question, "", title="Davis v. Jefferson Sav. & Loan Ass'n :: 1991")
+    assert not text_relevant(question, "", title="Jefferson v. Davis, 25 N.J.Super. 135")
+    # Ignored words inside the phrase are skipped: "winter is coming".
+    assert text_relevant(
+        "what franchise is concerned about winter coming",
+        "",
+        title="HBO shows, Game of Thrones franchise news - Winter is Coming",
+    )

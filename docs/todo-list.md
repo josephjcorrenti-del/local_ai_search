@@ -540,6 +540,8 @@ Evidence sufficiency, Source quality, Evidence for small models
   - measured 2026-12-25 (decisions): 6000/8000 add no facts and more uncited answers; kept at 4000
 - [x] answers stopped citing: the citation rule is now repeated right before the question (uncited 24 -> 1 of 58)
 - [ ] since the citation reminder, more answers open by describing a source ("[1] ... states that", 9 against 2 of 58) and answers are shorter (median 503 against 698 chars); find a wording that keeps citations without either
+- [ ] "why did Jefferson davis get his land back?" found no page about Brierfield (answers say "Brierfield", "regained"); sub-questions run only under 3 sources, so five weak sources are never split: consider splitting when the sources cover the question weakly
+- [ ] answer date questions ("what is today?") from the clock like `about_app`; the search reused a cached Bitcoin-price result for "today" (related-cache match on a time word), and the right date came from a source by luck
 - [ ] fit more sources in 4000 characters: shorter cut per source, or keep each source's passages that match the question rather than its first text
 - [ ] put relative dates ("yesterday", "today", "last night") into the search as real dates, tell the model today's date, and use Tavily's news topic with a time range for time-critical questions: "Did the Eagles win yesterday?" got October's Cowboys 38-21 Eagles and the model said the Eagles won
 - [x] answer questions about the assistant ("What ai model are you running?") from its settings, without a search (`about_app` route)

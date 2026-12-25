@@ -22,6 +22,12 @@ to windows 11" (4 good, all dropped: none says "people converting") and
 good, 31 of 76 junk. Letting a two- or three-chunk question miss one
 chunk when the title carries the rest with two or more words: 91 good,
 34 junk (Windows 11 on a PS5, the German chip.de page, Walking Dead).
+
+2026-12-25: two court cases added (junk) that the title rule kept for
+"why did Jefferson davis get his land back?" ("Davis v. Jefferson Sav. &
+Loan", "Jefferson v. Davis"). Requiring each chunk as a phrase in the
+title drops both; it also drops "Weather tomorrow - Boston, MA" (good),
+so 90 of 93 good and 34 of 78 junk.
 """
 
 import json
@@ -46,8 +52,8 @@ def _kept_counts() -> tuple[int, int, int, int]:
 def test_rule_keeps_good_results_and_drops_junk() -> None:
     good_kept, good_total, junk_kept, junk_total = _kept_counts()
 
-    assert (good_total, junk_total) == (93, 76)
-    assert good_kept >= 91
+    assert (good_total, junk_total) == (93, 78)
+    assert good_kept >= 90
     assert junk_kept <= 34
 
 

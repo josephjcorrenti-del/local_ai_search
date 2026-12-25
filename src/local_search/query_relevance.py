@@ -389,17 +389,33 @@ def title_carries_topic(chunks: tuple[tuple[str, ...], ...], title: str) -> bool
     rest of the topic marks the page as about it. One title word is not
     enough: "minecraft" alone kept an oak fence recipe for "where do i
     find oak logs in minecraft", and "prejudice" kept Mr Darcy pages.
+
+    Each chunk must appear in the title as a phrase: its words in order
+    and next to each other, skipping only ignored words ("winter is
+    coming" carries [winter coming]). "Davis v. Jefferson Sav. & Loan"
+    and "Jefferson v. Davis" (court cases) carried [jefferson davis] for
+    "why did Jefferson davis get his land back?" as loose words.
     """
-    present = {word_normalize(word) for word in text_words(title)}
+    title_words = [
+        word_normalize(word)
+        for word in text_words(title)
+        if word not in IGNORED_WORDS and word not in ASKING_WORDS
+    ]
     covered = 0
     words = 0
 
     for chunk in chunks:
-        found = sum(1 for word in chunk if word in present)
+        found = [word for word in chunk if word in title_words]
 
-        if found >= chunk_required(len(chunk), len(chunks)):
+        if len(found) < chunk_required(len(chunk), len(chunks)):
+            continue
+
+        if any(
+            title_words[start:start + len(found)] == found
+            for start in range(len(title_words) - len(found) + 1)
+        ):
             covered += 1
-            words += found
+            words += len(found)
 
     return covered >= len(chunks) - 1 and words >= 2
 

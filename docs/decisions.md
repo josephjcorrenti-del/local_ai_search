@@ -1284,3 +1284,18 @@ Kept the first wording. Facts moved within the run-to-run range seen
 before (81-84). Side effects: shorter answers ("Jane Austen [3]" lost
 1813), and more answers open by describing a source ("[1] ... states
 that"): 9 against 2.
+
+## 2026-12-25 - The title must carry each chunk as a phrase
+
+The title rule (2026-12-24) let "why did Jefferson davis get his land
+back?" keep two court cases, "Davis v. Jefferson Sav. & Loan Ass'n" and
+"Jefferson v. Davis", whose titles hold both name words but not as the
+name. Now each chunk the title carries must appear as a phrase: its
+words in order and adjacent, skipping only ignored words ("Winter is
+Coming" still carries [winter coming]). Labels (171, the two cases added
+as junk): good 91 -> 90 of 93 ("Weather tomorrow - Boston, MA" no longer
+carries [boston tomorrow]), junk 34 of 78 either way; both cases dropped.
+
+The Davis question still gets weak pages (birthplace, memorial, satire):
+pages that answer it say "Brierfield" and "regained", words the question
+does not use.
