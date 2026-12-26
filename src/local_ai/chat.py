@@ -61,8 +61,14 @@ def chat_answer_get(
     orchestrator_context: str | None = None,
     citation_ranks: tuple[int, ...] | None = None,
     history: str = "include",
+    seed: int | None = None,
 ) -> str:
     """Run a session-aware chat request and return the answer.
+
+    ``seed`` fixes Ollama's sampling, so the same prompt gives the same
+    answer: the answer evaluation sets it, so that a change between runs
+    is not the model's sampling (78 and 72 facts of 106 from identical
+    evidence and prompt, 2026-12-26).
 
     ``history`` chooses which recent session turns the model sees (see
     HISTORY_MODES). The new turn is saved to the session in every mode.
@@ -103,8 +109,16 @@ def chat_answer_get(
         "messages": messages,
     }
 
+    options: dict[str, float | int] = {}
+
     if orchestrator_context is not None:
-        payload["options"] = {"temperature": CONFIG.evidence_temperature}
+        options["temperature"] = CONFIG.evidence_temperature
+
+    if seed is not None:
+        options["seed"] = seed
+
+    if options:
+        payload["options"] = options
 
     if stream:
         parts: list[str] = []

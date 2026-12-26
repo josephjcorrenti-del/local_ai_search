@@ -76,3 +76,14 @@ def no_ambiguity_check(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         local_search, "ambiguity", lambda query: {"status": "checked", "names": []}
     )
+
+
+@pytest.fixture(autouse=True)
+def no_evaluation_warm_up(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Skip the answer evaluation's warm-up request unless a test asks for it.
+
+    It would otherwise start a local-ai subprocess and an Ollama call.
+    """
+    from local_ai_search import answer_evaluation
+
+    monkeypatch.setattr(answer_evaluation, "warm_up_default", lambda model: None)

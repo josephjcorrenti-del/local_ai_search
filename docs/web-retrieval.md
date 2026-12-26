@@ -383,6 +383,11 @@ local-ai-search eval-answers --evidence-from data/local_ai_search/evaluation/ans
   --no-paid`). The summary reports the credits used.
 * Each question is asked `--rounds` times; questions whose fact count
   changes between rounds are listed as inconsistent.
+* Answers are repeatable: round N is sampled with seed N (`local-ai chat
+  --seed`), and each model starts with the same warm-up request, so a
+  rerun on the same evidence and prompt gives the same answers, and a
+  difference between runs comes from the change being measured. The
+  seeds are recorded in the run's `settings`.
 * Answers use the `eval-answers` session with history excluded, cleared
   before and after the run.
 * Each run writes `data/local_ai_search/evaluation/answers_<time>.json`

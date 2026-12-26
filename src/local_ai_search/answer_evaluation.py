@@ -210,7 +210,13 @@ def evidence_get_default(query: str, *, paid: bool = True) -> dict[str, Any] | N
     return evidence
 
 
-def answer_get_default(query: str, evidence: dict[str, Any], *, model: str | None) -> str:
+def answer_get_default(
+    query: str,
+    evidence: dict[str, Any],
+    *,
+    model: str | None,
+    seed: int | None = None,
+) -> str:
     from local_ai_search import prompt_builder
 
     return prompt_builder.run_query(
@@ -219,7 +225,41 @@ def answer_get_default(query: str, evidence: dict[str, Any], *, model: str | Non
         session_name=EVALUATION_SESSION,
         history="exclude",
         model=model,
+        seed=seed,
     )
+
+
+WARM_UP_PROMPT = "Reply with the word OK."
+
+
+def warm_up_default(model: str | None) -> None:
+    """One fixed request before a model's answers.
+
+    With a fixed seed, an answer still depended on the request Ollama ran
+    before it: the first question of a run (robots-txt) changed from run to
+    run, while the same question asked second repeated exactly. A fixed
+    first request makes that state the same in every run (2026-12-26).
+    """
+    from local_ai_search.adapters import local_ai
+
+    local_ai.chat(
+        WARM_UP_PROMPT,
+        session_name=EVALUATION_SESSION,
+        history="exclude",
+        seed=0,
+        **({"model": model} if model is not None else {}),
+    )
+
+
+def round_seed(round_number: int) -> int:
+    """The sampling seed for a round: fixed, so a rerun repeats each answer.
+
+    Answers are sampled (temperature 0.2), and identical evidence and
+    prompt gave 78 and 72 facts of 106 on two runs (2026-12-26), more than
+    most changes the evaluation judges. Each round has its own seed, so
+    rounds are still two samples.
+    """
+    return round_number
 
 
 def session_clear() -> None:
@@ -276,6 +316,7 @@ def answer_evaluation_run(
     max_credits: int | None = None,
     evidence_get: EvidenceGet = evidence_get_default,
     answer_get: AnswerGet = answer_get_default,
+    warm_up: Callable[[str | None], None] | None = None,
     progress: Callable[[str], None] = lambda message: None,
     clock: Callable[[], float] = time.perf_counter,
 ) -> dict[str, Any]:
@@ -315,6 +356,11 @@ def answer_evaluation_run(
     answers: list[dict[str, Any]] = []
 
     for model in models:
+        try:
+            (warm_up or warm_up_default)(model)
+        except Exception:  # noqa: BLE001 - only makes reruns repeatable
+            pass
+
         for question in questions:
             evidence = evidence_by_id[question.id]
             ranks = evidence_ranks(evidence)
@@ -324,7 +370,12 @@ def answer_evaluation_run(
                 start = clock()
 
                 try:
-                    answer = answer_get(question.question, evidence or {"results": []}, model=model)
+                    answer = answer_get(
+                        question.question,
+                        evidence or {"results": []},
+                        model=model,
+                        seed=round_seed(round_number),
+                    )
                     error = None
                 except Exception as exc:  # noqa: BLE001 - recorded, the run goes on
                     answer = ""
@@ -354,6 +405,7 @@ def answer_evaluation_run(
             "rounds": rounds,
             "question_ids": [question.id for question in questions],
             "evidence_reused": saved_evidence is not None,
+            "seeds": [round_seed(n) for n in range(1, rounds + 1)],
             "max_credits": max_credits,
             "credits_used": credits_used,
         },

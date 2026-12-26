@@ -1421,3 +1421,21 @@ The ranking stays. Answers are sampled at temperature 0.2 with no fixed
 seed, so the evaluation moves by about 6 facts between identical runs;
 differences smaller than that are not evidence of a change.
 
+## 2026-12-26 - Evaluation answers use a fixed seed and a warm-up
+
+Identical evidence and prompt gave 78 and 72 facts of 106, so the answer
+evaluation could not show changes smaller than about 6 facts. Evaluation
+answers now pass a seed to Ollama (`local-ai chat --seed`): round N uses
+seed N, so rounds are still two samples but a rerun repeats them.
+Integrated answers are not seeded.
+
+A seed alone was not enough: the first question of a run (robots-txt)
+still changed between runs, while the same question asked second
+repeated exactly, so an answer also depends on the request Ollama ran
+before it (likely its prompt cache). Each model's answers now start with
+the same warm-up request ("Reply with the word OK.", seed 0).
+
+Checked live, 3 questions x 2 rounds on saved evidence, two runs with an
+unrelated chat request between them: all 6 answers identical. Without
+the warm-up: 4 of 6.
+

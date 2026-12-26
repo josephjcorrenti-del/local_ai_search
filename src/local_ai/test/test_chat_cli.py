@@ -563,3 +563,24 @@ def test_citations_clean_leaves_code_alone():
         "```python\nitems = [0]\nprint(items[0], data[7])\n```\n"
         "Use `x[9]` here, and arr[5] stays [2]."
     )
+
+
+def test_chat_answer_get_sends_a_fixed_seed(monkeypatch) -> None:
+    payloads = []
+
+    monkeypatch.setattr(chat, "ollama_ensure_running", lambda: None)
+    monkeypatch.setattr(chat, "session_turns_get", lambda session_name: [])
+    monkeypatch.setattr(chat, "session_append", lambda role, content, session_name: None)
+    monkeypatch.setattr(
+        chat,
+        "ollama_chat",
+        lambda payload: payloads.append(payload) or {"message": {"content": "a"}},
+    )
+
+    chat.chat_answer_get("q", orchestrator_context="Evidence: x", seed=2)
+    chat.chat_answer_get("q", seed=1)
+    chat.chat_answer_get("q")
+
+    assert payloads[0]["options"] == {"temperature": chat.CONFIG.evidence_temperature, "seed": 2}
+    assert payloads[1]["options"] == {"seed": 1}
+    assert "options" not in payloads[2]

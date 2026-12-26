@@ -244,6 +244,7 @@ def chat_run(
     *,
     orchestrator_context: str | None = None,
     history: str = "include",
+    seed: int | None = None,
 ) -> None:
     """Run chat through the reusable chat operation and print its output."""
     citation_options = (
@@ -251,6 +252,9 @@ def chat_run(
         if citation_ranks is not None
         else {}
     )
+
+    if seed is not None:
+        citation_options["seed"] = seed
 
     if stream:
         def print_stream_chunk(chunk: str) -> None:
@@ -347,6 +351,7 @@ def chat_command_run(args: argparse.Namespace) -> None:
         citation_ranks=args.citation_ranks,
         history=getattr(args, "history", "include"),
         model_name=getattr(args, "model", None),
+        seed=getattr(args, "seed", None),
     )
 
 
@@ -1032,6 +1037,13 @@ def parser_build() -> argparse.ArgumentParser:
         "--model",
         default=None,
         help="Ollama model to answer with (default: chat_model from config.ini)",
+    )
+
+    p_chat.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Fixed sampling seed: the same prompt gives the same answer",
     )
 
     p_chat.add_argument(

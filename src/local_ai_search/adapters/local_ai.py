@@ -61,8 +61,12 @@ def chat(
     citation_ranks: tuple[int, ...] | None = None,
     history: str | None = None,
     model: str | None = None,
+    seed: int | None = None,
 ) -> str:
     command = ["local-ai", "chat", user_prompt]
+
+    if seed is not None:
+        command.extend(["--seed", str(seed)])
 
     if history is not None:
         command.extend(["--history", history])

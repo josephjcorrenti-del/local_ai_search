@@ -27,6 +27,9 @@ def check(text: str, *patterns: str) -> Check:
     return Check(text, tuple(re.compile(pattern, re.IGNORECASE) for pattern in patterns))
 
 
+# Taken before the autouse no_evaluation_warm_up fixture replaces it.
+from local_ai_search.answer_evaluation import warm_up_default as REAL_WARM_UP  # noqa: E402
+
 SNOWFLAKE = AnswerQuestion(
     id="snowflake",
     question="What is the difference between snowflake and star data archetecture?",
@@ -137,7 +140,7 @@ def test_run_gathers_evidence_once_and_shares_it_across_models_and_rounds() -> N
         evidence_calls.append(query)
         return fake_evidence(query)
 
-    def answer_get(query, evidence, *, model):
+    def answer_get(query, evidence, *, model, seed=None):
         answer_calls.append((model, evidence["results"][0]["url"]))
         return "The star schema is denormalized [1]." if model == "good" else "Star uses less storage."
 
@@ -163,7 +166,7 @@ def test_run_reuses_saved_evidence_without_searching() -> None:
         [SNOWFLAKE], [None], rounds=1,
         saved_evidence={"snowflake": fake_evidence("")},
         evidence_get=evidence_get,
-        answer_get=lambda query, evidence, *, model: "denormalized [1]",
+        answer_get=lambda query, evidence, *, model, seed=None: "denormalized [1]",
     )
 
     assert record["settings"]["evidence_reused"] is True
@@ -178,7 +181,7 @@ def test_run_rejects_saved_evidence_missing_a_question() -> None:
 def test_run_records_errors_and_inconsistent_rounds() -> None:
     answers = iter(["denormalized", "no facts", RuntimeError("runner terminated")])
 
-    def answer_get(query, evidence, *, model):
+    def answer_get(query, evidence, *, model, seed=None):
         value = next(answers)
         if isinstance(value, Exception):
             raise value
@@ -199,7 +202,7 @@ def test_review_lists_the_items_for_a_person_to_judge(tmp_path: Path) -> None:
     record = answer_evaluation_run(
         [SNOWFLAKE], ["m"], rounds=1,
         evidence_get=fake_evidence,
-        answer_get=lambda query, evidence, *, model: "A star schema uses less storage.\nSecond line.",
+        answer_get=lambda query, evidence, *, model, seed=None: "A star schema uses less storage.\nSecond line.",
     )
 
     review = review_markdown(record, [SNOWFLAKE])
@@ -228,7 +231,7 @@ def test_cli_runs_selected_questions_and_writes_record_and_review(monkeypatch, t
         seen["saved"] = kwargs.get("saved_evidence")
         return answer_evaluation_run(
             questions, models, rounds=1, evidence_get=fake_evidence,
-            answer_get=lambda query, evidence, *, model: "Chop an oak tree trunk in a forest [1].",
+            answer_get=lambda query, evidence, *, model, seed=None: "Chop an oak tree trunk in a forest [1].",
         )
 
     monkeypatch.setattr(evaluation, "answer_evaluation_run", fake_run)
@@ -332,9 +335,102 @@ def test_credit_cap_stops_new_paid_searches() -> None:
 
     record = answer_evaluation_run(
         questions, [None], rounds=1, max_credits=2,
-        evidence_get=evidence_get, answer_get=lambda q, e, *, model: "answer",
+        evidence_get=evidence_get, answer_get=lambda q, e, *, model, seed=None: "answer",
     )
 
     assert calls == [("question 0", True), ("question 1", True), ("question 2", False)]
     assert record["settings"]["credits_used"] == 2
     assert "Tavily credits used: 2 (cap 2)" in summary_lines(record)
+
+
+def test_each_round_has_its_own_fixed_seed() -> None:
+    """Identical evidence and prompt gave 78 and 72 facts on two runs
+    (2026-12-26): a fixed seed per round makes a rerun repeat each answer."""
+    seeds = []
+
+    def answer_get(query, evidence, *, model, seed=None):
+        seeds.append((model, seed))
+        return "denormalized [1]"
+
+    record = answer_evaluation_run(
+        [SNOWFLAKE], ["a", "b"], rounds=2, saved_evidence={SNOWFLAKE.id: fake_evidence("q")},
+        answer_get=answer_get,
+    )
+
+    assert seeds == [("a", 1), ("a", 2), ("b", 1), ("b", 2)]
+    assert record["settings"]["seeds"] == [1, 2]
+
+
+def test_seed_reaches_local_ai_chat(monkeypatch) -> None:
+    from local_ai_search import prompt_builder
+
+    calls = []
+    monkeypatch.setattr(prompt_builder.local_ai, "chat", lambda query, **kwargs: calls.append(kwargs) or "a")
+
+    prompt_builder.run_query("q", {"results": []}, seed=3)
+    prompt_builder.run_query("q", {"results": []})
+
+    assert calls[0]["seed"] == 3
+    assert "seed" not in calls[1]
+
+
+def test_adapter_passes_seed(monkeypatch) -> None:
+    import subprocess
+
+    from local_ai_search.adapters import local_ai
+
+    commands = []
+
+    def fake_run(command, *, check, capture_output, text):
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 0, stdout="ok\n", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    local_ai.chat("q", seed=3)
+
+    index = commands[0].index("--seed")
+    assert commands[0][index + 1] == "3"
+
+
+def test_each_model_starts_with_the_same_warm_up_request() -> None:
+    """A seeded answer still depended on the request before it, so every
+    run starts each model with the same fixed request."""
+    calls = []
+
+    def answer_get(query, evidence, *, model, seed=None):
+        calls.append(("answer", model))
+        return "denormalized [1]"
+
+    def warm_up(model):
+        calls.append(("warm up", model))
+        raise RuntimeError("Ollama is down")  # never stops the run
+
+    record = answer_evaluation_run(
+        [SNOWFLAKE], ["a", "b"], rounds=1, saved_evidence={SNOWFLAKE.id: fake_evidence("q")},
+        answer_get=answer_get, warm_up=warm_up,
+    )
+
+    assert calls == [("warm up", "a"), ("answer", "a"), ("warm up", "b"), ("answer", "b")]
+    assert len(record["answers"]) == 2
+
+
+def test_warm_up_is_a_fixed_seeded_request(monkeypatch) -> None:
+    from local_ai_search import answer_evaluation
+    from local_ai_search.adapters import local_ai
+
+    calls = []
+    monkeypatch.setattr(local_ai, "chat", lambda prompt, **kwargs: calls.append((prompt, kwargs)) or "OK")
+
+    REAL_WARM_UP("qwen2.5:3b")
+
+    assert calls == [
+        (
+            answer_evaluation.WARM_UP_PROMPT,
+            {
+                "session_name": answer_evaluation.EVALUATION_SESSION,
+                "history": "exclude",
+                "seed": 0,
+                "model": "qwen2.5:3b",
+            },
+        )
+    ]
