@@ -1399,3 +1399,25 @@ per-question comparison is open in the todo list. Uncited answers 0.
 on 2026-12-25 (6000 and 8000 then added no facts; prompts at 8000 stay
 near 1,900 tokens, within Ollama's 4,096).
 
+## 2026-12-26 - The facts drop was the model's variation, not the ranking
+
+The Wikipedia-first ranking was followed by facts 66 of 106
+(`answers_20261225132618`) against 78 (`answers_20261225120950`).
+Compared question by question:
+
+- 10 of the 12 lost facts were on five questions (robots-txt, chmod-600,
+  coffee-health, credit-card-payoff, python-venv) whose evidence was
+  byte-identical in both runs: same pages, order and text.
+- The two runs used the same citation reminder (the 78 run started at
+  12:00 UTC on the uncommitted v1 wording, which was committed at 12:20).
+- Rerunning the 78 run's evidence with the current code
+  (`answers_20261226145812`): facts 72, forbidden 5, uncited 0, median
+  7.35 s. Same evidence and prompt, 6 facts fewer; robots-txt, chmod-600
+  and credit-card-payoff lost facts again.
+- The rest of the gap is evidence: the 66 run had no credits, so
+  cat-jump-height and minecraft-oak-logs lost their Tavily sources.
+
+The ranking stays. Answers are sampled at temperature 0.2 with no fixed
+seed, so the evaluation moves by about 6 facts between identical runs;
+differences smaller than that are not evidence of a change.
+
