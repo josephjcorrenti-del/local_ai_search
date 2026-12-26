@@ -157,12 +157,29 @@ def _key_words_get(query: str) -> frozenset[str]:
     return frozenset(keys)
 
 
+# Roman numerals and number words read as digits, so "world war 2"
+# matches "World War II" and "World War Two": Wikipedia's "World War II"
+# ranked below spam titled "Who Won World War 2" (2026-12-25). "i", "v"
+# and "x" are left alone (a word, a letter); "one" is mostly a pronoun.
+_NUMBER_WORDS = {
+    "ii": "2", "iii": "3", "iv": "4", "vi": "6", "vii": "7", "viii": "8",
+    "ix": "9", "xi": "11", "xii": "12",
+    "two": "2", "three": "3", "four": "4", "five": "5", "six": "6",
+    "seven": "7", "eight": "8", "nine": "9", "ten": "10", "eleven": "11",
+    "twelve": "12",
+}
+
+
 def word_normalize(word: str) -> str:
     """Reduce simple English plurals so "trees" matches "tree".
 
+    Roman numerals and number words become digits (_NUMBER_WORDS).
     Applied to both questions and passages, so an imperfect stem still
     matches itself.
     """
+    if word in _NUMBER_WORDS:
+        return _NUMBER_WORDS[word]
+
     if len(word) > 4 and word.endswith("ies"):
         return word[:-3] + "y"
 
@@ -182,7 +199,8 @@ def text_words(text: str) -> list[str]:
 
 
 def _word_is_break(word: str, breaks: frozenset[str]) -> bool:
-    return word in breaks or (len(word) < 3 and not word.isdigit())
+    # "ii" is short but a number ("world war ii").
+    return word in breaks or (len(word) < 3 and not word_normalize(word).isdigit())
 
 
 def _chunks_split(words: list[str], breaks: frozenset[str]) -> list[tuple[str, ...]]:

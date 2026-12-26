@@ -787,3 +787,28 @@ def test_wikipedia_mirror_is_one_page_with_the_article() -> None:
     # Also within one provider's results.
     single = results_combine([part("tavily", article, mirror, other)], limit=5)
     assert [r.url for r in single.results] == [article, other]
+
+
+def test_encyclopedia_articles_go_before_equal_matches() -> None:
+    from local_search.retrieval_chain import RetrievalResult, results_combine
+
+    def part(provider, coverage, *items):
+        return RetrievalResult(
+            query="who won world war 2", status="fresh", provider=provider,
+            coverage=coverage,
+            results=tuple(SearchProviderResult(title=t, url=u, snippet=s) for t, u, s in items),
+        )
+
+    wiki = part("wikipedia", "encyclopedia",
+                ("World War II", "https://en.wikipedia.org/wiki/World_War_II", "The Allies won World War II."))
+    web = part("tavily", "general",
+               ("Who Won World War 2", "https://spam.test/a", "Who won world war 2? The Allies won."),
+               ("War news", "https://weak.test/b", "war news"))
+
+    combined = results_combine([web, wiki], limit=5)
+
+    assert [r.url for r in combined.results] == [
+        "https://en.wikipedia.org/wiki/World_War_II",
+        "https://spam.test/a",
+        "https://weak.test/b",
+    ]

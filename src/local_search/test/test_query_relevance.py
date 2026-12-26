@@ -367,3 +367,13 @@ def test_title_must_carry_each_chunk_as_a_phrase():
         "",
         title="HBO shows, Game of Thrones franchise news - Winter is Coming",
     )
+
+
+def test_roman_numerals_and_number_words_read_as_digits():
+    from local_search.query_relevance import query_chunks, text_relevant, word_normalize
+
+    assert [word_normalize(w) for w in ("ii", "viii", "two", "twelve")] == ["2", "8", "2", "12"]
+    # Single letters and "one" are left alone.
+    assert [word_normalize(w) for w in ("i", "v", "x", "one")] == ["i", "v", "x", "one"]
+    assert list(query_chunks("who won world war ii")) == list(query_chunks("Who won World war 2?"))
+    assert text_relevant("world war two", "", title="World War II")

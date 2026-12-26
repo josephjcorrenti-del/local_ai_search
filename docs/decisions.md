@@ -1372,3 +1372,30 @@ was asked about again. Checked live: the suggested questions for
 Enterprise, Mercury, Hamilton, Washington, Tesla and Pittsburg are all
 answered without a question.
 
+## 2026-12-26 - Wikipedia first among equal matches; number words; 8000
+
+Three changes from "Who won World war 2?" (2026-12-25), which answered
+from spam pages titled "Who Won World War 2" while Wikipedia's "World
+War II" ranked lower:
+
+- Encyclopedia articles (Wikipedia) go first among results that match
+  the question equally well. Match quality still comes first, so an
+  article that misses part of the question stays below a page that
+  covers it. The user chose this over ranking Wikipedia after Tavily and
+  Exa, as long as it does not block them.
+- Roman numerals ii-xii (not i, v, x) and number words two-twelve (not
+  "one") read as digits, so "world war 2" matches "World War II".
+- The spam hosts st-jamespark.com, action.wdet.org and
+  staging.elkford.ca are excluded (those hosts only).
+
+Answer evaluation with these changes (`answers_20261225132618`,
+`--max-credits 0`, 2 rounds): facts 66 of 106, against 78 for the same
+prompt on the saved evidence of 2026-12-25 10:57. The runs had different
+evidence (fresh searches with no credits against saved evidence that
+included Tavily results), so the drop is not yet attributed; a
+per-question comparison is open in the todo list. Uncited answers 0.
+
+`evidence_max_chars` is 8000, set by the user, replacing the 4000 kept
+on 2026-12-25 (6000 and 8000 then added no facts; prompts at 8000 stay
+near 1,900 tokens, within Ollama's 4,096).
+

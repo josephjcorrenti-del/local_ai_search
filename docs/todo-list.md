@@ -542,17 +542,23 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [ ] answers given evidence often cite none of it: 19 of 56 answers in `answers_20261223223135`, and "Tell me about the uss enterprise" twice. The CLI now prints a warning under the source list; find why the model drops citations (long answers? "tell me about" questions?)
 - [x] `evidence_max_chars = 4000` was a test number: it cut NPR's "Farewell, USS Enterprise" (5th, the best source) while kept pages were junk. Measure larger limits (6000, 8000, none) on the Mint box: Ollama's context size (`num_ctx`, not set, so Ollama's default) must hold the prompt, the sources and the answer, and answer time grows with prompt length
   - measured 2026-12-25 (decisions): 6000/8000 add no facts and more uncited answers; kept at 4000
+  - set to 8000 by the user on 2026-12-26
 - [x] answers stopped citing: the citation rule is now repeated right before the question (uncited 24 -> 1 of 58)
 - [ ] since the citation reminder, more answers open by describing a source ("[1] ... states that", 9 against 2 of 58) and answers are shorter (median 503 against 698 chars); find a wording that keeps citations without either
 - [ ] "why did Jefferson davis get his land back?" found no page about Brierfield (answers say "Brierfield", "regained"); sub-questions run only under 3 sources, so five weak sources are never split: consider splitting when the sources cover the question weakly
 - [ ] answer date questions ("what is today?") from the clock like `about_app`; the search reused a cached Bitcoin-price result for "today" (related-cache match on a time word), and the right date came from a source by luck
-- [ ] fit more sources in 4000 characters: shorter cut per source, or keep each source's passages that match the question rather than its first text
+- [ ] fit more sources in the evidence limit (now 8000 characters): shorter cut per source, or keep each source's passages that match the question rather than its first text
 - [ ] put relative dates ("yesterday", "today", "last night") into the search as real dates, tell the model today's date, and use Tavily's news topic with a time range for time-critical questions: "Did the Eagles win yesterday?" got October's Cowboys 38-21 Eagles and the model said the Eagles won
 - [x] answer questions about the assistant ("What ai model are you running?") from its settings, without a search (`about_app` route)
 - [x] when a place name is ambiguous, prefer or ask about the likelier place: "How far is Pittsburg from DC?" answered for Pittsburg, Kansas (1,038 miles, cited to a page without the distance) where Pittsburgh, PA was meant
   - now asks, suggesting Pittsburgh (60,438 views against Pittsburg, Kansas 2,182)
 - [ ] ask a clarifying question when a question refers to something unnamed and there is no session ("Was Hamilton there?" was answered about the musical); check whether `--session` puts the earlier question into the follow-up's search
   - "Was Hamilton there?" now asks which Hamilton (Lewis, Alexander, the musical...); still open: references with no name ("Was he there?") and the `--session` search
+- [x] "Who won World war 2?" answered from spam titled "Who Won World War 2" ranked above Wikipedia's "World War II": Wikipedia first among equal matches, Roman numerals and number words read as digits, the three spam hosts excluded (2026-12-26)
+- [ ] facts fell to 66 of 106 (`answers_20261225132618`) from 78 (`answers_20261225120950`) after the Wikipedia-first ranking and number words; the evidence differed (fresh, no credits, against saved with Tavily), so compare question by question and rerun on the same evidence before blaming the ranking. Fallback the user allowed: rank Wikipedia after Tavily and Exa
+- [ ] fiction stated as fact: "what is the capital of mars?" named "Olympus City" from novels and fan wikis as if real; mark fiction and fan-wiki sources (fandom.com) in the prompt, or say when the sources describe fiction
+- [ ] the "what is the capital of mars?" answer ended with a stray "[4] [5]" line: drop citation-only lines in the citation cleanup
+- [ ] same name across fiction and reality: "why are the NCR so incompetent?" mixed NCR the company with the Fallout faction; the ambiguity check skips abbreviations
 
 ### Phase 2.4 – Geek tabs
 - [ ] adjustable config
@@ -716,7 +722,7 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [ ] consider Tavily `max_results = 20` (same 1 credit for basic search) so more results survive the filter
 - [x] Wikipedia as a free provider between discovery and Tavily (`local_search/wikipedia.py`, `[wikipedia]`), searched with the question's topic words
 - [x] choose a `[wikipedia] contact` (URL or email) for the User-Agent, as Wikimedia asks; about 20 requests in a row without one got HTTP 429
-- [ ] Wikipedia articles count against the 2-per-site cap like any site, so at most two reach the model and Tavily still runs for the rest; measure whether Wikipedia should get a higher cap
+- [ ] Wikipedia articles count against the 2-per-site cap like any site, so at most two reach the model and Tavily still runs for the rest; measure whether Wikipedia should get a higher cap. Wikipedia articles now go first among equal matches (2026-12-26)
 - [x] Exa as a second paid provider after Tavily, at most one paid search per question (`local_search/exa.py`, `[exa]`, budget $9.50 a month)
 - [ ] decide whether Exa should take some searches while Tavily still has budget (sub-searches, or alternating), once the credit watch shows the daily rate
 - [ ] `local-search status` should show Exa's spending (dollars this month) next to Tavily's credits

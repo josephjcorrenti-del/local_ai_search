@@ -291,6 +291,16 @@ def results_combine(
     def demoted(item: SearchProviderResult) -> bool:
         return domain_demoted(item.url, demoted_domains)
 
+    # Encyclopedia articles (Wikipedia) go before other pages that match
+    # as well: spam titled "Who Won World War 2" outranked Wikipedia's
+    # "World War II" on title words (2026-12-25).
+    encyclopedic = {
+        item.url
+        for part in parts
+        if part.coverage == "encyclopedia"
+        for item in part.results
+    }
+
     if len(parts) == 1:
         part = parts[0]
         # sorted() is stable: only demoted results move.
@@ -313,6 +323,7 @@ def results_combine(
                 key=lambda item: _rank_with_demotion(
                     result_rank_key(chunks, item.snippet, title=item.title),
                     demoted(item),
+                    encyclopedic=item.url in encyclopedic,
                 ),
                 reverse=True,
             )
@@ -357,14 +368,19 @@ def results_combine(
 def _rank_with_demotion(
     rank: tuple[int, int, int, int],
     demoted: bool,
-) -> tuple[int, int, int, int, int]:
-    """Rank key with demotion after match quality (names, chunks covered).
+    *,
+    encyclopedic: bool = False,
+) -> tuple[int, int, int, int, int, int]:
+    """Rank key with demotion and encyclopedia preference after match quality.
 
-    A demoted page that covers the question still ranks above one that
-    misses a chunk; among equal matches it goes last.
+    Match quality (names, chunks covered) comes first: a demoted page
+    that covers the question still ranks above one that misses a chunk,
+    and an encyclopedia article that misses a chunk stays below one that
+    covers it. Among equal matches, demoted pages go last and encyclopedia
+    articles first, before title words.
     """
     keys, covered, title_matched, matched = rank
-    return (keys, covered, int(not demoted), title_matched, matched)
+    return (keys, covered, int(not demoted), int(encyclopedic), title_matched, matched)
 
 
 def _site_capped(
