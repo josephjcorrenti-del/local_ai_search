@@ -120,8 +120,9 @@ local-ai doctor
 
 Search-only operations do not require Ollama.
 
-Web retrieval needs network access. Tavily is optional and needs an API
-key outside the repository; see `web-retrieval.md`.
+Web retrieval needs network access. Discovery and Wikipedia need no
+account; Tavily and Exa are optional and need API keys outside the
+repository; see `web-retrieval.md`.
 
 ## Ecosystem Verification
 

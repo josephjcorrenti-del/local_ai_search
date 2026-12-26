@@ -106,12 +106,17 @@ Verify the stack:
 local-ai-search doctor
 ```
 
-Expected healthy result:
+Expected healthy result: each package's section (local_search,
+local_ai, local_ai_search) ends with a passed line, for example:
 
 ```text
-local_ai_search doctor passed
-local_search doctor passed
-local_ai doctor passed
+[*] local_search doctor
+[✓] doctor passed
+...
+[✓] doctor passed (25 checks)
+[*] local_ai_search doctor
+...
+[*] doctor passed
 ```
 
 If only search functionality is required, Ollama is not required.

@@ -16,11 +16,14 @@ order:
    local index and follows their sitemaps, RSS/Atom feeds, and relevant
    links.
 2. **Wikipedia**: free, no account. One request to the Wikipedia search
-   API returns articles with their plain-text introductions, used as
-   snippets. Disambiguation pages are skipped; every article still passes
-   the relevance filter. Settings: `[wikipedia]` (`enabled`, `language`,
-   `max_results`, `extract_chars`, and an optional `contact` that Wikimedia
-   asks API clients to put in their User-Agent).
+   API, with the question's topic words ("uss enterprise", not "Tell me
+   about the uss enterprise"), returns articles with their plain-text
+   introductions, used as snippets. Disambiguation pages are skipped;
+   every article still passes the relevance filter. Among results that
+   match the question equally well, Wikipedia articles go first. Settings:
+   `[wikipedia]` (`enabled`, `language`, `max_results`, `timeout_seconds`,
+   `extract_chars`, an optional `contact` that Wikimedia asks API clients
+   to put in their User-Agent, and `ask_ambiguous`, see Ambiguous names).
 3. **Tavily**: a paid general-web search API.
 4. **Exa**: a second paid general-web search API (`[exa]`), priced in
    dollars. At most one paid search is made per question: Exa runs only
@@ -41,11 +44,38 @@ are saved as their own artifact (not indexed again) so the evidence can
 load them; the source shows as, for example, `discovery+wikipedia+tavily`.
 `local-search web-search --no-paid` makes no new Tavily or Exa searches.
 
+## Ambiguous names
+
+Before a web question is searched, `local_ai_search` runs
+`local-search ambiguity "QUESTION"` (JSON). It looks up the question's
+capitalized phrases as Wikipedia titles, longest first; a name whose page
+is a disambiguation page ("Pittsburg", "Hamilton", "Mercury") is
+ambiguous, unless a longer phrase around it is an article ("battle of
+Trenton"). Abbreviations (TCP, DC) and lowercase words are not checked.
+
+The meanings are the disambiguation page's links whose titles contain the
+name. They are ranked by the question's other words found in their title
+or description (words such as "population" or "founded" ask for a place
+or a company), then by Wikipedia page views over 7 days. The question is
+answered without asking when it already contains one meaning's full title
+("Enterprise, Alabama"), or when the top meaning, titled as typed, has
+five times the views of the next ("Docker (software)").
+
+Otherwise the CLI prints a question instead of an answer (the API returns
+it as `answer`, with `retrieval.status` `needs_clarification`), suggesting
+the top meaning and the question rewritten with its title. It is skipped
+when the session already holds conversation, costs 2 to 5 free requests
+(0.3-1.7 s), and any failure answers the question as written.
+`[wikipedia] ask_ambiguous = false` turns it off.
+
 ## Commands
 
 ```bash
 # Local search; falls back to web retrieval when nothing local matches
 local-search search "QUERY"
+
+# Names in a question that mean several things (JSON; free Wikipedia lookup)
+local-search ambiguity "QUERY"
 
 # Web retrieval only
 local-search web-search "QUERY"
@@ -93,9 +123,11 @@ still run. To turn Wikipedia off, set `[wikipedia] enabled = false`.
 [retrieval]
 min_results = 5          # fewer relevant results than this tries the next provider; results are combined
 discovery_enabled = true
+discovery_max_seconds = 15
 excluded_domains = facebook.com, instagram.com, ...   # see Result filtering
 latin_script_only = true
 max_results_per_site = 2  # one site cannot fill the evidence
+demoted_domains = quora.com
 
 [tavily]
 enabled = true
@@ -106,6 +138,24 @@ monthly_credit_budget = 950
 freshness_reserve = 100
 key_file = ~/.config/local_ai_search/tavily_api_key
 language = en            # Tavily returns only results in this language
+
+[wikipedia]
+enabled = true
+language = en
+max_results = 10
+timeout_seconds = 10
+extract_chars = 1200     # characters of each introduction kept as its snippet
+contact = https://github.com/josephjcorrenti-del/local_ai_search
+ask_ambiguous = true     # ask which meaning of an ambiguous name (see Ambiguous names)
+
+[exa]
+enabled = true
+search_type = auto       # auto ($0.007) or lite ($0.004), plus $0.001 per result
+max_results = 5
+highlight_chars = 1200
+timeout_seconds = 20
+monthly_budget_dollars = 9.50
+key_file = ~/.config/local_ai_search/exa_api_key
 ```
 
 ## Tavily credit budget
@@ -187,13 +237,21 @@ of one or two words needs all of them ("cat jump" needs both), and a
 longer chunk all but one, so one misspelled word does not drop every
 page. Questions that split into more than three chunks (long, detailed
 questions) need about half of their chunks and half of each chunk. Plurals are reduced
-("trees" matches "tree"). Prepositions are ignored, but the words after
-them are not: "in Minecraft" makes Minecraft required.
+("trees" matches "tree"), and Roman numerals ii-xii and number words
+two-twelve read as digits ("world war 2" matches "World War II").
+Prepositions are ignored, but the words after them are not: "in
+Minecraft" makes Minecraft required.
+
+A question of two or three chunks may miss one when the title carries
+the rest, each carried chunk as a phrase (its words in order and
+adjacent): "are people converting to windows 11" keeps "Users are finally
+switching over to Windows 11", while "Jefferson v. Davis" does not carry
+[jefferson davis].
 
 The rule is measured against hand-labeled results in
-`evaluation/relevance_labels.json` (`test_relevance_labels.py`): it keeps 83
-of 89 good results and 31 of 55 junk ones (before 2026-12-23, on the first
-134 labels: 80 of 82 and 48 of 52).
+`evaluation/relevance_labels.json` (`test_relevance_labels.py`): it keeps 90
+of 93 good results and 34 of 78 junk ones (171 labels, 2026-12-25; before
+2026-12-23, on the first 134 labels: 80 of 82 and 48 of 52).
 Most remaining junk cannot be told apart by words: a company that shares
 the topic's name (Abacus), pages in another language, other people's
 posts for a personal question.
@@ -226,6 +284,11 @@ so they are the first cut by the five-result limit and the evidence
 length. A demoted page that covers the question still ranks above one
 that misses part of it.
 
+**Wikipedia mirrors.** A page whose path is `/wiki/<article>` on another
+site (owiki.org and other copies) counts as the same page as the
+Wikipedia article: only the first one found is kept, usually the
+article, since Wikipedia is searched before Tavily and Exa.
+
 **One site.** `[retrieval] max_results_per_site` (2) keeps at most that
 many results from one site (host without "www."), in each provider's
 results and again when providers' results are combined. Four of five
@@ -253,7 +316,7 @@ Under `data/local_search/` (`[runtime] data_root`):
 | `artifacts/web/pages/`             | pages fetched by discovery, with source |
 | `retrieval/outcome_cache.json`     | per-provider cached outcomes           |
 | `retrieval/provider_state.json`    | backoff, circuit breaker, suspension   |
-| `retrieval/provider_usage.json`    | Tavily credits spent per month         |
+| `retrieval/provider_usage.json`    | Tavily credits and Exa microdollars spent per month |
 
 To forget a bad result, purge its artifact (path relative to the artifacts
 folder) and remove its entry from `outcome_cache.json`:
@@ -270,7 +333,7 @@ through web retrieval only (no model):
 ```bash
 local-search eval-retrieval                      # all questions
 local-search eval-retrieval --only linux-mint    # one question; repeat --only for more
-local-search eval-retrieval --max-credits 5      # Tavily credit cap for this run (default 25)
+local-search eval-retrieval --max-credits 5      # paid search cap for this run (default 25; an Exa search counts 1)
 local-search eval-retrieval --no-cache           # ignore cached outcomes (spends credits)
 local-search eval-retrieval --json               # print the full run record
 ```
@@ -315,8 +378,8 @@ local-ai-search eval-answers --evidence-from data/local_ai_search/evaluation/ans
   checks. Each answer is also checked for citations that name no evidence
   item, evidence that was not cited, opening by repeating the question,
   and refusing (a short answer that only says the sources did not answer).
-* `--max-credits N` caps new Tavily searches in a fresh run; after N, later
-  questions use discovery and cached results only (`local-search web-search
+* `--max-credits N` caps new paid searches (Tavily, Exa) in a fresh run;
+  after N, later questions use discovery, Wikipedia and cached results only (`local-search web-search
   --no-paid`). The summary reports the credits used.
 * Each question is asked `--rounds` times; questions whose fact count
   changes between rounds are listed as inconsistent.

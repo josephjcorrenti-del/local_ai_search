@@ -1,7 +1,10 @@
 # Sub-question search (design)
 
 Status: built 2026-12-24 behind `[integration] sub_questions = true`
-(step 2, results below); step 3, measuring with `eval-answers`, is next.
+(step 2, results below). Step 3 was measured on the thin questions only
+(2026-12-24, splitting on vs off; see the todo list); a full measurement
+is still open. Sections 1-6 are the design as approved; "Build" records
+what was built.
 
 ## Problem
 
@@ -86,7 +89,8 @@ answer uses the thin evidence it has, as today.
 ### 4. Searching
 
 Each kept search runs through `local-search web-search` unchanged:
-discovery, then Tavily, the result filter, the outcome cache. Searches
+discovery, then Tavily (now discovery, Wikipedia, Tavily, Exa), the
+result filter, the outcome cache. Searches
 run one after another (the dev box has one GPU and one network link;
 parallel runs gain little and complicate logs).
 
@@ -100,7 +104,7 @@ In the orchestrator, from the evidence packages:
 
 - take sources round-robin across sub-questions (best of each first),
   dedupe by URL, at most 2 per site, up to 6 sources and the existing
-  4000-character limit
+  evidence character limit (`evidence_max_chars`, 4000 then, 8000 now)
 - keep the original search's sources first, if it found any
 - label each source with the search that found it
 

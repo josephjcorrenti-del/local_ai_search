@@ -24,9 +24,13 @@ Implemented:
 * ecosystem status checks
 * ecosystem doctor checks
 * integrated query command (`--web-only`, `--ai-only`, `--session`)
+* clarifying questions for ambiguous names (`Which "Pittsburg" do you
+  mean?`), asked before any search
+* questions about the assistant answered from its settings
+* answer evaluation (`eval-answers`) and evidence tracing (`trace`)
 * local API and browser GUI (`local-ai-search serve`)
-* web retrieval: free discovery and Wikipedia first, then Tavily (Exa as backup), with caching and a
-  monthly credit budget (see [docs/web-retrieval.md](docs/web-retrieval.md))
+* web retrieval: free discovery and Wikipedia first, then Tavily (Exa as backup), with caching and
+  monthly budgets (see [docs/web-retrieval.md](docs/web-retrieval.md))
 
 ## Architecture
 
@@ -43,6 +47,9 @@ Owns:
 - profiles
 - workspaces
 ```
+
+Prompt construction still lives in `local_ai_search/prompt_builder.py`
+until it moves (see docs/architecture-boundaries.md).
 
 ### local_search
 
@@ -195,8 +202,29 @@ local-ai-search "how many legs does a cat have?" --web-only
 local-ai-search "how many legs does a cat have?" --ai-only
 ```
 
-Web retrieval needs no setup. Tavily is optional and needs an API key; see
-[docs/web-retrieval.md](docs/web-retrieval.md).
+Web retrieval needs no setup. Tavily and Exa are optional and need API
+keys; see [docs/web-retrieval.md](docs/web-retrieval.md).
+
+When a capitalized name in the question means several things on
+Wikipedia ("Pittsburg", "Hamilton"), the answer is a question instead,
+with the likeliest meaning and a rewritten question to ask. Turn it off
+with `[wikipedia] ask_ambiguous = false`.
+
+### Answer evaluation and tracing
+
+```bash
+local-ai-search eval-answers --rounds 2 --max-credits 0
+local-ai-search trace "how many legs does a cat have?"
+```
+
+See [docs/web-retrieval.md](docs/web-retrieval.md) (Evaluation, Trace).
+
+### Package commands
+
+```bash
+local-ai-search local-ai ARGS...       # pass through to local-ai
+local-ai-search local-search ARGS...   # pass through to local-search
+```
 
 ## Startup
 
@@ -237,7 +265,9 @@ See [docs/todo-list.md](docs/todo-list.md). The current focus is Phase
 
 ## Documentation
 
-* [docs/web-retrieval.md](docs/web-retrieval.md) – web retrieval, Tavily setup, budget, caching
+* [docs/web-retrieval.md](docs/web-retrieval.md) – web retrieval, providers, budgets, caching, evaluation
+* [docs/evidence.md](docs/evidence.md) – evidence loading and filtering
+* [docs/sub-question-search.md](docs/sub-question-search.md) – sub-question search for thin results
 * [docs/startup.md](docs/startup.md) – startup and health checks
 * [docs/dependencies.md](docs/dependencies.md) – package dependencies
 * [docs/architecture-boundaries.md](docs/architecture-boundaries.md) – GUI/API boundary
