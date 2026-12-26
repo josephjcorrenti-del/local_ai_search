@@ -33,7 +33,7 @@ import re
 from typing import Any
 from urllib.parse import urlencode
 
-from local_search.query_relevance import ASKING_WORDS, IGNORED_WORDS
+from local_search.query_relevance import ASKING_WORDS, IGNORED_WORDS, text_words, word_normalize
 from local_search.url_safety import UnsafeUrlError
 from local_search.web_page import FetchedResource, WebFetchError
 from local_search.wikipedia import MAXLAG_SECONDS, WikipediaSettings
@@ -48,9 +48,15 @@ MAX_PHRASE_WORDS = 4
 MAX_NAMES = 2
 # Meanings returned per name, likeliest first.
 MAX_MEANINGS = 5
-# Requests for one name's page views (the API pages them).
-MAX_VIEW_REQUESTS = 6
-PAGE_VIEW_DAYS = 30
+# Batches of 50 meanings whose views are read; "Enterprise" has 121.
+MAX_VIEW_BATCHES = 4
+# Requests per batch: the API may return a batch's views in parts. A
+# shared allowance once went to the first batch's parts, so the later
+# ones ("Star Trek: Enterprise", "USS Enterprise") were never read and
+# "Enterprise, Alabama" was suggested.
+MAX_REQUESTS_PER_BATCH = 3
+# Fewer days come back in fewer parts, and still rank by popularity.
+PAGE_VIEW_DAYS = 7
 # A meaning this many times more viewed than the next, titled as the name
 # was typed, is taken as meant ("Docker (software)" 17,689 against
 # "Dockers (brand)" 2,133).
@@ -298,7 +304,7 @@ def name_meanings(
     settings: WikipediaSettings,
     fetcher: Fetcher,
 ) -> tuple[Meaning, ...]:
-    """The pages a disambiguation page links to, most viewed first.
+    """Every page a disambiguation page links to, most viewed first.
 
     Only links whose title contains the name ("Pittsburg, Kansas",
     "Pittsburgh") are meanings; the page also links to places and topics
@@ -314,9 +320,9 @@ def name_meanings(
     named = [title for title in links if name.lower() in title.lower()]
     candidates = named if len(named) >= 2 else links
     pages: dict[str, dict[str, Any]] = {}
-    requests = 0
+    last = min(len(candidates), MAX_VIEW_BATCHES * TITLES_PER_REQUEST)
 
-    for index in range(0, len(candidates), TITLES_PER_REQUEST):
+    for index in range(0, last, TITLES_PER_REQUEST):
         params = {
             "titles": "|".join(candidates[index : index + TITLES_PER_REQUEST]),
             "prop": "pageviews|description|info|pageprops",
@@ -327,8 +333,7 @@ def name_meanings(
         extra: dict[str, str] = {}
 
         # Page views come back in parts; later parts carry only views.
-        while requests < MAX_VIEW_REQUESTS:
-            requests += 1
+        for _ in range(MAX_REQUESTS_PER_BATCH):
             part = _get(fetcher, settings, {**params, **extra})
             query = part.get("query") if isinstance(part.get("query"), dict) else {}
 
@@ -368,7 +373,7 @@ def name_meanings(
         meanings = [m for m in meanings if name.lower() in m.title.lower()]
 
     meanings.sort(key=lambda meaning: -meaning.views)
-    return tuple(meanings[:MAX_MEANINGS])
+    return tuple(meanings)
 
 
 def _dominant(name: str, meanings: tuple[Meaning, ...]) -> bool:
@@ -381,6 +386,102 @@ def _dominant(name: str, meanings: tuple[Meaning, ...]) -> bool:
     top, second = meanings[0], meanings[1]
     titled_as_typed = re.sub(r"\s*\([^)]*\)$", "", top.title).lower() == name.lower()
     return titled_as_typed and top.views >= DOMINANT_RATIO * max(second.views, 1)
+
+
+# Question words that say what kind of thing is meant, and the words a
+# meaning's description uses for that kind. "what is the population of
+# Washington?" suggested George Washington by page views alone.
+_PLACE_WORDS = frozenset(
+    "city town state country county village capital region area province "
+    "territory district borough municipality community island place".split()
+)
+_COMPANY_WORDS = frozenset(
+    "company corporation brand manufacturer retailer business firm chain "
+    "conglomerate subsidiary".split()
+)
+_FICTION_WORDS = frozenset(
+    "fictional fiction film series television novel game character "
+    "franchise episode comic".split()
+)
+_KIND_HINTS = {
+    **dict.fromkeys(
+        "population far distance located location where live visit weather "
+        "climate mile miles km near county state capital".split(),
+        _PLACE_WORDS,
+    ),
+    **dict.fromkeys(
+        "founded founder ceo stock shares company headquarters headquartered "
+        "employees revenue brand owns owned".split(),
+        _COMPANY_WORDS,
+    ),
+    **dict.fromkeys(
+        "fiction fictional show series episode movie film game character "
+        "novel book".split(),
+        _FICTION_WORDS,
+    ),
+}
+
+
+def _plain(text: str) -> str:
+    """Lowercase words separated by single spaces, punctuation dropped."""
+    return " " + " ".join(text_words(text)) + " "
+
+
+def _named_in_question(query: str, name: str, meanings: tuple[Meaning, ...]) -> bool:
+    """Whether the question already names one meaning in full.
+
+    "Tell me about the Enterprise, Alabama?" (the question suggested for
+    Enterprise) was asked about again: "Enterprise Alabama" is not a
+    title, "Enterprise, Alabama" is.
+    """
+    question = _plain(query)
+    bare = _plain(name)
+    return any(
+        _plain(m.title) != bare and _plain(m.title) in question for m in meanings
+    )
+
+
+def _context(query: str, name: str) -> tuple[set[str], list[frozenset[str]]]:
+    """The question's other words (stemmed), and the kinds of thing they hint at."""
+    skip = set(text_words(name)) | IGNORED_WORDS | ASKING_WORDS
+    words = {w for w in text_words(query) if w not in skip and len(w) >= 3}
+    kinds = list(dict.fromkeys(_KIND_HINTS[w] for w in words if w in _KIND_HINTS))
+    return {word_normalize(w) for w in words}, kinds
+
+
+def _word_match(context_word: str, word: str) -> bool:
+    """Same stem, or one a longer form of the other ("fiction", "fictional")."""
+    if word == context_word:
+        return True
+
+    return min(len(word), len(context_word)) >= 5 and (
+        word.startswith(context_word) or context_word.startswith(word)
+    )
+
+
+def _shared(words: set[str], kinds: list[frozenset[str]], meaning: Meaning) -> int:
+    """Question words in a meaning's title or description, plus 1 per kind
+    it matches: "Town in Washington County, Rhode Island" is one place,
+    not three."""
+    # "First president of the United States" is not a state.
+    text = re.sub(r"united states", " ", f"{meaning.title} {meaning.description}", flags=re.IGNORECASE)
+    found = {word_normalize(w) for w in text_words(text)}
+    shared = sum(1 for c in words if any(_word_match(c, w) for w in found))
+    return shared + sum(1 for kind in kinds if found & {word_normalize(k) for k in kind})
+
+
+def context_ranked(query: str, name: str, meanings: tuple[Meaning, ...]) -> tuple[Meaning, ...]:
+    """Meanings sharing more with the question first, then by views.
+
+    "Tell me about the Enterprise, Fiction?" puts the Star Trek ships
+    ("Fictional spacecraft") before "Enterprise resource planning".
+    """
+    words, kinds = _context(query, name)
+
+    if not words and not kinds:
+        return meanings
+
+    return tuple(sorted(meanings, key=lambda m: (-_shared(words, kinds, m), -m.views)))
 
 
 def ambiguous_names(
@@ -398,9 +499,14 @@ def ambiguous_names(
     for typed, title in ambiguous_phrases(query, settings=settings, fetcher=fetcher):
         meanings = name_meanings(typed, title, settings=settings, fetcher=fetcher)
 
+        if _named_in_question(query, typed, meanings):
+            continue
+
+        meanings = context_ranked(query, typed, meanings)
+
         # One meaning is no choice to offer.
         if len(meanings) >= 2 and not _dominant(typed, meanings):
-            found.append(AmbiguousName(name=typed, meanings=meanings))
+            found.append(AmbiguousName(name=typed, meanings=meanings[:MAX_MEANINGS]))
 
     return tuple(found)
 

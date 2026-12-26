@@ -321,3 +321,73 @@ def test_a_dominant_meaning_titled_as_typed_is_not_asked_about():
     # Pittsburgh dominates too, but is not what was typed.
     names = ambiguous_names("How far is Pittsburg?", settings=SETTINGS, fetcher=PITTSBURG)
     assert names[0].meanings[0].title == "Pittsburgh"
+
+
+ENTERPRISE = FakeWikipedia(
+    pages={
+        "Enterprise": {"disambiguation": True},
+        "Enterprise, Alabama": {"views": 900, "description": "City in Coffee County, Alabama"},
+        "Enterprise resource planning": {"views": 14000, "description": "Corporate task"},
+        "Starship Enterprise": {"views": 13000, "description": "Series of fictional Star Trek spaceships"},
+        "USS Enterprise (CVN-65)": {"views": 29000, "description": "United States Navy aircraft carrier"},
+    },
+    links={
+        "Enterprise": [
+            "Enterprise, Alabama",
+            "Enterprise resource planning",
+            "Starship Enterprise",
+            "USS Enterprise (CVN-65)",
+        ]
+    },
+)
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["Tell me about the Enterprise, Alabama?", "Tell me about the USS Enterprise (CVN-65)?"],
+)
+def test_a_question_naming_one_meaning_is_not_asked_about(question):
+    # The question the clarification suggests must not be asked about again.
+    assert ambiguous_names(question, settings=SETTINGS, fetcher=ENTERPRISE) == ()
+
+
+def test_question_words_rank_meanings_before_views():
+    names = ambiguous_names("Tell me about the Enterprise?", settings=SETTINGS, fetcher=ENTERPRISE)
+    assert names[0].meanings[0].title == "USS Enterprise (CVN-65)"
+
+    # "fiction" matches "fictional".
+    names = ambiguous_names(
+        "Tell me about the Enterprise, Fiction?", settings=SETTINGS, fetcher=ENTERPRISE
+    )
+    assert names[0].meanings[0].title == "Starship Enterprise"
+
+    # "population" asks for a place.
+    names = ambiguous_names(
+        "What is the population of Enterprise?", settings=SETTINGS, fetcher=ENTERPRISE
+    )
+    assert names[0].meanings[0].title == "Enterprise, Alabama"
+
+
+def test_a_kind_of_thing_counts_once():
+    from local_search.ambiguity import Meaning, context_ranked
+
+    town = Meaning("Washington, Rhode Island", "Town in Washington County, Rhode Island", 50, "")
+    city = Meaning("Washington, D.C.", "Capital city of the United States", 150000, "")
+    person = Meaning("George Washington", "First president of the United States", 228000, "")
+
+    ranked = context_ranked("what is the population of Washington?", "Washington", (person, town, city))
+
+    assert [m.title for m in ranked] == ["Washington, D.C.", "Washington, Rhode Island", "George Washington"]
+
+
+def test_every_batch_of_meanings_gets_its_views_read():
+    titles = [f"Enterprise {n:03}" for n in range(120)]
+    pages = {"Enterprise": {"disambiguation": True}}
+    pages.update({t: {"views": 10} for t in titles})
+    # The last, alphabetically, is the most viewed.
+    pages["Enterprise 119"] = {"views": 99999}
+    fake = FakeWikipedia(pages=pages, links={"Enterprise": titles}, view_parts=3)
+
+    names = ambiguous_names("Tell me about the Enterprise?", settings=SETTINGS, fetcher=fake)
+
+    assert names[0].meanings[0].title == "Enterprise 119"

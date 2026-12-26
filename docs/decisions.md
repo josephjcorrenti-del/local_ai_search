@@ -1340,3 +1340,28 @@ The check is skipped when the session already holds conversation, which
 may say which one was meant. The search text also keeps two-letter
 abbreviations now: "Pittsburg from DC" was searched as "Pittsburg".
 
+## 2026-12-26 - Clarification follows the question's other words
+
+Three runs of "Tell me about the Enterprise..." went wrong:
+
+- The suggested question was asked about again: "Tell me about the
+  Enterprise, Alabama?" looked up "Enterprise Alabama", not a title. A
+  question that contains a meaning's full title (punctuation ignored) is
+  now answered.
+- The suggestion changed between runs (Enterprise, Alabama; Enterprise
+  resource planning; USS Enterprise (CVN-65)). "Enterprise" has 121
+  meanings, read in batches of 50, and one request allowance was shared:
+  when the API returned the first batch's views in parts, the later
+  batches (Star Trek, USS) were never read. Each batch now has its own 3
+  requests, and views cover 7 days (fewer parts), up to 4 batches.
+- "Fiction" did not change the suggestion. Meanings are now ranked by the
+  question's other words found in their title or description ("fiction"
+  matches "Fictional spacecraft"), then by views. Some words say what
+  kind of thing is meant: population, far, where... ask for a place;
+  founded, CEO, stock... for a company; show, film, game... for fiction.
+  A kind counts once per meaning, and "United States" is not a state.
+
+Now: "what is the population of Washington?" suggests Washington, D.C.,
+then the state (was George Washington); "Who founded Tesla?" suggests
+Tesla, Inc. (was Nikola Tesla); "Enterprise, Fiction" suggests Star Trek.
+
