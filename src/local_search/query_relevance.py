@@ -252,7 +252,10 @@ def query_search_text(query: str) -> str:
 
     def dropped(word: str, breaks: frozenset[str]) -> bool:
         lower = word.lower().removesuffix("'s")
-        return lower in breaks or (len(word) < 3 and not word.isdigit())
+        # Two-letter abbreviations stay: "How far is Pittsburg from DC?"
+        # was searched as "Pittsburg", without the word that says which.
+        short = len(word) < 3 and not word.isdigit() and not (len(word) == 2 and word.isupper())
+        return lower in breaks or short
 
     kept = [word for word in words if word and not dropped(word, IGNORED_WORDS | ASKING_WORDS)]
 

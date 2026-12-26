@@ -171,6 +171,13 @@ def build_parser() -> argparse.ArgumentParser:
         )
     )
 
+    ambiguity_parser = subparsers.add_parser(
+        "ambiguity",
+        help="List names in a question that Wikipedia says mean several things (JSON).",
+    )
+    ambiguity_parser.add_argument("query")
+    ambiguity_parser.set_defaults(handler=lambda args: ambiguity_command(args.query))
+
     eval_parser = subparsers.add_parser(
         "eval-retrieval",
         help="Run the evaluation questions through web retrieval only.",
@@ -599,6 +606,18 @@ def evidence_command(
     return 0
 
 
+def ambiguity_command(query: str) -> int:
+    """Print the ambiguity check as JSON; exits 0 even when Wikipedia is down."""
+    from local_search.ambiguity import ambiguity_check
+
+    if not query.strip():
+        fail_print("query must not be empty")
+        return 2
+
+    print(json.dumps(ambiguity_check(query), indent=2))
+    return 0
+
+
 def web_search_command(
     query: str,
     *,
@@ -764,6 +783,7 @@ def main() -> int:
         "web-search",
         "eval-retrieval",
         "trace",
+        "ambiguity",
     }
 
     argv = sys.argv[1:]

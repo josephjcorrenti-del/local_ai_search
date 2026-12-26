@@ -184,3 +184,31 @@ def web_retrieve(
         raise LocalSearchAdapterError("web-search JSON must include a status")
 
     return payload
+
+
+def ambiguity(query: str) -> dict[str, Any]:
+    """Names in the question that mean several things (``local-search ambiguity``).
+
+    Never raises: when the check cannot run, the result has no names and
+    the question is answered as written.
+    """
+    try:
+        result = subprocess.run(
+            ["local-search", "ambiguity", query],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+    except FileNotFoundError:
+        return {"status": "unavailable", "names": [], "error": "local-search command not found"}
+
+    try:
+        info = json.loads(result.stdout) if result.returncode == 0 else None
+    except json.JSONDecodeError:
+        info = None
+
+    if not isinstance(info, dict) or not isinstance(info.get("names"), list):
+        error = result.stderr.strip() or "local-search ambiguity failed"
+        return {"status": "unavailable", "names": [], "error": error}
+
+    return info

@@ -1299,3 +1299,44 @@ carries [boston tomorrow]), junk 34 of 78 either way; both cases dropped.
 The Davis question still gets weak pages (birthplace, memorial, satire):
 pages that answer it say "Brierfield" and "regained", words the question
 does not use.
+
+## 2026-12-26 - Ambiguous names get a question before any search
+
+"How far is Pittsburg from DC?" was answered twice for Pittsburg, Kansas,
+and "Was Hamilton there?" for the musical. The 3B model picks one meaning
+and does not say there are others, so the app asks before searching
+(the user chose this over answering first or leaving it to the model),
+with the likeliest meaning suggested and the question rewritten for it:
+"If you meant Pittsburgh, ask: How far is Pittsburgh from DC?"
+
+Detection (local_search, `local-search ambiguity`): Wikipedia marks names
+with no main meaning with a disambiguation page (Pittsburg, Hamilton,
+NCR, USS Enterprise, Mercury) and gives clear names an article (Jefferson
+Davis, Mars, SQLite, Michael Jordan). The question's capitalized phrases
+are looked up as titles, longest first, so "battle of Trenton" (article)
+settles "Trenton" (disambiguation). Meanings are the page's links whose
+title contains the name, ranked by 30-day page views: Pittsburgh 60,438,
+Pittsburg, California 2,577, Pittsburg, Kansas 2,182. 2 to 5 free API
+requests, 0.3 to 1.7 s; any failure answers as before.
+
+Only capitalized, non-abbreviation words are checked. Everyday words have
+disambiguation pages too (capital, today, version, python, logs), and in
+the evaluation set the abbreviations TCP, UDP, APR and CK3 were flagged
+while clear in context; page views also suggest poor meanings for them
+("DC (film)" for DC, "April" for APR). With the rule, no evaluation
+question is asked about. Not caught: lowercase names ("pittsburg", "uss
+enterprise") and abbreviations ("the NCR").
+
+A meaning with 5 times the views of the next, titled as typed, is taken
+as meant: "How do I install Docker on Ubuntu?" is not asked about
+(Docker (software) 17,689, Dockers (brand) 2,133), while Pittsburg is
+(Pittsburgh dominates but is spelled differently). Still asked, though
+clear to a person: "Is Python faster than Rust?" (programming language
+101,100, Monty Python 75,494), "Who founded Tesla?" (Nikola Tesla first),
+"When did Amazon start?". `[wikipedia] ask_ambiguous = false` turns the
+check off.
+
+The check is skipped when the session already holds conversation, which
+may say which one was meant. The search text also keeps two-letter
+abbreviations now: "Pittsburg from DC" was searched as "Pittsburg".
+

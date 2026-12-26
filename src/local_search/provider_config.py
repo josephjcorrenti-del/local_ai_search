@@ -153,6 +153,7 @@ def wikipedia_settings_load(config_path: Path | None = None) -> WikipediaSetting
         timeout_seconds=section.getfloat("timeout_seconds", defaults.timeout_seconds),
         extract_chars=section.getint("extract_chars", defaults.extract_chars),
         contact=section.get("contact", defaults.contact).strip(),
+        ask_ambiguous=section.getboolean("ask_ambiguous", defaults.ask_ambiguous),
     )
 
 

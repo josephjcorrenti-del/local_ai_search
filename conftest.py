@@ -62,3 +62,17 @@ def no_search_plan_model(monkeypatch: pytest.MonkeyPatch) -> None:
     from local_ai_search.adapters import local_ai
 
     monkeypatch.setattr(local_ai, "search_plan", lambda question: [])
+
+
+@pytest.fixture(autouse=True)
+def no_ambiguity_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Find no ambiguous names unless a test asks for them.
+
+    The check runs before web questions are answered and would otherwise
+    start a local-search subprocess that asks Wikipedia.
+    """
+    from local_ai_search.adapters import local_search
+
+    monkeypatch.setattr(
+        local_search, "ambiguity", lambda query: {"status": "checked", "names": []}
+    )

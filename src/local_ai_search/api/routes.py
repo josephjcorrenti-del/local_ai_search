@@ -13,6 +13,7 @@ from local_ai_search.api.schemas import (
     QueryResponse,
     WorkspaceCreateRequest,
 )
+from local_ai_search.clarify import clarification_needed
 from local_ai_search.evidence import resolve_evidence
 from local_ai_search.intent_gate import decide_intent
 from local_ai_search.navigation import build_navigation_tree
@@ -176,6 +177,17 @@ def query(request: QueryRequest) -> QueryResponse:
 
         answer = about_answer()
         retrieval = {"status": "skipped", "reason": decision.reason}
+
+    elif request.mode == "integrated" and (
+        clarification := clarification_needed(
+            request.query, decision=decision, session_name=session_name
+        )
+    ):
+        answer = clarification
+        retrieval = {
+            "status": "needs_clarification",
+            "reason": "a name in the question means several things",
+        }
 
     else:
         evidence = resolve_evidence(

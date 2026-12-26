@@ -328,6 +328,15 @@ def test_search_text_keeps_topic_words_as_written():
     assert query_search_text("how does it work") == "work"
 
 
+def test_search_text_keeps_two_letter_abbreviations():
+    from local_search.query_relevance import query_search_text
+
+    # "DC" is what says which Pittsburg.
+    assert query_search_text("How far is Pittsburg from DC?") == "Pittsburg DC"
+    assert query_search_text("what is AI?") == "AI"
+    assert query_search_text("is it ok to go") == "is it ok to go"
+
+
 def test_title_carrying_the_topic_may_miss_one_chunk():
     from local_search.query_relevance import text_relevant
 

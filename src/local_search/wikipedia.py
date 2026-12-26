@@ -57,6 +57,9 @@ class WikipediaSettings:
     extract_chars: int = 1200
     # Optional contact (a URL or email address) for the User-Agent.
     contact: str = ""
+    # Look up names in the question that mean several things, so the
+    # orchestrator can ask which one was meant (ambiguity.py).
+    ask_ambiguous: bool = True
 
     def __post_init__(self) -> None:
         if not re.fullmatch(r"[a-z]{2,3}(-[a-z]+)?", self.language):

@@ -410,6 +410,16 @@ def cmd_query(args: argparse.Namespace) -> int:
         print(about_answer())
         return 0
 
+    from local_ai_search.clarify import clarification_needed
+
+    clarification = clarification_needed(
+        args.query, decision=decision, session_name=args.session
+    )
+
+    if clarification:
+        print(clarification)
+        return 0
+
     evidence = resolve_evidence(
         args.query,
         decision=decision,
