@@ -27,19 +27,6 @@ from typing import Any
 from local_ai_search.adapters import local_search
 from local_ai_search.intent_gate import IntentDecision, session_context_available
 
-_PARENTHESIS = re.compile(r"\s*\([^)]*\)$")
-
-
-def meaning_name(title: str, name: str) -> str:
-    """How a meaning is written in the rewritten question.
-
-    "Pittsburgh" and "Lewis Hamilton" as titled; "Mercury (planet)" keeps
-    its parenthesis, which is all that tells it apart from the name.
-    """
-    short = _PARENTHESIS.sub("", title).strip()
-    return title if short.lower() == name.lower() else short
-
-
 def _meaning_line(meaning: dict[str, Any]) -> str:
     description = str(meaning.get("description") or "").strip()
     title = str(meaning.get("title") or "").strip()
@@ -59,7 +46,10 @@ def clarifying_question(query: str, names: list[dict[str, Any]]) -> str | None:
         if not name or len(meanings) < 2:
             continue
 
-        best = meaning_name(str(meanings[0]["title"]), name)
+        # The full title: "USS Enterprise (CVN-65)", not "USS Enterprise",
+        # which is itself ambiguous and was asked about again. A question
+        # containing a meaning's title is answered (local_search).
+        best = str(meanings[0]["title"]).strip()
         suggestions.append(best)
         rewritten = re.sub(
             rf"(?<!\w){re.escape(name)}(?!\w)", lambda _m: best, rewritten, count=1

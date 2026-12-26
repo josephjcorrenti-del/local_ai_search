@@ -45,11 +45,19 @@ def test_question_suggests_the_likeliest_meaning_and_a_question_to_ask():
     )
 
 
-def test_a_parenthesis_is_kept_only_when_it_is_all_that_differs():
-    assert clarify.meaning_name("Mercury (planet)", "Mercury") == "Mercury (planet)"
-    assert clarify.meaning_name("Hamilton (musical)", "Hamilton") == "Hamilton (musical)"
-    assert clarify.meaning_name("Lewis Hamilton", "Hamilton") == "Lewis Hamilton"
-    assert clarify.meaning_name("Pittsburgh", "Pittsburg") == "Pittsburgh"
+def test_the_rewritten_question_uses_the_full_title():
+    names = [
+        {
+            "name": "Enterprise",
+            "meanings": [{"title": "USS Enterprise (CVN-65)"}, {"title": "Enterprise, Alabama"}],
+        }
+    ]
+
+    text = clarify.clarifying_question("Tell me about the Enterprise?", names)
+
+    assert text.endswith(
+        "If you meant USS Enterprise (CVN-65), ask: Tell me about the USS Enterprise (CVN-65)?"
+    )
 
 
 def test_only_the_whole_name_is_replaced():

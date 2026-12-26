@@ -1365,3 +1365,10 @@ Now: "what is the population of Washington?" suggests Washington, D.C.,
 then the state (was George Washington); "Who founded Tesla?" suggests
 Tesla, Inc. (was Nikola Tesla); "Enterprise, Fiction" suggests Star Trek.
 
+The rewritten question now uses the suggested meaning's full title.
+Dropping the parenthesis turned "USS Enterprise (CVN-65)" into "USS
+Enterprise", itself a disambiguation page, so following the suggestion
+was asked about again. Checked live: the suggested questions for
+Enterprise, Mercury, Hamilton, Washington, Tesla and Pittsburg are all
+answered without a question.
+
