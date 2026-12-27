@@ -28,6 +28,12 @@ chunk when the title carries the rest with two or more words: 91 good,
 Loan", "Jefferson v. Davis"). Requiring each chunk as a phrase in the
 title drops both; it also drops "Weather tomorrow - Boston, MA" (good),
 so 90 of 93 good and 34 of 78 junk.
+
+2026-12-27: 15 good results from Exa added for "who wrote pride and
+prejudice", "is coffee bad for you" and "will it rain in Boston
+tomorrow?"; the rule kept 2, since pages do not repeat "wrote", "bad" or
+"tomorrow". With those as asking words: 13 of the 15, and 3 more junk
+(other articles on a Jane Austen site).
 """
 
 import json
@@ -52,9 +58,9 @@ def _kept_counts() -> tuple[int, int, int, int]:
 def test_rule_keeps_good_results_and_drops_junk() -> None:
     good_kept, good_total, junk_kept, junk_total = _kept_counts()
 
-    assert (good_total, junk_total) == (93, 78)
-    assert good_kept >= 90
-    assert junk_kept <= 34
+    assert (good_total, junk_total) == (108, 78)
+    assert good_kept >= 103
+    assert junk_kept <= 37
 
 
 def test_cat_jump_keeps_jumping_pages_and_drops_stock_photos() -> None:

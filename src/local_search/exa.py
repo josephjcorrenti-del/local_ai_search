@@ -1,4 +1,4 @@
-"""Exa general-web search provider: the second paid provider, after Tavily.
+"""Exa general-web search provider, paid like Tavily.
 
 API: POST https://api.exa.ai/search with an ``x-api-key`` header. Exa
 prices in dollars, not credits (2026-12): an ``auto`` search of up to 10
@@ -8,9 +8,10 @@ Each response reports its cost (``costDollars.total``), which the local
 ledger records in microdollars under ``exa``; when the monthly budget is
 spent the provider is skipped without contacting Exa.
 
-The retrieval chain makes at most one paid search per question: Exa runs
-when Tavily is skipped (budget spent), fails, or is rate limited, so it
-extends the month instead of doubling every search's cost.
+The retrieval chain makes at most one paid search per question. Exa and
+Tavily take turns by the share of the monthly budget each has used
+(``budget_used``), and each covers for the other when it is skipped or
+fails.
 
 The API key comes from ``EXA_API_KEY`` or a key file outside the
 repository; it is never read from config.ini, logged, or stored.
@@ -32,6 +33,7 @@ from local_search.log import log_event
 from local_search.provider_contract import (
     SearchProviderResponse,
     SearchProviderResult,
+    published_day,
 )
 from local_search.provider_usage import ProviderUsageLedger, next_period_start
 from local_search.tavily import (
@@ -150,6 +152,7 @@ def exa_results_normalize(payload: Any, *, limit: int) -> tuple[SearchProviderRe
                 title=str(item.get("title") or "").strip(),
                 url=url.strip(),
                 snippet=" ".join(snippet.split()),
+                published=published_day(item.get("publishedDate")),
             )
         except ValueError:
             continue
@@ -202,6 +205,11 @@ class ExaProvider:
 
     def spent_dollars(self) -> float:
         return self.ledger.used(self.name, self.clock()) / MICRODOLLARS
+
+    def budget_used(self) -> float:
+        """Share of this month's budget spent, 0 to 1 (see paid_order)."""
+        budget = self.settings.monthly_budget_dollars
+        return self.spent_dollars() / budget if budget > 0 else 1.0
 
     def skip_reason(self, *, freshness_critical: bool) -> str | None:
         del freshness_critical

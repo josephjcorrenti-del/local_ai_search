@@ -122,7 +122,7 @@ def test_answer_uses_the_corrected_question(monkeypatch):
     monkeypatch.setattr(
         prompt_builder.local_ai, "chat", lambda query, **kwargs: asked.append(query) or "answer"
     )
-    evidence = {"results": [], "web_retrieval": {"status": "zero_results", "searched_for": "what franchise is"}}
+    evidence = {"results": [], "web_retrieval": {"status": "unavailable", "searched_for": "what franchise is"}}
 
     prompt_builder.run_query("what frantise is", evidence)
     prompt_builder.run_query("what frantise is", {"results": []})

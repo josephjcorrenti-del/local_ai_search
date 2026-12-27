@@ -185,3 +185,18 @@ def test_api_key_in_config_is_rejected(tmp_path: Path):
 
     with pytest.raises(ValueError, match="not allowed"):
         exa_settings_load(config)
+
+
+def test_published_date_and_budget_share(make_exa):
+    results = exa_results_normalize(
+        {
+            "results": [
+                {"url": "https://a.test/", "title": "A", "publishedDate": "2024-05-31T00:00:00.000Z"},
+                {"url": "https://b.test/", "title": "B", "publishedDate": "unknown"},
+                {"url": "https://c.test/", "title": "C"},
+            ]
+        },
+        limit=5,
+    )
+
+    assert [result.published for result in results] == ["2024-05-31", None, None]

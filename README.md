@@ -29,7 +29,7 @@ Implemented:
 * questions about the assistant answered from its settings
 * answer evaluation (`eval-answers`) and evidence tracing (`trace`)
 * local API and browser GUI (`local-ai-search serve`)
-* web retrieval: free discovery and Wikipedia first, then Tavily (Exa as backup), with caching and
+* web retrieval: free discovery and Wikipedia first, then one paid search (Tavily or Exa), with caching and
   monthly budgets (see [docs/web-retrieval.md](docs/web-retrieval.md))
 
 ## Architecture

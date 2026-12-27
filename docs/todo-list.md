@@ -460,7 +460,7 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [x] write about 20 fixed evaluation questions in a versioned file: stable facts, freshness-sensitive, short (3 or fewer meaningful words), long, comparisons, and questions with no good answer
 - [x] include today's regressions: "how many presidents had pets?", "who won the 2026 fifa world cup final", "how does the debt snowball method compare to the avalanche method", "Linux Mint"
 - [x] record for each question the facts a helpful answer must contain and examples of acceptable and unacceptable sources
-- [ ] confirm the 2026 World Cup final result from an authoritative source and add it to `evaluation/questions.json`
+- [x] confirm the 2026 World Cup final result from an authoritative source and add it to `evaluation/questions.json` (done 2026-12-27: Spain 1-0 Argentina after extra time, Torres 106', espn.com)
 - [x] add a retrieval-only evaluation command that records provider, status, coverage, warnings, relevant-result count, and Tavily credits used per question
 - [x] reuse cached results by default and cap Tavily credits per evaluation run
 - [ ] define the rubric's "evidence relevance" field on the same 0/1/2 scale as the other categories
@@ -546,10 +546,11 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [x] answers stopped citing: the citation rule is now repeated right before the question (uncited 24 -> 1 of 58)
 - [ ] since the citation reminder, more answers open by describing a source ("[1] ... states that", 9 against 2 of 58) and answers are shorter (median 503 against 698 chars); find a wording that keeps citations without either
 - [ ] "why did Jefferson davis get his land back?" found no page about Brierfield (answers say "Brierfield", "regained"); sub-questions run only under 3 sources, so five weak sources are never split: consider splitting when the sources cover the question weakly
-- [ ] answer date questions ("what is today?") from the clock like `about_app`; the search reused a cached Bitcoin-price result for "today" (related-cache match on a time word), and the right date came from a source by luck
+- [x] answer date questions ("what is today?") from the clock like `about_app`; the search reused a cached Bitcoin-price result for "today" (related-cache match on a time word), and the right date came from a source by luck (done 2026-12-27: `about_app` route)
   - 2026-12-27: no longer reuses the Bitcoin pages; now answers with definitions of the word "today"
 - [ ] fit more sources in the evidence limit (now 8000 characters): shorter cut per source, or keep each source's passages that match the question rather than its first text
 - [ ] put relative dates ("yesterday", "today", "last night") into the search as real dates, tell the model today's date, and use Tavily's news topic with a time range for time-critical questions: "Did the Eagles win yesterday?" got October's Cowboys 38-21 Eagles and the model said the Eagles won
+  - 2026-12-27: the prompt now gives the real date; the search words and the news time range are still open
 - [x] answer questions about the assistant ("What ai model are you running?") from its settings, without a search (`about_app` route)
 - [x] when a place name is ambiguous, prefer or ask about the likelier place: "How far is Pittsburg from DC?" answered for Pittsburg, Kansas (1,038 miles, cited to a page without the distance) where Pittsburgh, PA was meant
   - now asks, suggesting Pittsburgh (60,438 views against Pittsburg, Kansas 2,182)
@@ -559,13 +560,13 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [x] facts fell to 66 of 106 (`answers_20261225132618`) from 78 (`answers_20261225120950`) after the Wikipedia-first ranking: not the ranking (2026-12-26, decisions). 10 of the 12 facts were lost on questions with byte-identical evidence, and rerunning the 78 run's evidence with the same prompt gave 72 (`answers_20261226145812`)
 - [x] answer evaluation varies by about 6 facts of 106 between runs with identical evidence and prompt (78, 72), larger than most changes it is used to judge: evaluation answers now use a fixed seed per round and a warm-up request (2026-12-26); reruns repeat every answer
 - [ ] earlier comparisons (evidence limit 4000/6000/8000, citation wordings) differed by less than the old run-to-run variation; rerun them with seeds if the choice matters
-- [ ] fiction stated as fact: "what is the capital of mars?" named "Olympus City" from novels and fan wikis as if real; mark fiction and fan-wiki sources (fandom.com) in the prompt, or say when the sources describe fiction
+- [x] fiction stated as fact: "what is the capital of mars?" named "Olympus City" from novels and fan wikis as if real; mark fiction and fan-wiki sources (fandom.com) in the prompt, or say when the sources describe fiction (done 2026-12-27: fan wikis are marked as fiction in the prompt, unless the question names the work; novels on other sites are not detected)
 - [ ] the "what is the capital of mars?" answer ended with a stray "[4] [5]" line: drop citation-only lines in the citation cleanup
 - [x] "How far is Pittsburgh from DC?" was answered from saved Pittsburg, California pages: saved pages are reused only for the same question in other words (2026-12-27)
 - [x] "Pittsburg" sometimes suggested California: Wikipedia page views were read only in part (2026-12-27)
 - [ ] baseline `answers_20261227132323` (29 questions, first full seeded run, 20 Tavily credits): facts 81/106 (76%), 2 forbidden, 0 invalid citations, 1 uncited, median 7.65 s. Reuse it with `--evidence-from`
-- [ ] old evidence stated as current: "latest stable python release" answered 3.13.5 from a July 2025 page while source 1 said 3.15; Windows 11 adoption given as 0.21% from an undated old survey. Give the model today's date and source dates
-- [ ] add fact checks for the 6 evaluation questions without any (world-cup-2026-final, latest-python-release, windows-11-adoption, bitcoin-price, local-weather, ck3-putin-character): wrong answers there do not lower the score
+- [x] old evidence stated as current: "latest stable python release" answered 3.13.5 from a July 2025 page while source 1 said 3.15; Windows 11 adoption given as 0.21% from an undated old survey. Give the model today's date and source dates (done 2026-12-27: `source_dates.py` drops outdated sources for questions about now)
+- [x] add fact checks for the 6 evaluation questions without any (world-cup-2026-final, latest-python-release, windows-11-adoption, bitcoin-price, local-weather, ck3-putin-character): wrong answers there do not lower the score (done 2026-12-27: plus a forbidden claim for the Mars governor)
 - [ ] same name across fiction and reality: "why are the NCR so incompetent?" mixed NCR the company with the Fallout faction; the ambiguity check skips abbreviations
 
 ### Phase 2.4 – Geek tabs
@@ -732,11 +733,11 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [x] choose a `[wikipedia] contact` (URL or email) for the User-Agent, as Wikimedia asks; about 20 requests in a row without one got HTTP 429
 - [ ] Wikipedia articles count against the 2-per-site cap like any site, so at most two reach the model and Tavily still runs for the rest; measure whether Wikipedia should get a higher cap. Wikipedia articles now go first among equal matches (2026-12-26)
 - [x] Exa as a second paid provider after Tavily, at most one paid search per question (`local_search/exa.py`, `[exa]`, budget $9.50 a month)
-- [ ] decide whether Exa should take some searches while Tavily still has budget (sub-searches, or alternating), once the credit watch shows the daily rate
-- [ ] `local-search status` should show Exa's spending (dollars this month) next to Tavily's credits
+- [x] decide whether Exa should take some searches while Tavily still has budget (sub-searches, or alternating), once the credit watch shows the daily rate (done 2026-12-27: `[retrieval] balance_paid`, the smaller budget share goes first)
+- [x] `local-search status` should show Exa's spending (dollars this month) next to Tavily's credits (done 2026-12-27: month totals of both)
 - [x] loosen the relevance rule: a title carrying the rest of the topic may miss one chunk (labels: good 83 -> 91 of 93, junk 31 -> 34 of 76)
 - [ ] partial matches still count toward `min_results`, so they can stop Tavily from running; measure whether they should count less
 - [ ] search plans vary even with a fixed seed (franchise: "Game of Thrones winter coming" in one run, "franchise associated with winter" in the next); the weaker plan found winteriscoming.net news pages and the answer named Star Trek
 - [ ] the sub-question trigger counts sources, not relevant ones: "who was the first governor of the mars colony?" had 3 sources (For All Mankind wiki, ancient Rome, a blog) and was not split
-- [ ] give the model today's date for time-critical questions: "What is the weather in Philadelphia today?" got pages from different days and the prompt has no date
+- [x] give the model today's date for time-critical questions: "What is the weather in Philadelphia today?" got pages from different days and the prompt has no date (done 2026-12-27: dates for yesterday/today/tomorrow, and today's date with the newest source)
 - [ ] the same page on two country domains (weatherandradar.in, .co.uk) passes the per-site cap

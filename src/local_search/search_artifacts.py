@@ -42,6 +42,7 @@ def search_artifact_build(
             "title": result.title,
             "url": result.url,
             "snippet": result.snippet,
+            **({"published": result.published} if result.published else {}),
         }
         for result in response.results
     ]

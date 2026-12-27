@@ -26,15 +26,21 @@ order:
    to put in their User-Agent, and `ask_ambiguous`, see Ambiguous names).
 3. **Tavily**: a paid general-web search API.
 4. **Exa**: a second paid general-web search API (`[exa]`), priced in
-   dollars. At most one paid search is made per question: Exa runs only
-   when Tavily is skipped (budget spent, no key), fails, or is rate
-   limited, so it extends the month rather than adding a second charge.
+   dollars.
    The key comes from `EXA_API_KEY` or `~/.config/local_ai_search/exa_api_key`
    (chmod 600), never from config.ini. Spending is recorded in microdollars
    under `exa` in `provider_usage.json`, from the cost each response
    reports; `monthly_budget_dollars` (9.50; Exa's free plan resets to $10
    on the 1st) stops it before the free credit runs out. Snippets are
    Exa's highlights: the passages that match the question.
+
+At most one paid search is made per question. With `[retrieval]
+balance_paid = true`, it goes to the provider that has used the smaller
+share of its monthly budget, so Tavily and Exa run down together; a cached
+answer from either is used first. The other one runs only when the first is
+skipped (budget spent, no key), fails, or is rate limited. With `false`,
+Tavily always goes first. `local-search status` shows this month's use of
+both.
 
 A later provider is used only when the earlier ones return fewer than
 `[retrieval] min_results` relevant results (default 5, the evidence limit).
@@ -43,6 +49,27 @@ found twice kept once, at most the requested limit. The combined results
 are saved as their own artifact (not indexed again) so the evidence can
 load them; the source shows as, for example, `discovery+wikipedia+tavily`.
 `local-search web-search --no-paid` makes no new Tavily or Exa searches.
+
+## Dates, fiction, and finding nothing
+
+Small models follow general rules poorly, so code decides and the prompt
+says it next to the question:
+
+* **Questions about now** ("latest", "current", "price", "today"): sources
+  more than half a year older than the newest dated one are dropped, and
+  the prompt gives today's date and names the newest source
+  (`local_ai_search/source_dates.py`). A source's date is what its text says
+  ("As of July 2025"), else its published date, else the latest month it
+  mentions. Undated sources stay. The dropped addresses are in the
+  `answer.evidence` log event (`outdated`).
+* **"yesterday", "today", "tomorrow"** are given to the model as dates,
+  with the instruction to say so when no source is from that day.
+* **Fan wikis** (fandom.com, wikia) are marked as fiction, unless the
+  question names the work ("oak trees in Minecraft").
+* **Nothing found**: when a search ran and found no usable page, the app
+  says so itself and the model is not asked. When the web could not be
+  reached, the model still answers and says it could not check.
+* **"What is today?"** is answered from the clock.
 
 ## Ambiguous names
 
@@ -131,6 +158,7 @@ excluded_domains = facebook.com, instagram.com, ...   # see Result filtering
 latin_script_only = true
 max_results_per_site = 2  # one site cannot fill the evidence
 demoted_domains = quora.com
+balance_paid = true      # share paid searches between Tavily and Exa
 
 [tavily]
 enabled = true
@@ -389,6 +417,9 @@ local-ai-search eval-answers --evidence-from data/local_ai_search/evaluation/ans
 * `--max-credits N` caps new paid searches (Tavily, Exa) in a fresh run;
   after N, later questions use discovery, Wikipedia and cached results only (`local-search web-search
   --no-paid`). The summary reports the credits used.
+* The prompt gives the day the evidence was gathered as today's date
+  (`settings.today`), so a rerun on old evidence is not asked about a
+  later day.
 * Each question is asked `--rounds` times; questions whose fact count
   changes between rounds are listed as inconsistent.
 * Answers are repeatable: round N is sampled with seed N (`local-ai chat

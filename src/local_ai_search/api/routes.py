@@ -175,7 +175,7 @@ def query(request: QueryRequest) -> QueryResponse:
     elif decision.route == "about_app":
         from local_ai_search.about_app import about_answer
 
-        answer = about_answer()
+        answer = about_answer(request.query)
         retrieval = {"status": "skipped", "reason": decision.reason}
 
     elif request.mode == "integrated" and (

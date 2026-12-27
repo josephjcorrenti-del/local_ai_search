@@ -11,6 +11,7 @@ from typing import Any
 from local_search.provider_contract import (
     SearchProviderResponse,
     SearchProviderResult,
+    published_day,
 )
 from local_search.provider_state import json_file_read, json_file_write
 
@@ -65,6 +66,7 @@ def response_dump(response: SearchProviderResponse) -> dict[str, Any]:
                 "title": result.title,
                 "url": result.url,
                 "snippet": result.snippet,
+                **({"published": result.published} if result.published else {}),
             }
             for result in response.results
         ],
@@ -93,6 +95,7 @@ def response_load(data: dict[str, Any]) -> SearchProviderResponse:
                 title=item["title"],
                 url=item["url"],
                 snippet=item["snippet"],
+                published=published_day(item.get("published")),
             )
             for item in data.get("results", [])
         ),

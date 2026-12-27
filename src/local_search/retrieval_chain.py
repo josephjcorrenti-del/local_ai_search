@@ -491,6 +491,31 @@ def _default_indexer(path: Path) -> dict[str, Any]:
     return web_artifact_index(path)
 
 
+def paid_order(
+    providers: Sequence[SearchProvider],
+    query: str,
+    *,
+    cache: OutcomeCache,
+    now: datetime,
+) -> list[SearchProvider]:
+    """The providers with the paid ones reordered to share the cost.
+
+    A paid provider that already answered this query (cached) goes first,
+    so nothing is bought twice. Then the one that has used the smaller
+    share of its monthly budget, so both budgets last the month. Free
+    providers keep their places; equal shares keep the given order.
+    """
+
+    def key(provider: SearchProvider) -> tuple[bool, float]:
+        cached = cache.get(provider.name, query, now)
+        answered = cached is not None and cached.response.outcome in ("results", "zero_results")
+        budget_used = getattr(provider, "budget_used", None)
+        return (not answered, budget_used() if callable(budget_used) else 0.0)
+
+    paid = iter(sorted((p for p in providers if p.name in PAID_PROVIDER_NAMES), key=key))
+    return [next(paid) if p.name in PAID_PROVIDER_NAMES else p for p in providers]
+
+
 def retrieve(
     query: str,
     providers: Sequence[SearchProvider],
@@ -509,6 +534,7 @@ def retrieve(
     demoted_domains: Sequence[str] = (),
     freshness_critical: bool | None = None,
     result_filter: ResultFilter | None = None,
+    balance_paid: bool = False,
 ) -> RetrievalResult:
     """Retrieve web results for a query with automatic fallback.
 
@@ -521,6 +547,7 @@ def retrieve(
     provider whose results are all removed counts as finding none. The
     cache keeps the provider's unfiltered response, so filter changes also
     apply to cached outcomes; saved artifacts hold only kept results.
+    ``balance_paid`` shares paid searches between providers (paid_order).
     """
     if not query.strip():
         raise ValueError("query must be a non-empty string")
@@ -611,10 +638,13 @@ def retrieve(
             attempts[-1] = replace(last, detail=detail)
 
     # At most one paid search per retrieval: once a paid provider has
-    # answered this query (new or cached), later ones are skipped. Exa
-    # follows Tavily to cover its outages and spent budget, not to add a
-    # second charge to every thin search.
+    # answered this query (new or cached), later ones are skipped. The
+    # second covers the first one's outages and spent budget; it does not
+    # add a second charge to every thin search.
     paid_answered: str | None = None
+
+    if balance_paid:
+        providers = paid_order(providers, query, cache=cache, now=checked_at)
 
     for provider in providers:
         paid = provider.name in PAID_PROVIDER_NAMES

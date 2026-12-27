@@ -12,6 +12,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from local_search.provider_contract import published_day
 from local_search.url_safety import (
     AddressResolver,
     UnsafeUrlError,
@@ -51,6 +52,27 @@ def html_title_get(html_text: str) -> str | None:
     title = unescape(match.group(1)).strip()
     title = re.sub(r"\s+", " ", title)
     return title or None
+
+
+_PUBLISHED_PATTERNS = (
+    # <meta property="article:published_time" content="...">, either order
+    r"""<meta[^>]+(?:article:published_time|["']datePublished["'])[^>]*?content=["']([^"']+)""",
+    r"""<meta[^>]+content=["']([^"']+)["'][^>]*?(?:article:published_time|["']datePublished["'])""",
+    # JSON-LD
+    r'"datePublished"\s*:\s*"([^"]+)"',
+)
+
+
+def html_published_get(html_text: str) -> str | None:
+    """The day an HTML page says it was published (YYYY-MM-DD), or None."""
+    for pattern in _PUBLISHED_PATTERNS:
+        match = re.search(pattern, html_text, flags=re.IGNORECASE)
+        day = published_day(match.group(1)) if match else None
+
+        if day is not None:
+            return day
+
+    return None
 
 
 def html_text_extract(html_text: str) -> str:
@@ -243,9 +265,11 @@ def web_page_from_resource(resource: FetchedResource) -> dict[str, Any]:
 
     if resource.media_type == "text/html":
         title = html_title_get(decoded_text)
+        published = html_published_get(decoded_text)
         content_text = html_text_extract(decoded_text)
     else:
         title = None
+        published = None
         content_text = decoded_text.strip()
 
     if not content_text:
@@ -259,6 +283,7 @@ def web_page_from_resource(resource: FetchedResource) -> dict[str, Any]:
         "content_type": resource.content_type,
         "title": title,
         "content_text": content_text,
+        **({"published": published} if published else {}),
     }
 
 

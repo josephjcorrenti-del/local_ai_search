@@ -132,3 +132,19 @@ def test_connection_cut_mid_page_is_a_fetch_error(monkeypatch) -> None:
 
     with pytest.raises(web_page.WebFetchError, match="IncompleteRead"):
         web_page.web_page_fetch("https://example.com/page")
+
+
+@pytest.mark.parametrize(
+    ("html", "day"),
+    [
+        ('<meta property="article:published_time" content="2024-05-31T08:00:00+00:00">', "2024-05-31"),
+        ('<meta content="2024-05-31" itemprop="datePublished">', "2024-05-31"),
+        ('<script type="application/ld+json">{"datePublished": "2022-01-02"}</script>', "2022-01-02"),
+        ('<meta property="article:published_time" content="May 31">', None),
+        ("<p>Published 2024-05-31</p>", None),
+    ],
+)
+def test_published_day_comes_from_page_metadata(html, day):
+    from local_search.web_page import html_published_get
+
+    assert html_published_get(html) == day

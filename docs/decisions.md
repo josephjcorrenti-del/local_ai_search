@@ -1469,3 +1469,43 @@ requests, 4 to 6 s the first time; about 1 s once Wikipedia has them
 cached). If views are still missing, the meanings are listed without a
 likeliest one, and none counts as dominant. `ambiguity.checked` now logs
 the suggestion and any name with incomplete views.
+
+## 2026-12-27 - Code handles dates, fiction and empty searches, not prompt rules
+
+Fact checks were added for the six evaluation questions that had none.
+Rescored with them, the day's baseline fell from 81/106 facts and 2
+forbidden claims to 89/124 and 12: old versions given as current, a TV
+character as governor of Mars, invented rulers for a CK3 question.
+
+General rules above the sources ("use the most recent source", "a fan wiki
+is fiction") changed nothing in qwen2.5:3b's answers. What worked:
+
+- for questions about now, dropping sources more than half a year older
+  than the newest dated one, and naming the newest source and its date
+  right before the question. At one year, a page saying "As of 2026, the
+  latest is 3.14" still beat 3.15.
+- "In the fictional world of X (not real life):" at the start of a fan
+  wiki's text, plus a line before the question
+- when a search finds no page, the app says so and the model is not asked
+
+Same evidence and seeds, 29 questions x 2: 96/124 facts (was 89), 5
+forbidden (was 12), median 8.4 s (was 7.7). Python 3.15 and the Mars
+colony now pass in both rounds. Not fixed: Windows 11 adoption still gives
+the undated 0.21% survey as current, and the rain question still lists
+conflicting undated forecasts. One new forbidden claim (snowflake schema)
+appeared in one round.
+
+## 2026-12-27 - Paid searches are shared between Tavily and Exa
+
+Exa ran only when Tavily could not, so Tavily's budget went first (121 of
+950 credits, against $0.001 of $9.50). The one paid search per question now goes
+to the provider that has used the smaller share of its budget
+(`[retrieval] balance_paid`). This moves cost; it does not reduce the
+number of paid searches.
+
+Compared on 21 evaluation questions, Exa (5 results asked) had 68 usable
+results and Tavily (10 asked, at most 5 counted) 95. Part of the gap was
+the relevance filter: it wanted "wrote", "bad" or "tomorrow" in the page,
+which rejected Wikipedia for "who wrote pride and prejudice". Those words,
+and "stable", no longer count as topics. Labels: 103 of 108 good kept (15
+new from Exa, of which the old rule kept 2) and 37 of 78 junk (was 34).

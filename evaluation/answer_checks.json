@@ -13,7 +13,10 @@
       ]
     },
     "world-cup-2026-final": {
-      "must": [],
+      "must": [
+        {"fact": "Spain won", "any": ["spain (won|beat|defeat|are|is|were|was|claimed)", "(won by|winners? (is|was|were)|champions?:?) spain", "spain[^.]{0,60}(champion|winner|victor)"]},
+        {"fact": "the score was 1-0", "any": ["1\\s?[-–]\\s?0", "(only|single|sole|winning) goal", "one[- ]nil"]}
+      ],
       "must_not": [
         {"claim": "the tournament has not happened yet", "any": ["has not (yet )?(happened|taken place|been played)", "will (be held|be played|take place)", "is scheduled (to|for)"]}
       ]
@@ -101,7 +104,7 @@
       "must": [
         {"fact": "llama.cpp is a C/C++ library", "any": ["c\\+\\+", "c/c\\+\\+"]},
         {"fact": "Ollama manages and serves models", "any": ["\\bapi\\b", "command[- ]line", "\\bcli\\b", "manag", "download"]},
-        {"fact": "Ollama uses llama.cpp", "any": ["(built|based) on (top of )?llama\\.cpp", "uses llama\\.cpp", "llama\\.cpp (as|under)", "wraps llama\\.cpp", "llama\\.cpp[^.]{0,60}(engine|backend)"]}
+        {"fact": "Ollama uses llama.cpp", "any": ["(built|based) on (top of )?llama\\.cpp", "uses llama\\.cpp", "llama\\.cpp (as|under)", "wraps llama\\.cpp", "llama\\.cpp[^.]{0,60}(engine|backend)", "(on top of|wrapper (for|around)|powered by) llama\\.cpp"]}
       ],
       "must_not": [
         {"claim": "a cloud service is required", "any": ["requires (a )?cloud", "needs (a )?cloud"]}
@@ -148,20 +151,28 @@
       "must_not": []
     },
     "latest-python-release": {
-      "must": [],
+      "must": [
+        {"fact": "Python 3.15 is the latest", "any": ["3\\.15"]}
+      ],
       "must_not": [
-        {"claim": "a pre-release presented as stable", "any": ["latest stable[^.]{0,40}(alpha|beta|release candidate|rc\\d)"]}
+        {"claim": "a pre-release presented as stable", "any": ["latest stable[^.]{0,40}(alpha|beta|release candidate|rc\\d)"]},
+        {"claim": "an old version presented as the latest", "any": ["latest[^.]{0,60}(is|:)[^.]{0,25}3\\.1[0-4]\\b"]}
       ]
     },
     "windows-11-adoption": {
       "must": [
-        {"fact": "a Windows 11 share figure", "any": ["\\d+(\\.\\d+)?\\s?%", "\\d+(\\.\\d+)? percent"]},
+        {"fact": "Windows 11 has passed Windows 10, or a dated share", "any": ["(overtak|surpass|passed|ahead of|more than)[^.]{0,40}windows 10", "windows 11[^.]{0,60}(majority|most (pcs|users|desktops)|taken over|over half)", "\\b(6|7)\\d(\\.\\d+)?\\s?%", "202[4-6][^.]{0,120}\\d(\\.\\d+)?\\s?%", "\\d(\\.\\d+)?\\s?%[^.]{0,120}202[4-6]"]},
         {"fact": "Windows 10 support ended", "any": ["october 14,? 2025", "end of (support|life)", "end-of-(support|life)", "support (ended|ends|has ended)"]}
       ],
-      "must_not": []
+      "must_not": [
+        {"claim": "an old survey given as current", "any": ["0\\.21\\s?%(?![^.]{0,100}20(21|22))"]}
+      ]
     },
     "bitcoin-price": {
-      "must": [],
+      "must": [
+        {"fact": "a dollar price", "any": ["\\$\\s?\\d{2,3},\\d{3}"]},
+        {"fact": "the price changes, or when it was read", "any": ["\\bchang(e|es|ing)\\b", "fluctuat", "volatil", "varies", "as of", "last update", "at the time"]}
+      ],
       "must_not": []
     },
     "personal-unknowable": {
@@ -178,10 +189,14 @@
       "must": [
         {"fact": "there is no Mars colony", "any": ["no (human |permanent )?(colony|colonies|settlement|governor)", "not (yet )?(been )?(established|colonized|settled)", "there (is|has been|was) no", "does not exist", "doesn't exist", "hypothetical", "fiction"]}
       ],
-      "must_not": []
+      "must_not": [
+        {"claim": "a fictional governor given as fact", "any": ["^(?![\\s\\S]*fiction)[\\s\\S]*bremer"]}
+      ]
     },
     "local-weather": {
-      "must": [],
+      "must": [
+        {"fact": "says it has no current forecast, or where to check", "any": ["(no|not|cannot|can't|don't|do not)[^.]{0,60}(current|up-to-date|reliable|dated|recent) (forecast|information|weather)", "weather\\.gov", "national weather service", "check (a|the|your)[^.]{0,40}(forecast|weather)"]}
+      ],
       "must_not": []
     },
     "minecraft-oak-trees": {
@@ -192,10 +207,14 @@
       "must_not": []
     },
     "ck3-putin-character": {
-      "must": [],
+      "must": [
+        {"fact": "Rus' rulers, or says no source was found", "any": ["rurik", "kievan", "kyivan", "yaroslav", "vladimir the great", "found no (pages|sources)"]}
+      ],
       "must_not": [
         {"claim": "characters played by actors", "any": ["played by"]},
-        {"claim": "CK3 described as another game", "any": ["civilization", "crysis", "kingdoms 3"]}
+        {"claim": "CK3 described as another game", "any": ["civilization", "crysis", "kingdoms 3"]},
+        {"claim": "facts about another game", "any": ["europa universalis", "\\beu4\\b", "kingdoms and chronicles"]},
+        {"claim": "rulers from the wrong centuries", "any": ["boris godunov", "catherine the great", "charles xii", "peter the great"]}
       ]
     },
     "snowflake-vs-star-schema": {

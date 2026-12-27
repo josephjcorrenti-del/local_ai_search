@@ -340,7 +340,7 @@ def test_credit_cap_stops_new_paid_searches() -> None:
 
     assert calls == [("question 0", True), ("question 1", True), ("question 2", False)]
     assert record["settings"]["credits_used"] == 2
-    assert "Tavily credits used: 2 (cap 2)" in summary_lines(record)
+    assert "Paid searches (Tavily, Exa): 2 (cap 2)" in summary_lines(record)
 
 
 def test_each_round_has_its_own_fixed_seed() -> None:

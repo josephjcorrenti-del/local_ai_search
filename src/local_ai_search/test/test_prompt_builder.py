@@ -402,3 +402,62 @@ def test_citation_reminder_comes_right_before_the_question():
     )
     # Not when there are no sources: then no [n] may be used.
     assert "put its number in brackets" not in build_prompt("what is sqlite?", {"results": []})
+
+
+def dated_prompt(query, *results):
+    from datetime import date
+
+    sources = [
+        {"rank": rank, "title": "T", "url": f"https://{rank}.test/", "snippet": "x", **result}
+        for rank, result in enumerate(results, start=1)
+    ]
+    return build_prompt(query, {"results": sources}, today=date(2026, 12, 27))
+
+
+def test_prompt_names_the_newest_source_for_questions_about_now():
+    results = [{"published": "2022-03-01"}, {"snippet": "As of December 2026, 3.15.3"}, {}]
+
+    prompt = dated_prompt("latest python", *results)
+
+    assert "Published: 1 March 2022" in prompt
+    assert "The newest source is [2], from December 2026" in prompt
+    # Next to the question, where small models follow it.
+    assert prompt.index("newest source") > prompt.index("https://3.test/")
+    # Other questions get no date notes.
+    assert "Today's date" not in dated_prompt("what is python", *results)
+
+
+def test_prompt_turns_relative_days_into_dates():
+    assert '"Tomorrow" is 28 December 2026.' in dated_prompt("will it rain tomorrow?", {})
+    assert '"Yesterday" is 26 December 2026.' in dated_prompt("Did the Eagles win yesterday?", {})
+
+
+def test_fan_wikis_are_marked_as_fiction_unless_the_question_names_the_work():
+    mars = dated_prompt(
+        "first governor of mars", {"url": "https://for-all-mankind.fandom.com/wiki/Governor_of_Mars"}
+    )
+    assert "In the fictional world of For All Mankind (not real life):\nx" in mars
+    assert "For All Mankind is fiction." in mars
+
+    for query, url in [
+        ("oak logs in Minecraft", "https://minecraft.fandom.com/wiki/Oak"),
+        ("first governor of mars", "https://notfandom.com/wiki"),
+    ]:
+        assert "fiction" not in dated_prompt(query, {"url": url})
+
+
+def test_the_model_is_not_asked_when_the_search_found_nothing(monkeypatch):
+    from local_ai_search import prompt_builder
+
+    calls = []
+    monkeypatch.setattr(prompt_builder.local_ai, "chat", lambda *a, **k: calls.append(a) or "model")
+
+    def ask(status):
+        return prompt_builder.run_query(
+            "CK3 Putin", {"results": [], "web_retrieval": {"status": status}}
+        )
+
+    assert ask("zero_results") == prompt_builder.NO_SOURCES_ANSWER
+    assert calls == []
+    # Offline, the model still answers and says it could not check.
+    assert ask("unavailable") == "model"

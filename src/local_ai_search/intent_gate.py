@@ -85,6 +85,24 @@ _ABOUT_APP_PATTERN = re.compile(
 )
 
 
+# Only the whole question: "what is today's bitcoin price" is searched.
+_DATE_PATTERN = re.compile(
+    r"^(what|which) (is|day is|date is|year is|month is) (it )?"
+    r"(today|now|today's date|the date|the date today|the current date|today's day)?\W*$"
+    r"|^what's (today|the date|the date today|today's date)\W*$"
+    r"|^what (day|date|year|month) is (it|today)( today| now)?\W*$",
+    re.IGNORECASE,
+)
+
+
+def is_date_question(query: str) -> bool:
+    """True for a question that asks only for today's date."""
+    normalized = " ".join(query.lower().replace("\u2019", "'").split())
+    return bool(_DATE_PATTERN.search(normalized)) and normalized.rstrip("?!. ") not in (
+        "what is", "which is", "what is it", "which is it",
+    )
+
+
 IntentRoute = Literal[
     "model_only",
     "model_knowledge",
@@ -131,6 +149,9 @@ def decide_intent(
             "about_app",
             "question about this assistant; answered from its settings",
         )
+
+    if is_date_question(query):
+        return IntentDecision("about_app", "asks for today's date; answered from the clock")
 
     if _PERSONAL_PATTERN.search(normalized):
         # The session may hold the answer ("I had eggs"); its history

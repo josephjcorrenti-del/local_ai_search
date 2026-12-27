@@ -263,6 +263,13 @@ def status_command() -> int:
     info_print(f"sources:        {counts['sources']}")
     info_print(f"documents:      {counts['documents']}")
     info_print(f"chunks:         {counts['chunks']}")
+    print()
+    info_print("paid searches this month")
+
+    from local_search.provider_config import paid_usage_lines
+
+    for line in paid_usage_lines():
+        info_print(f"  {line}")
 
     log_event("status.done", command="status", event_outcome="success")
     return 0

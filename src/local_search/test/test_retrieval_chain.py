@@ -812,3 +812,69 @@ def test_encyclopedia_articles_go_before_equal_matches() -> None:
         "https://spam.test/a",
         "https://weak.test/b",
     ]
+
+
+class BudgetProvider(FakeProvider):
+    def __init__(self, name, used, *outcomes):
+        super().__init__(name, *outcomes)
+        self.used = used
+
+    def budget_used(self):
+        return self.used
+
+
+@pytest.mark.parametrize(
+    ("tavily_used", "exa_used", "chosen"),
+    [(0.13, 0.01, "exa"), (0.13, 0.20, "tavily"), (0.0, 0.0, "tavily")],
+)
+def test_paid_search_goes_to_the_less_used_budget(chain, tavily_used, exa_used, chosen) -> None:
+    free = FakeProvider("discovery", "zero_results")
+    paid = [
+        BudgetProvider("tavily", tavily_used, "results"),
+        BudgetProvider("exa", exa_used, "results"),
+    ]
+
+    result = chain([free, *paid], balance_paid=True)
+
+    assert result.attempts[0].provider == "discovery"
+    assert result.provider == chosen
+    assert sum(provider.calls for provider in paid) == 1
+
+
+def test_a_cached_paid_answer_is_used_before_the_less_used_budget(chain) -> None:
+    tavily = BudgetProvider("tavily", 0.0, "results")
+    exa = BudgetProvider("exa", 0.5, "results")
+    chain([tavily, exa], balance_paid=True)
+    tavily.used = 0.9
+
+    result = chain([tavily, exa], balance_paid=True)
+
+    assert (result.status, result.provider, exa.calls) == ("cached", "tavily", 0)
+
+
+def test_the_other_paid_provider_covers_a_failure(chain) -> None:
+    exa = BudgetProvider("exa", 0.0, "provider_failure")
+
+    result = chain([BudgetProvider("tavily", 0.5, "results"), exa], balance_paid=True)
+
+    assert (result.provider, exa.calls) == ("tavily", 1)
+
+
+def test_published_day_is_saved_and_cached(chain) -> None:
+    from dataclasses import replace
+    import json
+
+    class Dated(FakeProvider):
+        def search(self, query, *, limit):
+            response = super().search(query, limit=limit)
+            return replace(
+                response, results=(replace(response.results[0], published="2024-05-31"),)
+            )
+
+    provider = Dated("exa", "results")
+    fresh = chain([provider])
+    cached = chain([provider])
+
+    assert json.loads(fresh.artifact_path.read_text())["results"][0]["published"] == "2024-05-31"
+    assert cached.status == "cached"
+    assert cached.results[0].published == "2024-05-31"

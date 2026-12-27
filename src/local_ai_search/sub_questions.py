@@ -234,6 +234,7 @@ def evidence_merge(
                 "title": title,
                 "url": url,
                 "snippet": snippet,
+                **({"published": result["published"]} if result.get("published") else {}),
                 "search": result["search"],
             }
         )

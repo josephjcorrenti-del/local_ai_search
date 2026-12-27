@@ -887,6 +887,7 @@ class _DiscoveryRun:
                     title=title or page["url"],
                     url=page["url"],
                     snippet=snippet,
+                    published=page.get("published"),
                 ),
             )
         )

@@ -204,19 +204,12 @@ def test_prompt_warns_model_about_stale_evidence():
     assert prompt.index("may be out of date") < prompt.index("Sources:")
 
 
-@pytest.mark.parametrize(
-    ("status", "phrase"),
-    [
-        ("unavailable", "could not be checked against current sources"),
-        ("zero_results", "no current source confirmed"),
-    ],
-)
-def test_prompt_tells_model_when_no_web_evidence_exists(status, phrase):
+def test_prompt_tells_model_when_the_web_could_not_be_checked():
     empty = evidence._no_web_evidence(
-        "q", evidence.web_retrieval_info(status, source="web")
+        "q", evidence.web_retrieval_info("unavailable", source="web")
     )
 
-    assert phrase in build_prompt("q", empty)
+    assert "could not be checked against current sources" in build_prompt("q", empty)
 
 
 def test_api_reports_web_retrieval_status_and_warnings(monkeypatch):

@@ -49,4 +49,5 @@ def web_search_run(
         demoted_domains=settings.demoted_domains,
         freshness_critical=freshness_critical,
         result_filter=result_filter_build(config_path),
+        balance_paid=settings.balance_paid,
     )

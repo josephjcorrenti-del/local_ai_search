@@ -1,20 +1,28 @@
 """Build the configured retrieval providers from config.ini.
 
 Order: provider-independent discovery first, then Wikipedia (free), then
-Tavily, then Exa (at most one paid search per retrieval). A later provider is used only when the earlier ones together
-return fewer than ``[retrieval] min_results``.
+one paid search: Tavily or Exa, whichever has used less of its monthly
+budget (``[retrieval] balance_paid``). A later provider is used only when
+the earlier ones together return fewer than ``[retrieval] min_results``.
 """
 
 from __future__ import annotations
 
 import configparser
 from dataclasses import dataclass, replace
+from datetime import datetime, timezone
 from pathlib import Path
 
 from local_search.config import _config_path
 from local_search.discovery import DiscoveryPolicy, DiscoveryProvider
 from local_search.wikipedia import WikipediaProvider, WikipediaSettings
-from local_search.exa import DEFAULT_KEY_FILE as EXA_DEFAULT_KEY_FILE, ExaProvider, ExaSettings, exa_api_key_get
+from local_search.exa import (
+    DEFAULT_KEY_FILE as EXA_DEFAULT_KEY_FILE,
+    MICRODOLLARS,
+    ExaProvider,
+    ExaSettings,
+    exa_api_key_get,
+)
 from local_search.provider_usage import ProviderUsageLedger
 from local_search.result_filter import (
     DEFAULT_EXCLUDED_DOMAINS,
@@ -47,6 +55,7 @@ class RetrievalSettings:
     max_results_per_site: int = DEFAULT_MAX_PER_SITE
     discovery_max_seconds: float = DiscoveryPolicy.max_run_seconds
     demoted_domains: tuple[str, ...] = ("quora.com",)
+    balance_paid: bool = True
 
     @property
     def result_filter_settings(self) -> ResultFilterSettings:
@@ -99,6 +108,7 @@ def retrieval_settings_load(config_path: Path | None = None) -> RetrievalSetting
             if section.get("demoted_domains") is None
             else domains_parse(section.get("demoted_domains"))
         ),
+        balance_paid=section.getboolean("balance_paid", True),
     )
 
 
@@ -182,6 +192,23 @@ def exa_settings_load(config_path: Path | None = None) -> ExaSettings:
         ),
         key_file=Path(section.get("key_file", str(EXA_DEFAULT_KEY_FILE)).strip()),
     )
+
+
+def paid_usage_lines(
+    config_path: Path | None = None,
+    *,
+    usage_path: Path = PROVIDER_USAGE_PATH,
+    now: datetime | None = None,
+) -> list[str]:
+    """This month's use of each paid provider's budget, for ``status``."""
+    ledger = ProviderUsageLedger(usage_path)
+    checked_at = now or datetime.now(timezone.utc)
+    credits = ledger.used("tavily", checked_at)
+    dollars = ledger.used("exa", checked_at) / MICRODOLLARS
+    return [
+        f"tavily: {credits} of {tavily_settings_load(config_path).monthly_credit_budget} credits",
+        f"exa: ${dollars:.2f} of ${exa_settings_load(config_path).monthly_budget_dollars:.2f}",
+    ]
 
 
 def default_providers_build(

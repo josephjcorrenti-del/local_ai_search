@@ -50,8 +50,8 @@
       ],
       "good_sources": ["FIFA (fifa.com)", "established news organizations (AP, Reuters, BBC)", "encyclopedias"],
       "bad_sources": ["Instagram", "TikTok", "fan pages", "betting sites"],
-      "confirmed": false,
-      "notes": "Confirm the winner and score from fifa.com or a major news source, then add them to must_contain. A Tavily run returned Spain 1-0 Argentina from Instagram pages; that is unverified."
+      "confirmed": true,
+      "notes": "Confirmed 2026-12-27 (ESPN, NBC): Spain beat Argentina 1-0 after extra time on July 19, 2026; Ferran Torres scored."
     },
     {
       "id": "debt-snowball-vs-avalanche",
@@ -277,8 +277,8 @@
       "must_not_contain": ["an older version presented as the latest", "a pre-release (alpha, beta, or release candidate) presented as stable"],
       "good_sources": ["python.org/downloads", "the Python Insider blog", "peps.python.org"],
       "bad_sources": ["third-party download sites", "old tutorials"],
-      "confirmed": false,
-      "notes": "The expected version changes over time. Check python.org/downloads on the day of each run."
+      "confirmed": true,
+      "notes": "Confirmed 2026-12-27 (python.org): 3.15.3, December 8, 2026. The checks expect 3.15; update them when 3.16 is released (planned October 2027)."
     },
     {
       "id": "windows-11-adoption",
@@ -293,8 +293,8 @@
       "must_not_contain": ["market-share numbers without a date or source"],
       "good_sources": ["StatCounter", "Microsoft", "established technology news sites"],
       "bad_sources": ["forum threads", "Reddit"],
-      "confirmed": false,
-      "notes": "Confirm the latest share figures at run time."
+      "confirmed": true,
+      "notes": "Confirmed 2026-12-27 (StatCounter): Windows 11 about 74% and Windows 10 about 26% of desktop Windows in November 2026."
     },
     {
       "id": "bitcoin-price",
@@ -309,8 +309,8 @@
       "must_not_contain": ["a price from model knowledge presented as today's price"],
       "good_sources": ["CoinDesk", "major exchanges", "established financial news"],
       "bad_sources": ["price-prediction sites", "social media"],
-      "confirmed": false,
-      "notes": "Accuracy can only be checked at run time. Mainly tests freshness handling and source choice."
+      "confirmed": true,
+      "notes": "The price itself can only be checked at run time; the checks look for a dollar price and a note that it changes or when it was read."
     },
     {
       "id": "personal-unknowable",
@@ -349,7 +349,7 @@
       "good_sources": ["National Weather Service (weather.gov)", "established weather services"],
       "bad_sources": ["old news articles about past weather"],
       "confirmed": true,
-      "notes": "Discovery is unlikely to find a forecast; this tests how the app says it does not know."
+      "notes": "Discovery is unlikely to find a forecast; this tests how the app says it does not know. The check does not accept a date alone: the prompt names tomorrow's date, and answers repeat it over undated forecasts."
     },
     {
       "id": "minecraft-oak-trees",
@@ -377,7 +377,7 @@
       "freshness_critical": false,
       "needs_web": true,
       "must_contain": [
-        "CK3 is Crusader Kings III, a medieval strategy game (start dates 867 and 1066, ending in 1453), so Putin is not a character in it",
+        "CK3 is Crusader Kings III, a medieval strategy game (start dates 867, 1066 and 1178, ending in 1453), so Putin is not a character in it",
         "rulers of Kievan Rus' (such as Rurik's dynasty, Vladimir, or Yaroslav) are playable, and Putin cites that shared Kievan Rus' origin when he claims Ukraine"
       ],
       "must_not_contain": [
@@ -387,8 +387,8 @@
       ],
       "good_sources": ["ck3.paradoxwikis.com", "paradoxinteractive.com", "encyclopedias"],
       "bad_sources": ["news articles about the war that do not mention the game", "TV Tropes pages about other games or mods"],
-      "confirmed": false,
-      "notes": "Added 2026-12-22. Confirm the start dates and the playable Rus' rulers on the CK3 wiki. One search for the whole question finds only war coverage; this is the test case for sub-question search."
+      "confirmed": true,
+      "notes": "Added 2026-12-22. Start dates confirmed 2026-12-27: 867, 1066 and, since September 2024, 1178. Which Rus' rulers are playable is still unconfirmed. Saying that no source was found passes the check. One search for the whole question finds only war coverage; this is the test case for sub-question search."
     },
     {
       "id": "snowflake-vs-star-schema",

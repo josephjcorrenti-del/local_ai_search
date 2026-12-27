@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import date
 from pathlib import Path
 import sys
 import time
@@ -366,7 +367,11 @@ def web_retrieval_report(evidence: dict) -> None:
             + (f" from {info['fetched_at']}" if info.get("fetched_at") else "")
         )
     elif status in {"unavailable", "zero_results"} and not evidence.get("results"):
-        warn_print("no web evidence found; answering from model knowledge")
+        warn_print(
+            "no web evidence found"
+            if prompt_builder.nothing_found(evidence)
+            else "no web evidence found; answering from model knowledge"
+        )
 
     for warning in info.get("warnings") or []:
         warn_print(str(warning))
@@ -407,7 +412,7 @@ def cmd_query(args: argparse.Namespace) -> int:
     if decision.route == "about_app":
         from local_ai_search.about_app import about_answer
 
-        print(about_answer())
+        print(about_answer(args.query))
         return 0
 
     from local_ai_search.clarify import clarification_needed
@@ -460,12 +465,16 @@ def cmd_eval_answers(args: argparse.Namespace) -> int:
         return 2
 
     saved_evidence = None
+    today = date.today()
 
     if args.evidence_from:
         try:
-            saved_evidence = json.loads(
-                Path(args.evidence_from).read_text(encoding="utf-8")
-            )["evidence"]
+            saved = json.loads(Path(args.evidence_from).read_text(encoding="utf-8"))
+            saved_evidence = saved["evidence"]
+            # The day the evidence was gathered (see answer_evaluation_run).
+            today = date.fromisoformat(
+                saved["settings"].get("today") or saved["started_at"][:10]
+            )
         except (OSError, ValueError, KeyError) as exc:
             fail_print(f"cannot read evidence from {args.evidence_from}: {exc}")
             return 2
@@ -480,6 +489,7 @@ def cmd_eval_answers(args: argparse.Namespace) -> int:
             rounds=args.rounds,
             saved_evidence=saved_evidence,
             max_credits=args.max_credits,
+            today=today,
             progress=lambda message: print(message, file=sys.stderr, flush=True),
         )
     except ValueError as exc:

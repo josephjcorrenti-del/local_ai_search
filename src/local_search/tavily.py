@@ -258,6 +258,11 @@ class TavilyProvider:
     def credits_per_search(self) -> int:
         return SEARCH_DEPTH_CREDITS[self.settings.search_depth]
 
+    def budget_used(self) -> float:
+        """Share of this month's budget spent, 0 to 1 (see paid_order)."""
+        budget = self.settings.monthly_credit_budget
+        return self.ledger.used(self.name, self.clock()) / budget if budget > 0 else 1.0
+
     def skip_reason(self, *, freshness_critical: bool) -> str | None:
         """Why this provider must not be called now, or None.
 

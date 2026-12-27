@@ -188,3 +188,26 @@ def test_questions_about_the_assistant_skip_the_web():
         "what model are you thinking of buying, a ford?",
     ):
         assert decide_intent(question).route == "retrieve", question
+
+
+@pytest.mark.parametrize(
+    "query",
+    ["what is today?", "What's the date today?", "what day is it", "what is today's date?",
+     "What year is it?", "what\u2019s today\u2019s date"],
+)
+def test_date_questions_are_answered_from_the_clock(query):
+    from datetime import datetime
+
+    from local_ai_search.about_app import about_answer
+
+    assert decide_intent(query).route == "about_app"
+    assert about_answer(query, now=datetime(2026, 12, 27)) == "Today is Sunday, 27 December 2026."
+
+
+@pytest.mark.parametrize(
+    "query",
+    ["what is the price of bitcoin today", "what is it?", "what is", "what is today's weather",
+     "what day is Easter", "what date is the final"],
+)
+def test_other_questions_are_not_date_questions(query):
+    assert decide_intent(query).route != "about_app"

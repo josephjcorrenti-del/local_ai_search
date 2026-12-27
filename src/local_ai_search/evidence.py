@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,7 @@ from local_ai_search.config import (
 from local_ai_search.intent_gate import IntentDecision
 from local_ai_search.logging import log_event
 from local_ai_search.session_evidence import build_session_evidence
+from local_ai_search.source_dates import outdated_dropped
 from local_ai_search.spelling import spelling_correct
 from local_ai_search.sub_questions import sub_question_evidence
 from local_ai_search.workspace_evidence import build_workspace_evidence
@@ -265,6 +267,7 @@ def resolve_evidence(
                 query, evidence, limit=limit, max_chars=max_chars, paid=paid
             )
 
+        evidence = outdated_dropped(query, evidence, date.today())
         evidence_log(query, decision, evidence)
         return evidence
 
@@ -356,6 +359,8 @@ def evidence_log(
             "sub_searches": info.get("sub_searches") or [],
             "artifact_path": evidence.get("artifact_path"),
             "warnings": info.get("warnings") or [],
+            # Sources too old for a question about now (source_dates.py).
+            "outdated": evidence.get("outdated") or [],
             "results": [
                 {
                     "rank": result.get("rank"),

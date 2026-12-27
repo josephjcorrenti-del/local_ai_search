@@ -1,12 +1,94 @@
 from __future__ import annotations
 
+from datetime import date, timedelta
 from pathlib import Path
+import re
 from typing import Any
-
+from urllib.parse import urlsplit
 
 from local_ai_search.adapters import local_ai
 from local_ai_search.config import EVIDENCE_LIMIT, EVIDENCE_MAX_CHARS
 from local_ai_search.evidence import load_evidence_from_local_search
+from local_ai_search.source_dates import asks_about_now, newest_source
+
+# Given instead of a model answer when the web search found nothing. Asked
+# to answer from its own knowledge, the 3B model described another game
+# with invented rulers for a CK3 question, in every evaluation run.
+NO_SOURCES_ANSWER = (
+    "I searched the web and found no pages that answer this, so I won't guess. "
+    "Try other words, or a more specific name. To get the model's own answer "
+    "without sources, ask in AI-only mode (--ai-only)."
+)
+
+
+def nothing_found(evidence: dict[str, Any]) -> bool:
+    """True when a web search ran and found no usable page."""
+    info = evidence.get("web_retrieval")
+    return (
+        not evidence.get("results")
+        and isinstance(info, dict)
+        and info.get("status") == "zero_results"
+    )
+
+
+# Wikis about games, films and books: "who was the first governor of the
+# mars colony?" was answered with a character of a TV series, as fact.
+_FAN_WIKI_SITES = ("fandom.com", "wikia.com", "wikia.org")
+
+
+def _fictional_work(url: str, query: str) -> str | None:
+    """The work a fan wiki is about, unless the question names it.
+
+    "for-all-mankind.fandom.com" -> "For All Mankind". None for other
+    sites, and for minecraft.fandom.com when the question is about
+    Minecraft: its reader knows it is a game.
+    """
+    host = (urlsplit(url).hostname or "").lower()
+
+    for site in _FAN_WIKI_SITES:
+        if host.endswith("." + site):
+            words = host.removesuffix("." + site).split(".")[-1].split("-")
+            asked = set(re.findall(r"[a-z0-9]+", query.lower()))
+            return None if set(words) <= asked else " ".join(words).title()
+
+    return None
+
+
+_RELATIVE_DAYS = {"yesterday": -1, "last night": -1, "today": 0, "tonight": 0, "tomorrow": 1}
+
+
+def _time_notes(query: str, results: list[dict[str, Any]], today: date) -> list[str]:
+    """What the model must know about dates, placed next to the question.
+
+    As general rules above the sources these changed nothing; naming the
+    date and the source does (2026-12-27).
+    """
+    notes: list[str] = []
+
+    for word, days in _RELATIVE_DAYS.items():
+        if re.search(rf"\b{word}\b", query, re.IGNORECASE):
+            day = _day_text(today + timedelta(days=days))
+            notes.append(
+                f'"{word.capitalize()}" is {day}. If no source gives information dated '
+                f"{day}, start by saying that you have no current information for that day."
+            )
+            break
+
+    newest = newest_source(results, today) if asks_about_now(query) else None
+
+    if newest is not None:
+        source, day = newest
+        notes.append(
+            f"Today's date is {_day_text(today)}. The newest source is "
+            f"[{source['rank']}], from {day:%B %Y}: answer from it, and give that date."
+        )
+
+    return notes
+
+
+def _day_text(day: date) -> str:
+    return f"{day.day} {day:%B %Y}"
+
 
 def evidence_freshness_notes(evidence: dict[str, Any]) -> list[str]:
     """Instructions that tell the model how current its web evidence is."""
@@ -28,13 +110,6 @@ def evidence_freshness_notes(evidence: dict[str, Any]) -> list[str]:
             f"- Fresh web retrieval failed. The evidence was retrieved "
             f"{fetched_at} and may be out of date; tell the user that "
             f"facts which change over time may have changed.{exception}"
-        ]
-
-    if not has_results and status == "zero_results":
-        return [
-            "- A web search found no relevant results for this question. "
-            "Answer it anyway from general knowledge, then add one short "
-            f"sentence saying no current source confirmed it.{exception}"
         ]
 
     if not has_results and status == "unavailable":
@@ -139,9 +214,16 @@ def build_prompt(
     query: str,
     evidence: dict[str, Any],
     session_name: str | None = None,
+    *,
+    today: date | None = None,
 ) -> str:
-    """Return the single system prompt for an evidence-backed answer."""
+    """Return the single system prompt for an evidence-backed answer.
+
+    ``today`` defaults to the local date; the answer evaluation passes the
+    day its evidence was gathered.
+    """
     del session_name
+    today = today or date.today()
     results = evidence.get("results", [])
     freshness_notes = evidence_freshness_notes(evidence)
 
@@ -162,6 +244,7 @@ def build_prompt(
 
     web = evidence.get("artifact_type") not in _USER_EVIDENCE_TYPES
     searches = _sub_searches(evidence)
+    works: list[str] = []
     parts = [
         "Answer the question using the numbered sources below.",
         "",
@@ -188,6 +271,16 @@ def build_prompt(
         parts.append(f"[{result['rank']}] {result['title']}")
         parts.append(f"URL: {result['url']}")
 
+        if result.get("published"):
+            parts.append(f"Published: {_day_text(date.fromisoformat(result['published']))}")
+
+        work = _fictional_work(str(result["url"]), query)
+
+        if work is not None:
+            # In the text itself: a separate "fan wiki" note was ignored.
+            works.append(work)
+            parts.append(f"In the fictional world of {work} (not real life):")
+
         if searches and result.get("search"):
             parts.append(f'Found by: "{result["search"]}"')
 
@@ -198,6 +291,14 @@ def build_prompt(
     # up to 2,000 tokens of sources, qwen2.5:3b cited in 6 of 12 answers;
     # with this line, 11 of 12 (decisions.md, 2026-12-25).
     parts.append(_CITE_REMINDER)
+    parts.extend(_time_notes(query, results, today))
+
+    if works:
+        parts.append(
+            f"{' and '.join(dict.fromkeys(works))} is fiction. If you use it, say first "
+            "that it is fiction, and say what is true in real life."
+        )
+
     parts.append("")
     parts.append(f"Question: {query}")
 
@@ -212,6 +313,7 @@ def run_query(
     history: str = "auto",
     model: str | None = None,
     seed: int | None = None,
+    today: date | None = None,
 ) -> str:
     """Answer a query from an evidence package through local_ai.
 
@@ -223,12 +325,18 @@ def run_query(
     When the web search corrected the question's spelling, the model
     answers the corrected question: given "frantise", it said it knew no
     such term even though "franchise" had been searched.
+
+    When the web search found nothing, the model is not asked (NO_SOURCES_ANSWER).
     """
+    if nothing_found(evidence):
+        return NO_SOURCES_ANSWER
+
     query = (evidence.get("web_retrieval") or {}).get("searched_for") or query
     orchestrator_context = build_prompt(
         query,
         evidence,
         session_name=session_name,
+        **({"today": today} if today is not None else {}),
     )
 
     # Always sent: with no results the tuple is empty, and local_ai then

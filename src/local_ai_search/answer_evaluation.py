@@ -34,11 +34,12 @@ import subprocess
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from local_ai_search.paths import get_paths, get_repo_root
+from local_ai_search.source_dates import outdated_dropped
 
 QUESTIONS_PATH = get_repo_root() / "evaluation" / "questions.json"
 CHECKS_PATH = get_repo_root() / "evaluation" / "answer_checks.json"
@@ -216,6 +217,7 @@ def answer_get_default(
     *,
     model: str | None,
     seed: int | None = None,
+    today: date | None = None,
 ) -> str:
     from local_ai_search import prompt_builder
 
@@ -226,6 +228,7 @@ def answer_get_default(
         history="exclude",
         model=model,
         seed=seed,
+        today=today,
     )
 
 
@@ -314,13 +317,19 @@ def answer_evaluation_run(
     rounds: int = DEFAULT_ROUNDS,
     saved_evidence: dict[str, Any] | None = None,
     max_credits: int | None = None,
+    today: date | None = None,
     evidence_get: EvidenceGet = evidence_get_default,
     answer_get: AnswerGet = answer_get_default,
     warm_up: Callable[[str | None], None] | None = None,
     progress: Callable[[str], None] = lambda message: None,
     clock: Callable[[], float] = time.perf_counter,
 ) -> dict[str, Any]:
-    """Run the questions for each model and return the run record."""
+    """Run the questions for each model and return the run record.
+
+    ``today`` is the date the prompt gives the model. Reused evidence keeps
+    the day it was gathered, so a rerun has the same prompts and "latest"
+    still fits the sources.
+    """
     if rounds < 1:
         raise ValueError("rounds must be at least 1")
 
@@ -335,7 +344,13 @@ def answer_evaluation_run(
         if saved_evidence is not None:
             if question.id not in saved_evidence:
                 raise ValueError(f"no saved evidence for question: {question.id}")
-            evidence_by_id[question.id] = saved_evidence[question.id]
+            evidence = saved_evidence[question.id]
+
+            # Done by resolve_evidence for new evidence.
+            if evidence and today is not None:
+                evidence = outdated_dropped(question.question, evidence, today)
+
+            evidence_by_id[question.id] = evidence
             continue
 
         progress(f"evidence: {question.id}")
@@ -375,6 +390,7 @@ def answer_evaluation_run(
                         evidence or {"results": []},
                         model=model,
                         seed=round_seed(round_number),
+                        **({"today": today} if today is not None else {}),
                     )
                     error = None
                 except Exception as exc:  # noqa: BLE001 - recorded, the run goes on
@@ -406,6 +422,7 @@ def answer_evaluation_run(
             "question_ids": [question.id for question in questions],
             "evidence_reused": saved_evidence is not None,
             "seeds": [round_seed(n) for n in range(1, rounds + 1)],
+            "today": today.isoformat() if today is not None else None,
             "max_credits": max_credits,
             "credits_used": credits_used,
         },
@@ -574,7 +591,7 @@ def summary_lines(record: dict[str, Any]) -> list[str]:
     if not settings.get("evidence_reused"):
         cap = settings.get("max_credits")
         lines.append(
-            f"Tavily credits used: {settings.get('credits_used', 0)}"
+            f"Paid searches (Tavily, Exa): {settings.get('credits_used', 0)}"
             + (f" (cap {cap})" if cap is not None else "")
         )
 

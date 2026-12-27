@@ -8,7 +8,7 @@ from typing import Any
 
 from local_search.config import RETRIEVAL_VERSION
 from local_search.artifacts import artifact_load
-from local_search.provider_contract import SearchProviderResult
+from local_search.provider_contract import SearchProviderResult, published_day
 from local_search.result_filter import FilterOutcome
 
 def _text_cap(text: str, max_chars: int) -> str:
@@ -108,6 +108,8 @@ def artifact_evidence_get(
         if not title and not url and not snippet:
             continue
 
+        published = published_day(result.get("published"))
+
         # Title and URL are counted first, so the package never exceeds
         # max_chars: the consumer rejects an oversized package outright.
         snippet_budget = remaining_chars - len(title) - len(url)
@@ -125,6 +127,7 @@ def artifact_evidence_get(
                 "title": title,
                 "url": url,
                 "snippet": snippet,
+                **({"published": published} if published else {}),
             }
         )
 

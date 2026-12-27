@@ -100,6 +100,15 @@ ASKING_WORDS = frozenset(
         "recommend", "recommends", "recommended", "recommendation",
         "recommendations", "suggest", "suggests", "suggested", "suggestion",
         "suggestions",
+        # Words good pages do not repeat: "who wrote pride and prejudice"
+        # rejected Wikipedia and all nine other Exa results, which say "by
+        # Jane Austen"; "is coffee bad for you" rejected the Mayo Clinic,
+        # and forecasts name the day instead of "tomorrow" (2026-12-27).
+        "wrote", "written", "author", "bad", "tomorrow", "yesterday",
+        "tonight",
+        # "latest stable version of PostgreSQL" rejected postgresql.org's
+        # "PostgreSQL 19 Released!" (2026-12-27).
+        "stable",
     }
 )
 
@@ -295,6 +304,8 @@ _DISTINGUISHING_WORDS = frozenset(
         "latest", "newest", "current", "currently", "now", "today",
         "recent", "recently", "difference", "differences", "compare",
         "compared", "comparison", "versus", "vs", "example", "examples",
+        "good", "bad", "wrote", "written", "author", "tomorrow",
+        "yesterday", "tonight", "stable",
     }
 )
 

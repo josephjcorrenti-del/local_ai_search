@@ -203,3 +203,32 @@ def test_provider_response_rejects_unknown_outcome() -> None:
             outcome="surprise",  # type: ignore[arg-type]
             message="Unknown state.",
         )
+
+
+def test_budget_share_and_usage_lines(tmp_path):
+    from local_search.exa import ExaProvider, ExaSettings
+    from local_search.provider_config import paid_usage_lines
+    from local_search.provider_usage import ProviderUsageLedger
+    from local_search.tavily import TavilyProvider, TavilySettings
+
+    now = datetime(2026, 12, 27, tzinfo=timezone.utc)
+    path = tmp_path / "usage.json"
+    ledger = ProviderUsageLedger(path)
+    ledger.record("tavily", 95, now)
+    ledger.record("exa", 1_900_000, now)
+    options = {"ledger": ledger, "api_key": "key", "clock": lambda: now}
+
+    assert TavilyProvider(
+        settings=TavilySettings(monthly_credit_budget=950), **options
+    ).budget_used() == pytest.approx(0.1)
+    assert ExaProvider(settings=ExaSettings(), **options).budget_used() == pytest.approx(0.2)
+    assert ExaProvider(
+        settings=ExaSettings(monthly_budget_dollars=0), **options
+    ).budget_used() == 1.0
+
+    config = tmp_path / "config.ini"
+    config.write_text("[tavily]\nmonthly_credit_budget = 950\n")
+    assert paid_usage_lines(config, usage_path=path, now=now) == [
+        "tavily: 95 of 950 credits",
+        "exa: $1.90 of $9.50",
+    ]

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 from urllib.parse import urlparse
 
@@ -44,6 +44,17 @@ _SUCCESS_OUTCOMES = frozenset(
 _FAILURE_OUTCOMES = SEARCH_PROVIDER_OUTCOMES - _SUCCESS_OUTCOMES
 
 
+def published_day(value: object) -> str | None:
+    """The day of an ISO date or time ("2024-05-31T08:00:00Z"), or None."""
+    if not isinstance(value, str):
+        return None
+
+    try:
+        return date.fromisoformat(value.strip()[:10]).isoformat()
+    except ValueError:
+        return None
+
+
 @dataclass(frozen=True)
 class SearchProviderResult:
     """One normalized result returned by an external search provider."""
@@ -51,8 +62,13 @@ class SearchProviderResult:
     title: str
     url: str
     snippet: str
+    # Day the page was published (YYYY-MM-DD), when the provider or page says.
+    published: str | None = None
 
     def __post_init__(self) -> None:
+        if self.published is not None and published_day(self.published) != self.published:
+            raise ValueError("search result published must be a YYYY-MM-DD day")
+
         if not isinstance(self.title, str):
             raise ValueError("search result title must be a string")
 

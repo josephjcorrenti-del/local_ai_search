@@ -402,6 +402,8 @@ def test_same_question_in_other_words(query, other):
         ("Game of Thrones winter coming", "what franchise is concerned about winter coming"),
         # Words that are not topics but change the answer.
         ("How far is Pluto?", "How old is Pluto?"),
+        ("is coffee good for you", "is coffee bad for you"),
+        ("rain in Boston tomorrow", "rain in Boston yesterday"),
         ("what is python", "what is the latest python"),
         ("most populous state", "least populous state"),
         ("How far is Pittsburgh from DC?", "How far is Pittsburgh from LA?"),
@@ -413,3 +415,12 @@ def test_same_question_in_other_words(query, other):
 def test_different_questions_are_not_the_same(query, other):
     assert not same_question(query, other)
     assert not same_question(other, query)
+
+
+def test_stable_version_question_keeps_the_release_page():
+    """Regression: all five postgresql.org pages were dropped."""
+    assert text_relevant(
+        "what is the latest stable version of PostgreSQL?",
+        "The PostgreSQL Global Development Group today announced the release of PostgreSQL 19, the latest version.",
+        title="PostgreSQL 19 Released!",
+    )
