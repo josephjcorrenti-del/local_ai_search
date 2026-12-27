@@ -631,8 +631,8 @@ def retrieve(
 
         if answer is not None:
             log_event("retrieval.answered_by_wiki", query=query, url=answer.url)
-            # Alone: "Cinnamon (desktop environment)" beside "Linux Mint"
-            # took facts out of the answer (decisions.md, 2026-12-27).
+            # The only source; the effect on answers is still open
+            # (decisions.md, 2026-12-27).
             combined = replace(combined, results=(answer,), artifact_path=None)
 
         if answer is not None or len(combined.results) >= min_results:

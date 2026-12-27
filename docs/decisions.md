@@ -1520,14 +1520,20 @@ asks about ends the search (rules in docs/web-retrieval.md).
 - Putting every wiki page above web pages was tried and rejected: "how
   high can a cat jump" led with "Black Cat (manga)". Only pages about the
   question's subject go above.
-- The page that ends a search is the only source. With "Cinnamon (desktop
-  environment)" beside it, "Linux Mint" got 5 of 8 facts; alone, 15 of 16.
-  Giving 4000 characters of the article instead of its introduction was no
-  better and made the model call Mint Debian-based in 2 of 3 answers.
+- The page that ends a search is the only source. A 3-question test gave
+  "Linux Mint" 15 of 16 facts that way, but the full run gave 2 of 8 (5
+  with a second article): small runs do not predict the full one. Giving
+  4000 characters of the article made the model call Mint Debian-based in
+  2 of 3 answers.
 - The Crusader Kings wiki has a bot check and minecraft.wiki disallows its
   API in robots.txt; neither is worked around.
 
-Full evaluation, before the single-source change: 93/124 facts and 8
-forbidden claims, against 96 and 5 before wikis; median 7.1 s (was 8.4).
-Answers also changed on questions no wiki touched. 17 of 29 questions used
-paid results (was 20).
+Full evaluation: 90/124 facts and 8 forbidden claims, against 96 and 5
+before wikis (93 and 8 before the single-source change); median 7.3 s (was
+8.4). 17 of 29 questions used paid results (was 20). By question:
+
+- the 3 early stops (Linux Mint, SQLite, Pride and Prejudice): 6 of 18
+  facts, was 11. The answers are correct but one or two sentences long.
+- the other 17 with changed sources: 61 facts before and after
+- the 9 with identical sources: 24 facts and 3 forbidden claims before, 23
+  and 6 after, so the rise in forbidden claims is not from the wikis

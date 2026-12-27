@@ -744,3 +744,4 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [ ] WIP: wikis first (`[retrieval] wiki_first`, `local_search/wikis.py`): early stop at a wiki page that answers the question, topic wikis (Minecraft, Arch), wiki pages about the subject above web pages
 - [ ] topic wikis: read tables (Minecraft lists an item's biomes in one)
 - [ ] early stop for "who won X", "who invented X", "who directed X": the article's introduction may not say, or Wikipedia's search returns other pages first
+- [ ] early-stop answers are correct but too short (6 of 18 facts, was 11, run `answers_20261227145212`): stop early only for one-fact questions ("who wrote X"), and let "what is X" and bare names keep web sources; confirm on the full 29 questions, not a subset
