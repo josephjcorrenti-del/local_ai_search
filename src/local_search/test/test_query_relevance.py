@@ -8,6 +8,7 @@ from local_search.provider_contract import SearchProviderResult
 from local_search.query_relevance import (
     chunks_needed,
     query_chunks,
+    same_question,
     text_relevant,
     word_normalize,
 )
@@ -377,3 +378,38 @@ def test_roman_numerals_and_number_words_read_as_digits():
     assert [word_normalize(w) for w in ("i", "v", "x", "one")] == ["i", "v", "x", "one"]
     assert list(query_chunks("who won world war ii")) == list(query_chunks("Who won World war 2?"))
     assert text_relevant("world war two", "", title="World War II")
+
+
+@pytest.mark.parametrize(
+    ("query", "other"),
+    [
+        ("When is the longest day of the year?", "What is the longest day of the year?"),
+        ("how do I use an abacus", "How do you use an abacus?"),
+        ("who won world war ii", "Who won World war 2?"),
+    ],
+)
+def test_same_question_in_other_words(query, other):
+    assert same_question(query, other)
+    assert same_question(other, query)
+
+
+@pytest.mark.parametrize(
+    ("query", "other"),
+    [
+        # Each was answered from pages saved for the other.
+        ("How far is Pittsburgh from DC?", "How far is Pittsburg, California from DC?"),
+        ("what is today?", "what is the price of bitcoin today"),
+        ("Game of Thrones winter coming", "what franchise is concerned about winter coming"),
+        # Words that are not topics but change the answer.
+        ("How far is Pluto?", "How old is Pluto?"),
+        ("what is python", "what is the latest python"),
+        ("most populous state", "least populous state"),
+        ("How far is Pittsburgh from DC?", "How far is Pittsburgh from LA?"),
+        ("what is C", "what is C++"),
+        # No topic to compare.
+        ("what is it?", "what is this?"),
+    ],
+)
+def test_different_questions_are_not_the_same(query, other):
+    assert not same_question(query, other)
+    assert not same_question(other, query)

@@ -391,3 +391,85 @@ def test_every_batch_of_meanings_gets_its_views_read():
     names = ambiguous_names("Tell me about the Enterprise?", settings=SETTINGS, fetcher=fake)
 
     assert names[0].meanings[0].title == "Enterprise 119"
+
+
+class PartialViews(FakeWikipedia):
+    """Returns views for one page per request, as Wikipedia does for a few
+    pages at a time when it has not cached them."""
+
+    def respond(self, params):
+        body = super().respond(params)
+
+        if "pageviews" in params.get("prop", ""):
+            part = int(params.get("continue_part", "0"))
+            pages = body["query"]["pages"]
+
+            for index, page in enumerate(pages):
+                if index != part:
+                    page.pop("pageviews", None)
+
+            if part + 1 < len(pages):
+                body["continue"] = {"continue_part": str(part + 1), "continue": "||"}
+
+        return body
+
+
+# Pittsburgh comes last, so its views arrive in the last part.
+SLOW_PITTSBURG = {
+    "pages": PITTSBURG.pages,
+    "links": {
+        "Pittsburg": [
+            "Pittsburg, California",
+            "Pittsburg, Kansas",
+            "Pittsburg (disambiguation)",
+            "Pittsburg, Nowhere",
+            "Pittsburgh",
+        ]
+    },
+}
+
+
+def test_views_are_read_until_every_meaning_has_them():
+    """Regression: only 3 parts were read, so Pittsburgh counted as 0 views."""
+    names = ambiguous_names(
+        "How far is Pittsburg?", settings=SETTINGS, fetcher=PartialViews(**SLOW_PITTSBURG)
+    )
+
+    assert names[0].meanings[0].title == "Pittsburgh"
+    assert names[0].views_complete
+
+
+@pytest.mark.parametrize("limit", [{"MAX_REQUESTS_PER_BATCH": 1}, {"MAX_VIEW_SECONDS": 0.0}])
+def test_incomplete_views_are_reported(monkeypatch, limit):
+    from local_search import ambiguity
+
+    for name, value in limit.items():
+        monkeypatch.setattr(ambiguity, name, value)
+
+    result = ambiguity_check(
+        "How far is Pittsburg?", settings=SETTINGS, fetcher=PartialViews(**SLOW_PITTSBURG)
+    )
+
+    assert result["names"][0]["views_complete"] is False
+    assert "Pittsburgh" in [m["title"] for m in result["names"][0]["meanings"]]
+
+
+def test_no_meaning_is_dominant_when_views_are_incomplete(monkeypatch):
+    from local_search import ambiguity
+
+    pages = {
+        "Docker": {"disambiguation": True},
+        "Docker (software)": {"views": 17000},
+        "Dockers (brand)": {"views": 2000},
+    }
+    links = {"Docker": ["Docker (software)", "Dockers (brand)"]}
+
+    def ask():
+        return ambiguous_names(
+            "How do I install Docker?", settings=SETTINGS, fetcher=PartialViews(pages, links)
+        )
+
+    assert ask() == ()
+
+    monkeypatch.setattr(ambiguity, "MAX_REQUESTS_PER_BATCH", 1)
+    assert [name.name for name in ask()] == ["Docker"]

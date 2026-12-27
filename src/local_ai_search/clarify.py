@@ -17,6 +17,9 @@ local_search finds the names (``local-search ambiguity``); see
 local_search/ambiguity.py for what counts as one. The check is skipped
 when the session already holds conversation, which may say which one was
 meant.
+
+When Wikipedia did not return every meaning's views, the likeliest is
+unknown: the meanings are listed with none suggested.
 """
 
 from __future__ import annotations
@@ -26,6 +29,7 @@ from typing import Any
 
 from local_ai_search.adapters import local_search
 from local_ai_search.intent_gate import IntentDecision, session_context_available
+
 
 def _meaning_line(meaning: dict[str, Any]) -> str:
     description = str(meaning.get("description") or "").strip()
@@ -38,12 +42,25 @@ def clarifying_question(query: str, names: list[dict[str, Any]]) -> str | None:
     blocks: list[str] = []
     rewritten = query.strip()
     suggestions: list[str] = []
+    unranked: list[str] = []
 
     for item in names:
         name = str(item.get("name") or "").strip()
         meanings = [m for m in item.get("meanings") or [] if isinstance(m, dict) and m.get("title")]
 
         if not name or len(meanings) < 2:
+            continue
+
+        if item.get("views_complete") is False:
+            unranked.append(name)
+            blocks.append(
+                "\n".join(
+                    [
+                        f'Which "{name}" do you mean? Some meanings:',
+                        *(_meaning_line(m) for m in meanings),
+                    ]
+                )
+            )
             continue
 
         # The full title: "USS Enterprise (CVN-65)", not "USS Enterprise",
@@ -67,6 +84,11 @@ def clarifying_question(query: str, names: list[dict[str, Any]]) -> str | None:
 
     if not blocks:
         return None
+
+    # A rewrite that settles only one of two names would be asked about again.
+    if unranked:
+        named = " and ".join(f'"{name}"' for name in unranked)
+        return "\n\n".join(blocks) + f"\n\nAsk again with the full name in place of {named}."
 
     return "\n\n".join(blocks) + (
         f"\n\nIf you meant {' and '.join(suggestions)}, ask: {rewritten}"

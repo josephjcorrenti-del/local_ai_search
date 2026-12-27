@@ -8,6 +8,7 @@ from typing import Any
 
 from local_ai_search.adapters.local_search import LocalSearchAdapterError
 from local_search.paths import ARTIFACTS_DIR
+from local_search.query_relevance import same_question
 
 
 def query_slug(query: str) -> str:
@@ -104,13 +105,29 @@ def latest_fresh_web_artifact_for_query(
     )
 
 
+def artifact_query_get(path: Path) -> str:
+    """Return the question an artifact was saved for ("" when it has none)."""
+    try:
+        artifact = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return ""
+
+    query = artifact.get("query") if isinstance(artifact, dict) else None
+    return query if isinstance(query, str) else ""
+
+
 def first_fresh_related_web_artifact(
     results: list[dict[str, Any]],
     *,
+    query: str,
     max_age_seconds: int,
     now: datetime | None = None,
 ) -> Path:
-    """Return the highest-ranked fresh web artifact from FTS results."""
+    """Return the highest-ranked fresh artifact saved for the same question.
+
+    Index results only share words with the question, so the question each
+    artifact was saved for must also match (query_relevance.same_question).
+    """
     seen_paths: set[Path] = set()
 
     for result in results:
@@ -127,6 +144,9 @@ def first_fresh_related_web_artifact(
             continue
 
         seen_paths.add(artifact_path)
+
+        if not same_question(query, artifact_query_get(artifact_path)):
+            continue
 
         try:
             return fresh_web_artifact_validate(

@@ -283,6 +283,49 @@ def query_search_text(query: str) -> str:
     return " ".join(kept) or query.strip()
 
 
+# Asking and ignored words that change which pages answer a question:
+# "how far is Pluto" and "how old is Pluto" are both about [pluto], and
+# "latest python" is not "python".
+_DISTINGUISHING_WORDS = frozenset(
+    {
+        "high", "far", "long", "tall", "fast", "old", "big", "large",
+        "heavy", "deep", "wide", "often",
+        "most", "least", "more", "less", "best", "better", "not", "no",
+        "never", "without", "before", "after", "since",
+        "latest", "newest", "current", "currently", "now", "today",
+        "recent", "recently", "difference", "differences", "compare",
+        "compared", "comparison", "versus", "vs", "example", "examples",
+    }
+)
+
+
+def question_words(query: str) -> frozenset[str]:
+    """The words that tell this question from others, normalized.
+
+    Topic words, short ones included ("DC", "C++"), and the words in
+    _DISTINGUISHING_WORDS. Empty for a question with no topic of its own
+    ("what is it?").
+    """
+    dropped = (IGNORED_WORDS | ASKING_WORDS) - _DISTINGUISHING_WORDS
+    words = [
+        word.rstrip(".'-").lower().removesuffix("'s")
+        for word in _SEARCH_WORD_PATTERN.findall(query)
+    ]
+    return frozenset(word_normalize(word) for word in words if word and word not in dropped)
+
+
+def same_question(query: str, other: str) -> bool:
+    """True when two questions ask the same thing in other words.
+
+    Decides whether pages saved for one may answer the other, so it is
+    strict: "How far is Pittsburgh from DC?" was answered from pages saved
+    for "How far is Pittsburg, California from DC?", and "what is today?"
+    from bitcoin prices (2026-12-27). A miss only costs a new search.
+    """
+    words = question_words(query)
+    return bool(words) and words == question_words(other)
+
+
 def chunk_key_words(chunks: tuple[tuple[str, ...], ...]) -> dict[int, frozenset[str]]:
     """Name words a passage must contain, by chunk index (see QueryChunks)."""
     return getattr(chunks, "key_words", {})

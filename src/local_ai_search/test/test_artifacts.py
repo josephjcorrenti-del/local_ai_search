@@ -110,6 +110,7 @@ def test_related_artifact_selects_first_fresh_web_result(
         json.dumps(
             {
                 "fetched_at": "2026-10-24T12:00:00+00:00",
+                "query": "latest Python release",
             }
         ),
         encoding="utf-8",
@@ -120,6 +121,7 @@ def test_related_artifact_selects_first_fresh_web_result(
         json.dumps(
             {
                 "fetched_at": "2026-10-26T11:30:00+00:00",
+                "query": "latest Python release",
             }
         ),
         encoding="utf-8",
@@ -140,6 +142,7 @@ def test_related_artifact_selects_first_fresh_web_result(
                 "raw_ref": str(fresh_path),
             },
         ],
+        query="What is the latest python release?",
         max_age_seconds=86400,
         now=datetime(
             2026,
@@ -152,3 +155,32 @@ def test_related_artifact_selects_first_fresh_web_result(
     )
 
     assert result == fresh_path.resolve()
+
+
+def test_related_artifact_must_be_saved_for_the_same_question(tmp_path) -> None:
+    """Regression: Pittsburgh was answered from pages about Pittsburg, California."""
+    import json
+
+    from local_ai_search.artifacts import first_fresh_related_web_artifact
+
+    def saved(name, **fields):
+        path = tmp_path / name
+        path.write_text(json.dumps({"fetched_at": "2026-12-27T13:04:02+00:00", **fields}))
+        return {"source_type": "web_artifact", "raw_ref": str(path)}
+
+    california = saved("a.json", query="How far is Pittsburg, California from DC?")
+    page = saved("b.json", title="A single page, saved without a question")
+    same = saved("c.json", query="how far is it from DC to Pittsburgh")
+
+    def pick(results):
+        return first_fresh_related_web_artifact(
+            results,
+            query="How far is Pittsburgh from DC?",
+            max_age_seconds=86400,
+            now=datetime(2026, 12, 27, 14, 0, tzinfo=timezone.utc),
+        )
+
+    assert pick([california, page, same]) == Path(same["raw_ref"])
+
+    with pytest.raises(LocalSearchAdapterError, match="no fresh related"):
+        pick([california, page])

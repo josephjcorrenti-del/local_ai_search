@@ -10,7 +10,7 @@ no main meaning: their page is a disambiguation page ("Pittsburg",
 titles, longest first ("battle of Trenton" is an article, so "Trenton"
 inside it is not asked about). For each ambiguous name it reads the
 meanings the disambiguation page links to, and ranks them by page views
-over the last 30 days, so the likeliest meaning can be suggested
+over the last 7 days, so the likeliest meaning can be suggested
 (Pittsburgh, Pennsylvania: about 60,000 views; Pittsburg, Kansas: 2,000).
 
 Only capitalized words are names here. Lowercase words such as "capital",
@@ -20,7 +20,9 @@ questions use them in their everyday sense. All-capital abbreviations
 context, and page views suggest poor meanings for them ("DC (film)",
 "April"). Lowercase names ("pittsburg") are therefore not checked.
 
-The lookup is free: 2 to 5 requests to the Wikipedia API, under a second.
+The lookup is free. The first time a name with many meanings is asked
+about, Wikipedia returns their views a few pages at a time (11 to 20
+requests, 4 to 6 s, on 2026-12-27); after that it takes about a second.
 Any failure returns no names, so the question is answered as before.
 """
 
@@ -30,6 +32,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 import json
 import re
+import time
 from typing import Any
 from urllib.parse import urlencode
 
@@ -50,11 +53,16 @@ MAX_NAMES = 2
 MAX_MEANINGS = 5
 # Batches of 50 meanings whose views are read; "Enterprise" has 121.
 MAX_VIEW_BATCHES = 4
-# Requests per batch: the API may return a batch's views in parts. A
-# shared allowance once went to the first batch's parts, so the later
-# ones ("Star Trek: Enterprise", "USS Enterprise") were never read and
-# "Enterprise, Alabama" was suggested.
-MAX_REQUESTS_PER_BATCH = 3
+# Requests per batch: the API returns views it has not cached for only 5
+# to 9 pages per request, so 50 titles take about 10. With 3, most
+# meanings had no views and counted as 0: "Pittsburg" suggested
+# Pittsburg, California, and "Springfield" lacked the one in Illinois
+# (2026-12-27). Each batch has its own allowance, so a slow first batch
+# does not stop later ones ("USS Enterprise") from being read.
+MAX_REQUESTS_PER_BATCH = 15
+# Seconds spent reading one name's views. Past it, the meanings are
+# listed without calling one the likeliest (AmbiguousName.views_complete).
+MAX_VIEW_SECONDS = 10.0
 # Fewer days come back in fewer parts, and still rank by popularity.
 PAGE_VIEW_DAYS = 7
 # A meaning this many times more viewed than the next, titled as the name
@@ -88,9 +96,15 @@ class Meaning:
 class AmbiguousName:
     name: str
     meanings: tuple[Meaning, ...]
+    # False when some views could not be read: the order is then a guess.
+    views_complete: bool = True
 
     def as_dict(self) -> dict[str, Any]:
-        return {"name": self.name, "meanings": [asdict(m) for m in self.meanings]}
+        return {
+            "name": self.name,
+            "meanings": [asdict(m) for m in self.meanings],
+            "views_complete": self.views_complete,
+        }
 
 
 class AmbiguityLookupError(Exception):
@@ -303,8 +317,12 @@ def name_meanings(
     *,
     settings: WikipediaSettings,
     fetcher: Fetcher,
-) -> tuple[Meaning, ...]:
+) -> tuple[tuple[Meaning, ...], bool]:
     """Every page a disambiguation page links to, most viewed first.
+
+    The second value is False when some meanings' views were not read
+    (too many meanings, requests, or seconds). A missing view count is
+    not a low one, so the order then says nothing about the likeliest.
 
     Only links whose title contains the name ("Pittsburg, Kansas",
     "Pittsburgh") are meanings; the page also links to places and topics
@@ -321,6 +339,8 @@ def name_meanings(
     candidates = named if len(named) >= 2 else links
     pages: dict[str, dict[str, Any]] = {}
     last = min(len(candidates), MAX_VIEW_BATCHES * TITLES_PER_REQUEST)
+    complete = last == len(candidates)
+    deadline = time.monotonic() + MAX_VIEW_SECONDS
 
     for index in range(0, last, TITLES_PER_REQUEST):
         params = {
@@ -333,7 +353,13 @@ def name_meanings(
         extra: dict[str, str] = {}
 
         # Page views come back in parts; later parts carry only views.
-        for _ in range(MAX_REQUESTS_PER_BATCH):
+        # Every batch gets one request, even past the deadline, so each
+        # meaning is at least listed with its description.
+        for request in range(MAX_REQUESTS_PER_BATCH):
+            if request and time.monotonic() >= deadline:
+                complete = False
+                break
+
             part = _get(fetcher, settings, {**params, **extra})
             query = part.get("query") if isinstance(part.get("query"), dict) else {}
 
@@ -354,6 +380,8 @@ def name_meanings(
                 break
 
             extra = {key: str(value) for key, value in follow.items()}
+        else:
+            complete = False
 
     meanings = [
         Meaning(
@@ -373,7 +401,7 @@ def name_meanings(
         meanings = [m for m in meanings if name.lower() in m.title.lower()]
 
     meanings.sort(key=lambda meaning: -meaning.views)
-    return tuple(meanings)
+    return tuple(meanings), complete
 
 
 def _dominant(name: str, meanings: tuple[Meaning, ...]) -> bool:
@@ -497,16 +525,21 @@ def ambiguous_names(
     found: list[AmbiguousName] = []
 
     for typed, title in ambiguous_phrases(query, settings=settings, fetcher=fetcher):
-        meanings = name_meanings(typed, title, settings=settings, fetcher=fetcher)
+        meanings, complete = name_meanings(typed, title, settings=settings, fetcher=fetcher)
 
         if _named_in_question(query, typed, meanings):
             continue
 
         meanings = context_ranked(query, typed, meanings)
 
-        # One meaning is no choice to offer.
-        if len(meanings) >= 2 and not _dominant(typed, meanings):
-            found.append(AmbiguousName(name=typed, meanings=meanings[:MAX_MEANINGS]))
+        # One meaning is no choice to offer. Without every meaning's views,
+        # none can be called dominant.
+        if len(meanings) >= 2 and not (complete and _dominant(typed, meanings)):
+            found.append(
+                AmbiguousName(
+                    name=typed, meanings=meanings[:MAX_MEANINGS], views_complete=complete
+                )
+            )
 
     return tuple(found)
 
@@ -554,6 +587,10 @@ def ambiguity_check(
         "ambiguity.checked",
         query=query,
         result_count=len(names),
-        details={"names": [name.name for name in names]},
+        details={
+            "names": [name.name for name in names],
+            "suggested": [name.meanings[0].title for name in names if name.views_complete],
+            "views_incomplete": [name.name for name in names if not name.views_complete],
+        },
     )
     return {"status": "checked", "names": [name.as_dict() for name in names]}

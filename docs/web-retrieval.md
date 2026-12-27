@@ -64,8 +64,11 @@ five times the views of the next ("Docker (software)").
 Otherwise the CLI prints a question instead of an answer (the API returns
 it as `answer`, with `retrieval.status` `needs_clarification`), suggesting
 the top meaning and the question rewritten with its title. It is skipped
-when the session already holds conversation, costs 2 to 5 free requests
-(0.3-1.7 s), and any failure answers the question as written.
+when the session already holds conversation, and any failure answers the
+question as written. The requests are free. The first time a name with
+many meanings is asked about, Wikipedia returns the views a few pages at
+a time (4-6 s); later checks take about a second. If some views are still
+missing after 10 s, the meanings are listed with none suggested.
 `[wikipedia] ask_ambiguous = false` turns it off.
 
 ## Commands
@@ -186,6 +189,11 @@ Each provider's outcome is cached per query:
 | results      | 24 hours   |
 | zero results | 1 hour     |
 | failure      | 5 minutes  |
+
+Saved results also answer the same question in other words ("When is" and
+"What is the longest day of the year?"): the words that carry meaning must
+all match (`query_relevance.same_question`). Any other question is
+searched, even when it shares most of its words.
 
 A provider that keeps failing backs off and, after repeated failures, is
 paused by a circuit breaker. When every provider fails, an older cached

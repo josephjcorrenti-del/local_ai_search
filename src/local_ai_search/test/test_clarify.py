@@ -183,3 +183,18 @@ def test_api_returns_the_question_as_the_answer(monkeypatch):
     assert body["answer"].startswith('Which "Pittsburg" do you mean?')
     assert body["evidence"] is None
     assert body["retrieval"]["status"] == "needs_clarification"
+
+
+def test_no_meaning_is_suggested_when_views_are_incomplete():
+    text = clarify.clarifying_question(
+        "How far is Pittsburg from DC?", [{**PITTSBURG, "views_complete": False}]
+    )
+
+    assert text == (
+        'Which "Pittsburg" do you mean? Some meanings:\n'
+        "  Pittsburgh: City in Pennsylvania\n"
+        "  Pittsburg, California: City in California\n"
+        "  Pittsburg, Kansas\n"
+        "\n"
+        'Ask again with the full name in place of "Pittsburg".'
+    )

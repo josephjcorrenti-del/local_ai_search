@@ -1439,3 +1439,33 @@ Checked live, 3 questions x 2 rounds on saved evidence, two runs with an
 unrelated chat request between them: all 6 answers identical. Without
 the warm-up: 4 of 6.
 
+
+## 2026-12-27 - Saved pages are reused only for the same question
+
+"How far is Pittsburgh from DC?", the question the app itself suggested,
+was answered from pages saved for "How far is Pittsburg, California from
+DC?". The related cache took the first fresh saved search among the
+index's top results, which only need to share words. The logs show 11
+reuses, among them "what is today?" from bitcoin prices and "Game of
+Thrones winter coming" from the franchise question's Walking Dead pages.
+
+Now the question the pages were saved for must be the same question in
+other words: equal sets of topic words, short ones included (DC, C++),
+plus words that change the answer (far/old, most/least, latest). Allowing
+a narrower or wider question was rejected: "what is python" would reuse
+pages for "latest python release". The cost is more searches, some paid:
+of the 11 reuses only "longest day of the year" would still happen.
+
+## 2026-12-27 - Page views are read in full before suggesting a meaning
+
+"Pittsburg" suggested Pittsburg, California once and Pittsburgh on every
+later try. Wikipedia returns views it has not cached for only 5 to 9 pages
+per request; reading stopped after 3 requests per 50 meanings, and
+meanings without views counted as 0. "Springfield" lacked Springfield,
+Illinois, and Franklin and Greenville were cut off too.
+
+All parts are now read, for up to 10 s per name (measured: 11 to 20
+requests, 4 to 6 s the first time; about 1 s once Wikipedia has them
+cached). If views are still missing, the meanings are listed without a
+likeliest one, and none counts as dominant. `ambiguity.checked` now logs
+the suggestion and any name with incomplete views.

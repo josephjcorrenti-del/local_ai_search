@@ -451,7 +451,7 @@ def _related_or_searched_evidence(
     max_chars: int,
     paid: bool,
 ) -> dict[str, Any]:
-    """Saved evidence from a related search, else a new web search."""
+    """Evidence saved for the same question in other words, else a new search."""
     try:
         related_results = local_search.search_results(
             query,
@@ -459,6 +459,7 @@ def _related_or_searched_evidence(
         )
         artifact_path = first_fresh_related_web_artifact(
             related_results,
+            query=query,
             max_age_seconds=EVIDENCE_CACHE_MAX_AGE_SECONDS,
         )
 

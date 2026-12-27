@@ -245,8 +245,8 @@ def test_resolve_evidence_uses_related_cache_before_external_search(
     monkeypatch.setattr(
         evidence,
         "first_fresh_related_web_artifact",
-        lambda results, *, max_age_seconds: calls.append(
-            ("related-select", results, max_age_seconds)
+        lambda results, *, query, max_age_seconds: calls.append(
+            ("related-select", results, query, max_age_seconds)
         ) or related_path,
     )
     monkeypatch.setattr(
@@ -271,7 +271,7 @@ def test_resolve_evidence_uses_related_cache_before_external_search(
     assert calls == [
         ("exact", "current stable Python version", 86400),
         ("related-search", "current stable Python version", 10),
-        ("related-select", related_results, 86400),
+        ("related-select", related_results, "current stable Python version", 86400),
         ("load", related_path, 5, EVIDENCE_MAX_CHARS),
     ]
 
@@ -299,7 +299,7 @@ def test_resolve_evidence_searches_when_saved_evidence_has_no_results(
     )
     monkeypatch.setattr(
         evidence, "first_fresh_related_web_artifact",
-        lambda results, *, max_age_seconds: Path("/tmp/page.json"),
+        lambda results, *, query, max_age_seconds: Path("/tmp/page.json"),
     )
     monkeypatch.setattr(
         evidence, "load_evidence_from_local_search",
@@ -342,7 +342,7 @@ def test_resolve_evidence_searches_when_the_filter_thinned_saved_evidence(
     )
     monkeypatch.setattr(
         evidence, "first_fresh_related_web_artifact",
-        lambda results, *, max_age_seconds: Path("/tmp/old.json"),
+        lambda results, *, query, max_age_seconds: Path("/tmp/old.json"),
     )
     monkeypatch.setattr(
         evidence, "load_evidence_from_local_search",
