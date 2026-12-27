@@ -167,3 +167,19 @@ def test_config_turns_wikipedia_off_and_sets_options(tmp_path: Path, monkeypatch
     )
     names = [p.name for p in default_providers_build(config, usage_path=tmp_path / "u.json")]
     assert names == ["discovery", "tavily"]
+
+
+def test_a_busy_search_is_tried_once_more():
+    busy = {"error": {"code": "cirrussearch-too-busy-error", "info": "Search is too busy."}}
+    waits = []
+
+    fetch = FakeFetch(busy)
+    response = WikipediaProvider(fetcher=fetch, sleep=waits.append).search("q", limit=5)
+    assert (response.outcome, len(fetch.calls), len(waits)) == ("provider_failure", 2, 1)
+
+    def then_ready(url, **kwargs):
+        fetch.body = busy if not waits[1:] else {"query": {"pages": [page(1, "Q")]}}
+        return fetch(url, **kwargs)
+
+    response = WikipediaProvider(fetcher=then_ready, sleep=waits.append).search("q", limit=5)
+    assert response.outcome == "results"

@@ -61,6 +61,7 @@ from local_search.search_artifacts import (
     search_artifact_save,
 )
 from local_search.search_provider import SearchProvider
+from local_search.wikis import WikiRules
 
 
 RETRIEVAL_STATE_DIR = DATA_ROOT / "retrieval"
@@ -268,6 +269,8 @@ def results_combine(
     limit: int,
     max_per_site: int = DEFAULT_MAX_PER_SITE,
     demoted_domains: Sequence[str] = (),
+    wiki_rules: WikiRules | None = None,
+    wikis_win_ties: bool = True,
 ) -> RetrievalResult:
     """Combine the results of several providers into one result.
 
@@ -287,6 +290,13 @@ def results_combine(
     Results from ``demoted_domains`` go after others that match the
     question as well (in one provider's results, after all others), so
     they are the first cut by ``limit`` and by the evidence length.
+
+    With ``wiki_rules``, wiki pages about the question's subject go above
+    all others, also within one provider's results: the per-site cap kept
+    "Pride and Prejudice and Zombies" and cut "Pride and Prejudice".
+    ``wikis_win_ties`` puts any encyclopedia article above equal matches;
+    retrieve() turns it off with wiki rules, since it also led "bitcoin
+    price today" with "Economics of bitcoin".
     """
     def demoted(item: SearchProviderResult) -> bool:
         return domain_demoted(item.url, demoted_domains)
@@ -301,10 +311,15 @@ def results_combine(
         for item in part.results
     }
 
+    def subject_page(item: SearchProviderResult) -> bool:
+        return wiki_rules is not None and wiki_rules.subject_page(parts[0].query, item)
+
     if len(parts) == 1:
         part = parts[0]
         # sorted() is stable: only demoted results move.
-        ordered = _deduplicated(sorted(part.results, key=demoted))
+        ordered = _deduplicated(
+            sorted(part.results, key=lambda item: (not subject_page(item), demoted(item)))
+        )
         results = _site_capped(ordered, max_per_site)[:limit]
 
         if results == part.results:
@@ -320,10 +335,13 @@ def results_combine(
         tuple(
             sorted(
                 results,
-                key=lambda item: _rank_with_demotion(
-                    result_rank_key(chunks, item.snippet, title=item.title),
-                    demoted(item),
-                    encyclopedic=item.url in encyclopedic,
+                key=lambda item: (
+                    subject_page(item),
+                    _rank_with_demotion(
+                        result_rank_key(chunks, item.snippet, title=item.title),
+                        demoted(item),
+                        encyclopedic=wikis_win_ties and item.url in encyclopedic,
+                    ),
                 ),
                 reverse=True,
             )
@@ -535,6 +553,7 @@ def retrieve(
     freshness_critical: bool | None = None,
     result_filter: ResultFilter | None = None,
     balance_paid: bool = False,
+    wiki_rules: WikiRules | None = None,
 ) -> RetrievalResult:
     """Retrieve web results for a query with automatic fallback.
 
@@ -548,6 +567,11 @@ def retrieve(
     cache keeps the provider's unfiltered response, so filter changes also
     apply to cached outcomes; saved artifacts hold only kept results.
     ``balance_paid`` shares paid searches between providers (paid_order).
+
+    ``wiki_rules`` ends the search at a wiki page that answers the question
+    by itself, whatever ``min_results`` says, and puts wiki pages about the
+    question's subject above web pages. Neither applies to
+    freshness-critical questions, where wikis lag behind.
     """
     if not query.strip():
         raise ValueError("query must be a non-empty string")
@@ -573,6 +597,11 @@ def retrieve(
     if freshness_critical is None:
         freshness_critical = query_is_freshness_critical(query, now=checked_at)
 
+    wikis_win_ties = wiki_rules is None
+
+    if freshness_critical:
+        wiki_rules = None
+
     started = time.perf_counter()
     log_event("retrieval.start", query=query)
 
@@ -595,9 +624,18 @@ def retrieve(
             limit=limit,
             max_per_site=max_per_site,
             demoted_domains=demoted_domains,
+            wiki_rules=wiki_rules,
+            wikis_win_ties=wikis_win_ties,
         )
+        answer = wiki_rules.answer(query, combined.results) if wiki_rules is not None else None
 
-        if len(combined.results) >= min_results:
+        if answer is not None:
+            log_event("retrieval.answered_by_wiki", query=query, url=answer.url)
+            # Alone: "Cinnamon (desktop environment)" beside "Linux Mint"
+            # took facts out of the answer (decisions.md, 2026-12-27).
+            combined = replace(combined, results=(answer,), artifact_path=None)
+
+        if answer is not None or len(combined.results) >= min_results:
             return _combined_persist(
                 replace(combined, attempts=tuple(attempts)),
                 artifact_dir=artifact_dir,
@@ -647,6 +685,12 @@ def retrieve(
         providers = paid_order(providers, query, cache=cache, now=checked_at)
 
     for provider in providers:
+        handles = getattr(provider, "handles", None)
+
+        if callable(handles) and not handles(query):
+            # A topic wiki the question is not about.
+            continue
+
         paid = provider.name in PAID_PROVIDER_NAMES
 
         if paid and paid_answered is not None:

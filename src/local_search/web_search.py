@@ -8,6 +8,7 @@ from local_search.provider_config import (
     default_providers_build,
     result_filter_build,
     retrieval_settings_load,
+    wiki_rules_build,
 )
 from local_search.retrieval_chain import RetrievalResult, retrieve
 from local_search.provider_contract import PAID_PROVIDER_NAMES
@@ -50,4 +51,5 @@ def web_search_run(
         freshness_critical=freshness_critical,
         result_filter=result_filter_build(config_path),
         balance_paid=settings.balance_paid,
+        wiki_rules=wiki_rules_build(config_path),
     )

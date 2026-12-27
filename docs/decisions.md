@@ -1509,3 +1509,25 @@ the relevance filter: it wanted "wrote", "bad" or "tomorrow" in the page,
 which rejected Wikipedia for "who wrote pride and prejudice". Those words,
 and "stable", no longer count as topics. Labels: 103 of 108 good kept (15
 new from Exa, of which the old rule kept 2) and 37 of 78 junk (was 34).
+
+## 2026-12-27 - Wikis first, and one good wiki page is enough (WIP)
+
+Wikipedia was searched before the paid providers, but could not end a
+search: five results were wanted, at most two from one site. Now topic
+wikis and Wikipedia go first, and a page that is itself what the question
+asks about ends the search (rules in docs/web-retrieval.md).
+
+- Putting every wiki page above web pages was tried and rejected: "how
+  high can a cat jump" led with "Black Cat (manga)". Only pages about the
+  question's subject go above.
+- The page that ends a search is the only source. With "Cinnamon (desktop
+  environment)" beside it, "Linux Mint" got 5 of 8 facts; alone, 15 of 16.
+  Giving 4000 characters of the article instead of its introduction was no
+  better and made the model call Mint Debian-based in 2 of 3 answers.
+- The Crusader Kings wiki has a bot check and minecraft.wiki disallows its
+  API in robots.txt; neither is worked around.
+
+Full evaluation, before the single-source change: 93/124 facts and 8
+forbidden claims, against 96 and 5 before wikis; median 7.1 s (was 8.4).
+Answers also changed on questions no wiki touched. 17 of 29 questions used
+paid results (was 20).

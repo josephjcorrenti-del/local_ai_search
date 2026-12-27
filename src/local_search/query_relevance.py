@@ -109,6 +109,9 @@ ASKING_WORDS = frozenset(
         # "latest stable version of PostgreSQL" rejected postgresql.org's
         # "PostgreSQL 19 Released!" (2026-12-27).
         "stable",
+        # Wikipedia wants every search word: with "won", "who won world
+        # war 2" found nothing.
+        "won", "win", "winner", "winners",
     }
 )
 
@@ -295,7 +298,7 @@ def query_search_text(query: str) -> str:
 # Asking and ignored words that change which pages answer a question:
 # "how far is Pluto" and "how old is Pluto" are both about [pluto], and
 # "latest python" is not "python".
-_DISTINGUISHING_WORDS = frozenset(
+DISTINGUISHING_WORDS = frozenset(
     {
         "high", "far", "long", "tall", "fast", "old", "big", "large",
         "heavy", "deep", "wide", "often",
@@ -306,6 +309,7 @@ _DISTINGUISHING_WORDS = frozenset(
         "compared", "comparison", "versus", "vs", "example", "examples",
         "good", "bad", "wrote", "written", "author", "tomorrow",
         "yesterday", "tonight", "stable",
+        "won", "win", "winner", "winners",
     }
 )
 
@@ -314,10 +318,10 @@ def question_words(query: str) -> frozenset[str]:
     """The words that tell this question from others, normalized.
 
     Topic words, short ones included ("DC", "C++"), and the words in
-    _DISTINGUISHING_WORDS. Empty for a question with no topic of its own
+    DISTINGUISHING_WORDS. Empty for a question with no topic of its own
     ("what is it?").
     """
-    dropped = (IGNORED_WORDS | ASKING_WORDS) - _DISTINGUISHING_WORDS
+    dropped = (IGNORED_WORDS | ASKING_WORDS) - DISTINGUISHING_WORDS
     words = [
         word.rstrip(".'-").lower().removesuffix("'s")
         for word in _SEARCH_WORD_PATTERN.findall(query)

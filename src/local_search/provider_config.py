@@ -1,6 +1,7 @@
 """Build the configured retrieval providers from config.ini.
 
-Order: provider-independent discovery first, then Wikipedia (free), then
+Order: topic wikis and Wikipedia (free; ``[retrieval] wiki_first``), then
+provider-independent discovery, then
 one paid search: Tavily or Exa, whichever has used less of its monthly
 budget (``[retrieval] balance_paid``). A later provider is used only when
 the earlier ones together return fewer than ``[retrieval] min_results``.
@@ -16,6 +17,7 @@ from pathlib import Path
 from local_search.config import _config_path
 from local_search.discovery import DiscoveryPolicy, DiscoveryProvider
 from local_search.wikipedia import WikipediaProvider, WikipediaSettings
+from local_search.wikis import WikiRules, WikiSite, WikisProvider
 from local_search.exa import (
     DEFAULT_KEY_FILE as EXA_DEFAULT_KEY_FILE,
     MICRODOLLARS,
@@ -56,6 +58,7 @@ class RetrievalSettings:
     discovery_max_seconds: float = DiscoveryPolicy.max_run_seconds
     demoted_domains: tuple[str, ...] = ("quora.com",)
     balance_paid: bool = True
+    wiki_first: bool = True
 
     @property
     def result_filter_settings(self) -> ResultFilterSettings:
@@ -109,6 +112,7 @@ def retrieval_settings_load(config_path: Path | None = None) -> RetrievalSetting
             else domains_parse(section.get("demoted_domains"))
         ),
         balance_paid=section.getboolean("balance_paid", True),
+        wiki_first=section.getboolean("wiki_first", True),
     )
 
 
@@ -165,6 +169,31 @@ def wikipedia_settings_load(config_path: Path | None = None) -> WikipediaSetting
         contact=section.get("contact", defaults.contact).strip(),
         ask_ambiguous=section.getboolean("ask_ambiguous", defaults.ask_ambiguous),
     )
+
+
+def wiki_sites_load(config_path: Path | None = None) -> tuple[WikiSite, ...]:
+    """The topic wikis: one ``[wiki.NAME]`` section each."""
+    parser = _parser_load(config_path)
+    return tuple(
+        WikiSite(
+            label=parser[name].get("label", "").strip(),
+            names=tuple(
+                item.strip() for item in parser[name].get("names", "").split(",") if item.strip()
+            ),
+            page_url=parser[name].get("page_url", "").strip(),
+            api_url=parser[name].get("api_url", "").strip(),
+        )
+        for name in parser.sections()
+        if name.startswith("wiki.") and parser[name].getboolean("enabled", True)
+    )
+
+
+def wiki_rules_build(config_path: Path | None = None) -> WikiRules | None:
+    """The rules for the configured wikis, or None when wiki_first is off."""
+    if not retrieval_settings_load(config_path).wiki_first:
+        return None
+
+    return WikiRules({site.host: site.label for site in wiki_sites_load(config_path)})
 
 
 def exa_settings_load(config_path: Path | None = None) -> ExaSettings:
@@ -233,6 +262,19 @@ def default_providers_build(
 
     if wikipedia.enabled:
         providers.append(WikipediaProvider(settings=wikipedia))
+
+    sites = wiki_sites_load(config_path)
+
+    if sites:
+        providers.append(WikisProvider(sites))
+
+    if retrieval.wiki_first:
+        # Topic wikis, Wikipedia, then discovery's crawl.
+        providers.sort(
+            key=lambda p: ("wikis", "wikipedia").index(p.name)
+            if p.name in ("wikis", "wikipedia")
+            else 2
+        )
 
     if tavily.enabled:
         providers.append(

@@ -10,6 +10,7 @@ from local_search.config import RETRIEVAL_VERSION
 from local_search.artifacts import artifact_load
 from local_search.provider_contract import SearchProviderResult, published_day
 from local_search.result_filter import FilterOutcome
+from local_search.wikis import WikiRules
 
 def _text_cap(text: str, max_chars: int) -> str:
     """Return text bounded to max_chars."""
@@ -74,6 +75,7 @@ def artifact_evidence_get(
     max_chars: int = 4000,
     result_filter: Callable[[str, Sequence[SearchProviderResult]], FilterOutcome]
     | None = None,
+    wiki_rules: WikiRules | None = None,
 ) -> dict[str, Any]:
     """Return an AI-ready evidence package from a saved web search artifact.
 
@@ -81,6 +83,10 @@ def artifact_evidence_get(
     (against the artifact's own query), so a site excluded or capped after
     the search was saved is not used: answers within the 24-hour cache
     still got four cgaa.org pages after cgaa.org was excluded.
+
+    With ``wiki_rules``, ``answered_by_wiki`` says that one of the pages
+    answers the question by itself, so a consumer need not look for more
+    sources when there are few.
     """
     artifact = artifact_load(artifact_path)
 
@@ -136,6 +142,15 @@ def artifact_evidence_get(
         if remaining_chars <= 0:
             break
 
+    answered = wiki_rules is not None and wiki_rules.answer(
+        query,
+        [
+            SearchProviderResult(title=item["title"], url=item["url"], snippet=item["snippet"])
+            for item in evidence_results
+            if item["url"].startswith(("http://", "https://"))
+        ],
+    ) is not None
+
     return {
         "retrieval_version": RETRIEVAL_VERSION,
         "artifact_type": artifact.get("artifact_type"),
@@ -145,4 +160,5 @@ def artifact_evidence_get(
         "results": evidence_results,
         # Saved results the current filter removed (see result_filter).
         "dropped_by_filter": dropped_by_filter,
+        **({"answered_by_wiki": True} if answered else {}),
     }

@@ -275,7 +275,8 @@ def sub_question_evidence(
     ``question``) has fewer than ``min_sources`` sources and the question
     is not time-critical. ``fetch`` gets evidence for one search, from
     saved evidence or a new web search. Returns ``evidence`` unchanged
-    when nothing was split or the searches found nothing new.
+    when nothing was split or the searches found nothing new. Few sources
+    are enough when one is the wiki page the question asks about.
     """
     info = evidence.get("web_retrieval") or {}
     results = evidence.get("results") or []
@@ -284,6 +285,7 @@ def sub_question_evidence(
     # "unavailable": the web search failed, and more searches would too.
     if (
         len(results) >= min_sources
+        or evidence.get("answered_by_wiki")
         or time_critical(asked)
         or info.get("status") == "unavailable"
     ):

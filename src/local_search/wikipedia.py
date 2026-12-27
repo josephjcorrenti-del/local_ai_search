@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from functools import partial
 import json
 import re
+import time
 from typing import Any
 from urllib.parse import urlencode
 
@@ -39,6 +40,8 @@ WIKIPEDIA_PROVIDER_NAME = "wikipedia"
 # Seconds of replica lag above which the API refuses the request.
 MAXLAG_SECONDS = 5
 MAX_RESPONSE_BYTES = 2_000_000
+BUSY_ERROR = "cirrussearch-too-busy-error"
+BUSY_RETRY_SECONDS = 2.0
 # The API returns at most 20 introductions per request.
 MAX_RESULTS = 20
 
@@ -164,7 +167,9 @@ class WikipediaProvider:
         *,
         settings: WikipediaSettings | None = None,
         fetcher: Fetcher | None = None,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
+        self.sleep = sleep
         self.settings = settings or WikipediaSettings()
         self.fetcher = fetcher or partial(
             web_resource_fetch,
@@ -175,6 +180,16 @@ class WikipediaProvider:
         return SearchProviderResponse(provider=self.name, query=query, outcome=outcome, **fields)
 
     def search(self, query: str, *, limit: int) -> SearchProviderResponse:
+        response = self._search_once(query, limit=limit)
+
+        if response.error_code == BUSY_ERROR:
+            # Passes in seconds (2026-12-27); one retry, then the web.
+            self.sleep(BUSY_RETRY_SECONDS)
+            response = self._search_once(query, limit=limit)
+
+        return response
+
+    def _search_once(self, query: str, *, limit: int) -> SearchProviderResponse:
         # Free, so ask for max_results: the filter drops off-topic articles
         # and the chain cuts to its limit.
         wanted = max(1, min(max(limit, self.settings.max_results), MAX_RESULTS))

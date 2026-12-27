@@ -878,3 +878,47 @@ def test_published_day_is_saved_and_cached(chain) -> None:
     assert json.loads(fresh.artifact_path.read_text())["results"][0]["published"] == "2024-05-31"
     assert cached.status == "cached"
     assert cached.results[0].published == "2024-05-31"
+
+
+class OneWiki:
+    """Stands in for WikiRules: every wikipedia.test page is the subject."""
+
+    def subject_page(self, query, result):
+        return "wikipedia" in result.url
+
+    def answer(self, query, results):
+        return next((r for r in results if self.subject_page(query, r)), None)
+
+
+def test_a_wiki_answer_ends_the_search_except_for_questions_about_now(chain) -> None:
+    wiki, web = FakeProvider("wikipedia", "results"), FakeProvider("tavily", "results")
+    result = chain([wiki, web], min_results=5, wiki_rules=OneWiki())
+    assert (result.provider, web.calls, result.warnings) == ("wikipedia", 0, ())
+    assert len(result.results) == 1 and result.artifact_path.exists()
+
+    chain([wiki, web], min_results=5, wiki_rules=OneWiki(), freshness_critical=True)
+    assert web.calls == 1
+
+
+def test_the_subject_page_goes_first_and_survives_the_site_cap() -> None:
+    from local_search.retrieval_chain import RetrievalResult, results_combine
+    from local_search.wikis import WikiRules
+
+    def page(title, url):
+        return SearchProviderResult(title=title, url=url, snippet="pride and prejudice")
+
+    base = "https://en.wikipedia.org/wiki/"
+    wiki = RetrievalResult(
+        query="who wrote pride and prejudice", status="fresh", provider="wikipedia",
+        coverage="encyclopedia",
+        results=(page("Pride and Prejudice and Zombies", base + "Z"), page("Jane Austen", base + "J"),
+                 page("Pride and Prejudice", base + "P")),
+    )
+    web = RetrievalResult(
+        query=wiki.query, status="fresh", provider="tavily", coverage="general",
+        results=(page("Who wrote Pride and Prejudice?", "https://web.test/"),),
+    )
+
+    for parts in ([wiki], [web, wiki]):
+        combined = results_combine(parts, limit=5, max_per_site=2, wiki_rules=WikiRules({}))
+        assert combined.results[0].title == "Pride and Prejudice"

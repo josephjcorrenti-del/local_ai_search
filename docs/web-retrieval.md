@@ -10,7 +10,8 @@ works this way.
 ## Order
 
 When local search finds nothing, web retrieval runs these providers in
-order:
+order (with `wiki_first`, Wikipedia and any topic wiki go before
+discovery, see Wikis first):
 
 1. **Discovery**: free, no account. It starts from sources already in the
    local index and follows their sitemaps, RSS/Atom feeds, and relevant
@@ -19,8 +20,7 @@ order:
    API, with the question's topic words ("uss enterprise", not "Tell me
    about the uss enterprise"), returns articles with their plain-text
    introductions, used as snippets. Disambiguation pages are skipped;
-   every article still passes the relevance filter. Among results that
-   match the question equally well, Wikipedia articles go first. Settings:
+   every article still passes the relevance filter. Settings:
    `[wikipedia]` (`enabled`, `language`, `max_results`, `timeout_seconds`,
    `extract_chars`, an optional `contact` that Wikimedia asks API clients
    to put in their User-Agent, and `ask_ambiguous`, see Ambiguous names).
@@ -49,6 +49,45 @@ found twice kept once, at most the requested limit. The combined results
 are saved as their own artifact (not indexed again) so the evidence can
 load them; the source shows as, for example, `discovery+wikipedia+tavily`.
 `local-search web-search --no-paid` makes no new Tavily or Exa searches.
+
+## Wikis first (WIP)
+
+With `[retrieval] wiki_first = true`:
+
+* **Topic wikis** (`[wiki.NAME]` sections; Minecraft Wiki and ArchWiki) and
+  Wikipedia are searched before discovery and the paid search. A topic wiki
+  is asked only when the question contains one of its `names`.
+* **Early stop.** When a wiki page is itself what the question asks about
+  ("who wrote Pride and Prejudice", "what is the population of
+  Philadelphia"), nothing else is searched and that page is the only
+  source. Every title word must be in the
+  question, and at most one topic word may be missing from the title, if the
+  page's text has it. "How" and "why" questions, comparisons, counts and
+  measures never stop early (`wikis.WikiRules.answer`).
+* **Ranking.** Wiki pages about the question's subject go above web pages:
+  any page of a topic wiki, or a Wikipedia article whose title is a whole
+  topic of the question. Other articles are ranked like web pages.
+* Questions about now ("latest", prices, the current year) get neither the
+  early stop nor the ranking, since wikis lag behind.
+
+To add a MediaWiki site:
+
+```ini
+[wiki.example]
+# Shown after each page title
+label = Example Wiki
+# Words that mean the question is about it
+names = example game, examplecraft
+page_url = https://wiki.example.org/wiki/
+# Only if its robots.txt allows it
+api_url = https://wiki.example.org/api.php
+```
+
+Pages are found by title from the question's topic words, then through the
+search API. robots.txt is followed. minecraft.wiki disallows its API, so only
+titles are tried there. Only paragraphs and code blocks are read: facts kept
+in tables (the biomes of oak trees) are missed. The Crusader Kings wiki
+answers programs with a bot check and cannot be used.
 
 ## Dates, fiction, and finding nothing
 

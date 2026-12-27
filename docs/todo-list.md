@@ -741,3 +741,6 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [ ] the sub-question trigger counts sources, not relevant ones: "who was the first governor of the mars colony?" had 3 sources (For All Mankind wiki, ancient Rome, a blog) and was not split
 - [x] give the model today's date for time-critical questions: "What is the weather in Philadelphia today?" got pages from different days and the prompt has no date (done 2026-12-27: dates for yesterday/today/tomorrow, and today's date with the newest source)
 - [ ] the same page on two country domains (weatherandradar.in, .co.uk) passes the per-site cap
+- [ ] WIP: wikis first (`[retrieval] wiki_first`, `local_search/wikis.py`): early stop at a wiki page that answers the question, topic wikis (Minecraft, Arch), wiki pages about the subject above web pages
+- [ ] topic wikis: read tables (Minecraft lists an item's biomes in one)
+- [ ] early stop for "who won X", "who invented X", "who directed X": the article's introduction may not say, or Wikipedia's search returns other pages first

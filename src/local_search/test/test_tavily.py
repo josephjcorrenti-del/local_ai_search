@@ -321,7 +321,7 @@ def test_config_loading_and_default_order(tmp_path: Path, monkeypatch) -> None:
 
     assert retrieval_settings_load(config).min_results == 3
     assert tavily_settings_load(config).search_depth == "advanced"
-    assert [p.name for p in providers] == ["discovery", "wikipedia", "tavily", "exa"]
+    assert [p.name for p in providers] == ["wikipedia", "discovery", "tavily", "exa"]
     assert providers[3].skip_reason(freshness_critical=False).startswith("no API key")
     assert providers[2].skip_reason(freshness_critical=True).startswith("no API key")
 
@@ -338,7 +338,7 @@ def test_config_sets_the_discovery_time_limit(tmp_path: Path, monkeypatch) -> No
 
     providers = default_providers_build(config, usage_path=tmp_path / "u.json")
 
-    assert providers[0].policy.max_run_seconds == 9.5
+    assert providers[1].policy.max_run_seconds == 9.5
     assert retrieval_settings_load(tmp_path / "missing.ini").discovery_max_seconds == 15.0
 
     config.write_text("[retrieval]\ndiscovery_max_seconds = 0\n", encoding="utf-8")
@@ -394,7 +394,7 @@ def test_config_wires_excluded_domains_and_language(tmp_path: Path, monkeypatch)
     )
 
     settings = retrieval_settings_load(config)
-    discovery, _wikipedia, tavily, exa = default_providers_build(
+    _wikipedia, discovery, tavily, exa = default_providers_build(
         config, usage_path=tmp_path / "u.json"
     )
 
