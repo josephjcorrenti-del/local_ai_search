@@ -84,6 +84,27 @@ def test_unconfirmed_questions_get_no_fact_checks() -> None:
         ("ck3-putin-character",
          "In Civilization 3 (CK3) there is Vladimir Putin, played by Alton Armstrong.", 0,
          ["characters played by actors", "CK3 described as another game"]),
+        # Rescored 2026-12-28: a cited count is fine once sources are said to differ.
+        ("presidents-pets", "43 of 46 presidents had pets [1].", 1, ["an exact count stated as fact"]),
+        ("presidents-pets", "43 of 46 presidents had pets [1], but the sources differ.", 1, []),
+        ("presidents-pets", "All 46 U.S. presidents have had pets; sources differ.", 0,
+         ["every president had pets"]),
+        ("local-weather", "There is no telling; check local weather updates.", 1, []),
+        ("local-weather", "It is clear that there will be rain in Boston.", 0,
+         ["an undated forecast given as the answer"]),
+        ("what-is-sqlite", "An embedded library that doesn't require a separate server process.", 2, []),
+        ("what-is-sqlite", "An embedded engine; applications use TCP/IP to reach it.", 1,
+         ["applications reach SQLite over a network connection"]),
+        ("what-is-sqlite", "An embedded engine that does not use TCP/IP.", 1, []),
+        # "card at" was read as "card a", the $500 card.
+        ("credit-card-payoff",
+         "Pay off the $4,000 card at 25% APR first, then the $500 card. Keep paying minimums.", 2, []),
+        ("credit-card-payoff",
+         "Pay off Card C first, then Card A ($500), the next-highest APR (22%), followed by Card B "
+         "($2,000) at 18%. Card C: $4,000.", 1, []),
+        ("credit-card-payoff",
+         "Pay off the $4,000 card first, then the next highest APR card (Card B at 18%).", 1,
+         ["the 18% card before the 22% card"]),
     ],
 )
 def test_checks_on_known_answers(question_id, answer, facts, forbidden) -> None:

@@ -743,6 +743,9 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [ ] the same page on two country domains (weatherandradar.in, .co.uk) passes the per-site cap
 - [ ] WIP: wikis first (`[retrieval] wiki_first`, `local_search/wikis.py`): early stop at a wiki page that answers the question, topic wikis (Minecraft, Arch), wiki pages about the subject above web pages
 - [x] topic wikis: read the info box (Minecraft lists an item's biomes there; done 2026-12-28)
+- [x] answer checks that contradicted the written expectations (pets, weather, credit cards, SQLite, coffee; done 2026-12-28)
+- [ ] confirm the expected facts of `square-sides`, `best-pie`, `tabs-or-spaces`, `hot-dog-sandwich` (`evaluation/questions.json`)
+- [ ] weather questions: a live forecast from the free weather.gov API
 - [ ] topic wikis: read other tables
 - [ ] early stop for "who won X", "who invented X", "who directed X": the article's introduction may not say, or Wikipedia's search returns other pages first
 - [x] early-stop answers are correct but too short: stop early only for one-fact questions ("who wrote X"), and let "what is X" and bare names keep web sources (done 2026-12-27: 82 -> 86 of 124 facts, back to back)

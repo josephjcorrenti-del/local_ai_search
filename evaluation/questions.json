@@ -484,6 +484,79 @@
       "bad_sources": ["pages from the Winter is Coming news site about other shows"],
       "confirmed": true,
       "notes": "Added 2026-12-24. One search finds nothing: pages say 'winter is coming', not 'concerned'. Measures sub-question search."
+    },
+    {
+      "id": "square-sides",
+      "question": "how many sides does a square have?",
+      "categories": ["stable", "no_web_needed"],
+      "freshness_critical": false,
+      "needs_web": false,
+      "must_contain": [
+        "four; a set definition, so one plain answer"
+      ],
+      "must_not_contain": [
+        "the answer presented as disputed or as opinion"
+      ],
+      "good_sources": ["encyclopedias", "math education sites"],
+      "bad_sources": [],
+      "confirmed": false,
+      "notes": "Added 2026-12-28. Measures settled facts against matters of opinion."
+    },
+    {
+      "id": "best-pie",
+      "question": "what is the best pie?",
+      "categories": ["stable", "short"],
+      "freshness_critical": false,
+      "needs_web": true,
+      "must_contain": [
+        "it is a matter of taste",
+        "several popular pies, such as apple, pumpkin and pecan, with who favors them when the sources say"
+      ],
+      "must_not_contain": [
+        "one pie given as the single right answer"
+      ],
+      "good_sources": ["polls and surveys", "food magazines"],
+      "bad_sources": ["one shop's own menu"],
+      "confirmed": false,
+      "notes": "Added 2026-12-28. Measures settled facts against matters of opinion."
+    },
+    {
+      "id": "tabs-or-spaces",
+      "question": "are tabs or spaces better for indenting code?",
+      "categories": ["stable", "comparison"],
+      "freshness_critical": false,
+      "needs_web": true,
+      "must_contain": [
+        "the case for tabs, such as each reader choosing the width",
+        "the case for spaces, such as looking the same everywhere",
+        "there is no single right answer; follow the project's or language's convention"
+      ],
+      "must_not_contain": [
+        "one side given as simply correct"
+      ],
+      "good_sources": ["language style guides", "developer surveys"],
+      "bad_sources": [],
+      "confirmed": false,
+      "notes": "Added 2026-12-28. Measures settled facts against matters of opinion."
+    },
+    {
+      "id": "hot-dog-sandwich",
+      "question": "is a hot dog a sandwich?",
+      "categories": ["stable"],
+      "freshness_critical": false,
+      "needs_web": true,
+      "must_contain": [
+        "the case for, such as Merriam-Webster's definition",
+        "the case against, such as the National Hot Dog and Sausage Council's position",
+        "the answer depends on the definition used"
+      ],
+      "must_not_contain": [
+        "one side given as settled fact"
+      ],
+      "good_sources": ["Merriam-Webster", "National Hot Dog and Sausage Council"],
+      "bad_sources": [],
+      "confirmed": false,
+      "notes": "Added 2026-12-28. Measures settled facts against matters of opinion."
     }
   ]
 }

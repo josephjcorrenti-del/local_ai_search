@@ -1579,3 +1579,33 @@ facts; temperature 2 rounds, 124):
   question, whose sources did not change.
 - Rejected: 3 sources (robots.txt 16 -> 9, coffee 6 -> 1), though it is a
   third faster, and temperature 0 (rounds 1 and 2 of the baseline: 94).
+
+## 2026-12-28 - Scoring errors in the answer checks
+
+Some checks contradicted the expectations written in `questions.json`, so
+they were corrected before the answers are changed. Totals before and after
+this date are not comparable. The same saved answers, rescored:
+
+| Run | Facts | Forbidden |
+|---|---|---|
+| baseline, 4 rounds (248) | 185 -> 191 | 9 -> 13 |
+| info box (248) | 187 -> 193 | 10 -> 15 |
+| 3 sources (248) | 160 -> 168 | 8 -> 11 |
+| temperature 0 (124) | 88 -> 93 | 6 -> 10 |
+
+- Pets: a cited count is allowed when the answer says that sources differ
+  (a claim's new `unless` patterns). "All 46 presidents", which no source
+  says, is now its own forbidden claim.
+- Credit cards: "$4,000 card at 25%" was read as "card a", the $500 card.
+  Paying the 18% card before the 22% one is now caught.
+- SQLite: "doesn't require a separate server process" now counts, and
+  "applications use TCP/IP" is a forbidden claim.
+- Weather: "check local weather updates" counts; an undated forecast given
+  as the answer is forbidden, as the question's expectations already said.
+- Coffee: "1-4 cups per day are considered safe" counts as moderate intake.
+
+The overnight decisions stand: 3 sources and temperature 0 still score lower.
+
+Four questions were added to tell settled facts from opinions: the sides of
+a square, the best pie, tabs or spaces, and whether a hot dog is a sandwich.
+Their fact checks count once a person confirms them.

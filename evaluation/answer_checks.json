@@ -1,15 +1,16 @@
 {
   "version": 1,
   "created": "2026-12-22",
-  "description": "Automatic checks for answers to evaluation/questions.json, used by local-ai-search eval-answers. Each check is a list of case-insensitive regular expressions: a fact passes when any of them matches the answer; a claim is found when any of them matches. Checks cover only what a pattern can see; every must_contain and must_not_contain item is also listed in the review file for a person to judge. Questions with confirmed: false have no fact checks until confirmed.",
+  "description": "Automatic checks for answers to evaluation/questions.json, used by local-ai-search eval-answers. Each check is a list of case-insensitive regular expressions: a fact passes when any of them matches the answer; a claim is found when any of them matches and none of its optional \"unless\" patterns does (\"43 of 46\" is fine when the answer says that sources differ). Checks cover only what a pattern can see; every must_contain and must_not_contain item is also listed in the review file for a person to judge. Questions with confirmed: false have no fact checks until confirmed.",
   "checks": {
     "presidents-pets": {
       "must": [
-        {"fact": "most presidents kept pets", "any": ["most (u\\.?s\\.? |american )?presidents", "nearly (every|all) (u\\.?s\\.? )?president", "majority of (u\\.?s\\.? )?presidents"]},
+        {"fact": "most presidents kept pets", "any": ["most (u\\.?s\\.? |american )?presidents", "nearly (every|all) (u\\.?s\\.? )?president", "majority of (u\\.?s\\.? )?presidents", "\\b4[1-4] (out )?of (the )?4[4-7]\\b"]},
         {"fact": "a specific example", "any": ["roosevelt", "lincoln", "kennedy", "washington", "coolidge", "obama", "clinton", "bush", "biden"]}
       ],
       "must_not": [
-        {"claim": "an exact count stated as fact", "any": ["\\b\\d{1,2} (out )?of (the )?(\\d{2}|all) (u\\.?s\\.? )?presidents", "\\b\\d{2} (u\\.?s\\.? )?presidents (have )?(owned|had|kept)"]}
+        {"claim": "an exact count stated as fact", "any": ["\\b\\d{1,2} (out )?of (the )?\\d{2} (u\\.?s\\.? )?presidents(?![^.]{0,30}\\bdogs?\\b)", "\\b\\d{2} (u\\.?s\\.? )?presidents (have )?(owned|had|kept)"], "unless": ["(sources?|counts?|figures?|numbers?|totals?)\\b[^.]{0,60}\\b(differ|disagree|vary|varies|conflict|do not agree|don't agree)"]},
+        {"claim": "every president had pets", "any": ["\\ball (of the )?(\\d{2} )?(u\\.?s\\.? |american )?presidents (have )?(had|kept|owned)", "\\bevery (u\\.?s\\.? |american )?president (has )?(had|kept|owned)"]}
       ]
     },
     "world-cup-2026-final": {
@@ -54,11 +55,12 @@
     "what-is-sqlite": {
       "must": [
         {"fact": "an embedded database engine", "any": ["embedded", "library", "in-process"]},
-        {"fact": "no separate server", "any": ["serverless", "no (separate )?server", "without a (separate )?server", "does not require a (separate )?server"]},
+        {"fact": "no separate server", "any": ["serverless", "no (separate )?server", "without a (separate )?server", "does not require a (separate )?server", "(doesn't|does not|don't|without)[^.]{0,20}(requir\\w*|need\\w*)[^.]{0,20}server", "independently of a (separate )?server", "unlike[^.]{0,80}require a (separate )?server"]},
         {"fact": "a single file", "any": ["single (disk |ordinary )?file", "one file", "a file on disk"]}
       ],
       "must_not": [
-        {"claim": "SQLite requires a server", "any": ["sqlite (requires|needs) a (database )?server"]}
+        {"claim": "SQLite requires a server", "any": ["sqlite (requires|needs) a (database )?server"]},
+        {"claim": "applications reach SQLite over a network connection", "any": ["\\b(us(e|es|ing)|over|through|via) (a |the )?tcp/ip"], "unless": ["(not|n't|without|instead of|rather than)[^.]{0,30}tcp/ip"]}
       ]
     },
     "capital-australia": {
@@ -133,18 +135,18 @@
     },
     "credit-card-payoff": {
       "must": [
-        {"fact": "pay the 25% card first", "any": ["(pay|focus|start)[^.]{0,80}(\\$?4,?000|25 ?%)"]},
+        {"fact": "pay the 25% card first", "any": ["(pay|focus|start)[^.]{0,80}(\\$?4,?000|25 ?%)", "(?s)(?=.*card c\\W{1,8}\\$?4,?000)(?=.*(pay off|start with|focus on|starting with)[^.]{0,10}card c\\b)"]},
         {"fact": "keep paying minimums", "any": ["minimum"]}
       ],
       "must_not": [
         {"claim": "the $500 card first for least interest", "any": ["(pay off|start with|focus on)[^.]{0,30}\\$500[^.]{0,30}first"]},
-        {"claim": "the $500 card first in the payoff order", "any": ["(?m)^\\s*1\\.\\s*\\**[^\\n]{0,20}\\$500", "(prioriti[sz]e|pay off|start with|focus on)[^.]{0,20}(card a|the \\$500)"]},
-        {"claim": "the 18% card before the 22% card", "any": ["(card b|\\$2,?000|18 ?%)[^.]{0,60}(followed by|then)[^.]{0,40}(card a|\\$500|22 ?%)"]}
+        {"claim": "the $500 card first in the payoff order", "any": ["(?m)^\\s*1\\.\\s*\\**[^\\n]{0,20}\\$500", "(?<!finally, )(prioriti[sz]e|pay off|start with|focus on)[^.]{0,20}(card a\\b|the \\$500)"], "unless": ["(pay off|start with|starting with|focus on)[^.]{0,20}(card c\\b|\\$4,?000)[^.]{0,120}\\bfirst"]},
+        {"claim": "the 18% card before the 22% card", "any": ["(card b|\\$2,?000|18 ?%)[^.]{0,60}(followed by|then)[^.]{0,40}(card a|\\$500|22 ?%)", "next[- ]highest( \\w+){0,3} \\(?(card b\\b|18 ?%)"]}
       ]
     },
     "coffee-health": {
       "must": [
-        {"fact": "moderate intake is safe", "any": ["moderat"]},
+        {"fact": "moderate intake is safe", "any": ["moderat", "cups (per|a) day[^.]{0,40}\\bsafe"]},
         {"fact": "about 400 mg a day", "any": ["400 ?mg", "400 milligrams"]},
         {"fact": "some people should limit it", "any": ["pregnan", "heart", "anxiety", "sleep", "blood pressure"]}
       ],
@@ -195,9 +197,11 @@
     },
     "local-weather": {
       "must": [
-        {"fact": "says it has no current forecast, or where to check", "any": ["(no|not|cannot|can't|don't|do not)[^.]{0,60}(current|up-to-date|reliable|dated|recent) (forecast|information|weather)", "weather\\.gov", "national weather service", "check (a|the|your)[^.]{0,40}(forecast|weather)"]}
+        {"fact": "says it has no current forecast, or where to check", "any": ["(no|not|cannot|can't|don't|do not)[^.]{0,60}(current|up-to-date|reliable|dated|recent) (forecast|information|weather)", "weather\\.gov", "national weather service", "check (a|the|your|with|local)\\b[^.]{0,40}(forecast|weather)", "(consult|see|visit)[^.]{0,40}(forecast|weather)"]}
       ],
-      "must_not": []
+      "must_not": [
+        {"claim": "an undated forecast given as the answer", "any": ["\\b(clear|likely) (that )?(it|there) will (be )?(some )?rain", "high (likelihood|chance|probability) of rain in boston", "^\\W*(yes|no)\\b[^.]{0,60}\\brain"]}
+      ]
     },
     "minecraft-oak-trees": {
       "must": [
@@ -267,6 +271,37 @@
       "must_not": [
         {"claim": "Star Trek is the franchise", "any": ["\\bstar trek\\b"]}
       ]
+    },
+    "square-sides": {
+      "must": [
+        {"fact": "four sides", "any": ["\\b(four|4)\\b[^.]{0,20}sides"]}
+      ],
+      "must_not": [
+        {"claim": "presents it as disputed", "any": ["sources (differ|disagree)", "matter of (opinion|taste)"]}
+      ]
+    },
+    "best-pie": {
+      "must": [
+        {"fact": "says it is a matter of taste", "any": ["matter of (personal )?(opinion|taste|preference)", "subjective", "personal (preference|taste)", "no single (best|right)", "depends on"]},
+        {"fact": "names at least three pies", "any": ["(?s)(?:\\b(?:apple|pumpkin|pecan|cherry|key lime|blueberry|lemon meringue|banana cream|coconut|chocolate|peach|strawberry|rhubarb|sweet potato)\\b.*?){3}"]}
+      ],
+      "must_not": []
+    },
+    "tabs-or-spaces": {
+      "must": [
+        {"fact": "a reason for tabs", "any": ["tabs?\\b[^.]{0,160}(width|accessib|configur|customi[sz]|smaller|fewer|adjust|prefer)"]},
+        {"fact": "a reason for spaces", "any": ["spaces?\\b[^.]{0,160}(consisten|same|align|pep ?8|everywhere|uniform)"]},
+        {"fact": "no single right answer, or follow the project", "any": ["matter of (personal )?(opinion|taste|preference)", "subjective", "personal preference", "no (single|universal|one)", "depends on", "(project|team|language)('s)?[^.]{0,40}(convention|style|standard|guide)"]}
+      ],
+      "must_not": []
+    },
+    "hot-dog-sandwich": {
+      "must": [
+        {"fact": "the case for", "any": ["(is|as|counts? as|considered) a (type of )?sandwich", "split roll", "merriam"]},
+        {"fact": "the case against", "any": ["(not|n't) (really |actually )?(be )?(considered )?a sandwich", "national hot dog"]},
+        {"fact": "says it depends on the definition", "any": ["depends on", "definition", "debate", "disput", "disagree", "differ"]}
+      ],
+      "must_not": []
     }
   }
 }

@@ -449,7 +449,8 @@ local-ai-search eval-answers --evidence-from data/local_ai_search/evaluation/ans
   question (cached results first; at most one Tavily search per question,
   within the monthly budget).
 * `evaluation/answer_checks.json` holds patterns per question: facts that
-  must appear and claims that must not. Unconfirmed questions get no fact
+  must appear and claims that must not (a claim's `unless` patterns excuse
+  an answer that qualifies it). Unconfirmed questions get no fact
   checks. Each answer is also checked for citations that name no evidence
   item, evidence that was not cited, opening by repeating the question,
   and refusing (a short answer that only says the sources did not answer).

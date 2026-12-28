@@ -69,9 +69,13 @@ _WORD_PATTERN = re.compile(r"[a-z0-9]+")
 class Check:
     text: str
     patterns: tuple[re.Pattern[str], ...]
+    # The answer qualifies the claim: "43 of 46" beside "sources differ".
+    unless: tuple[re.Pattern[str], ...] = ()
 
     def matches(self, answer: str) -> bool:
-        return any(pattern.search(answer) for pattern in self.patterns)
+        return any(pattern.search(answer) for pattern in self.patterns) and not any(
+            pattern.search(answer) for pattern in self.unless
+        )
 
 
 @dataclass(frozen=True)
@@ -91,6 +95,7 @@ def _checks_build(items: Sequence[dict[str, Any]], key: str) -> tuple[Check, ...
         Check(
             text=str(item[key]),
             patterns=tuple(re.compile(pattern, re.IGNORECASE) for pattern in item["any"]),
+            unless=tuple(re.compile(pattern, re.IGNORECASE) for pattern in item.get("unless", ())),
         )
         for item in items
     )
