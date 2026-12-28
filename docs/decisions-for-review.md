@@ -1,4 +1,4 @@
-# Decisions for review
+    # Decisions for review
 
 Written 2026-12-28. Nothing here is in force yet. For each one, write
 **yes**, **no**, or a change on the "Joe:" line. Accepted ones move to
@@ -32,7 +32,7 @@ take 1.0 s. The model then takes about 8 s, sometimes over 20.
 **What it means:** with decision 2, a typical new question should take about
 10 s instead of 20 or more. That is an estimate, not a measurement.
 
-Joe:
+Joe: yes
 
 ## 2. Search budget: fast first, then saving
 
@@ -71,7 +71,7 @@ a question only when the free sources find too little.
 **To decide:** is 500 right for both together? The alternative is a limit for
 each provider, for example 200 for Tavily and 300 for Exa.
 
-Joe:
+Joe:  Yes.  500 for both.
 
 ## 3. Common Crawl
 
@@ -101,7 +101,7 @@ Sources: [index server](https://index.commoncrawl.org/),
 [site rankings](https://commoncrawl.github.io/cc-webgraph-statistics).
 Read through search summaries, not the full pages.
 
-Joe:
+Joe: yes
 
 ## 4. Who owns the prompts
 
@@ -121,7 +121,7 @@ is a lot of work that you would not see in the answers.
 The one that sends all calls through `adapters/` stays; eight files still go
 around it.
 
-Joe:
+Joe: Yes.  leave it.
 
 ## 5. When sources are enough
 
@@ -138,7 +138,7 @@ Putin being a playable ruler in a game.
 
 **Not built yet:** a search that found too little is still reused for 24 hours.
 
-Joe:
+Joe: yes
 
 ## 6. Which sources to trust
 
@@ -153,7 +153,7 @@ Joe:
 **For later:** put Reddit below others too, and prefer official and primary
 sources in general.
 
-Joe:
+Joe: yes
 
 ## 7. Built for small models
 
@@ -166,4 +166,4 @@ Joe:
 
 **Tabled:** checking that an answer agrees with the sources it cites.
 
-Joe:
+Joe: yes
