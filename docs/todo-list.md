@@ -4,13 +4,12 @@
 
 The short list, reviewed 2026-12-28. Details are in the sections below.
 
-1. Performance (next section): choose the decision, then the first change.
-2. Web UI step 4: progress and cancel. Then step 5: sessions and workspaces.
-3. Joe: decide who owns prompt construction (decisions, 2026-12-21 Package
-   responsibility split). Phase 2.3.0.2 waits for it.
-4. Joe: accept or revise the three proposed decisions of 2026-12-21.
-5. Before opening the API to the network: decide on authentication.
-6. About 2026-12-30: review the Tavily rate.
+1. Joe: review `docs/decisions-for-review.md` (seven decisions: speed, search
+   budget, Common Crawl, prompts, and the three proposals of 2026-12-21).
+2. Performance (next section): the first change follows from decisions 1 and 2.
+3. Web UI step 4: progress and cancel. Then step 5: sessions and workspaces.
+4. Before opening the API to the network: decide on authentication.
+5. About 2026-12-30: review the Tavily rate.
 
 Tabled 2026-12-28: validation. That is confirming the six new evaluation
 questions, and checking answers against the sources they cite. Example to
