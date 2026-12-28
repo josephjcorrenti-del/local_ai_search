@@ -9,6 +9,7 @@ from local_search.provider_config import (
     default_providers_build,
     result_filter_build,
     retrieval_settings_load,
+    search_budget_load,
     wiki_rules_build,
 )
 from local_search.paths import WEB_ARTIFACTS_DIR
@@ -38,6 +39,7 @@ def web_search_run(
     """
     settings = retrieval_settings_load(config_path)
     providers = default_providers_build(config_path)
+    budget = search_budget_load(providers, config_path)
 
     if not paid:
         from local_search.retrieval_evaluation import CreditCappedProvider
@@ -60,6 +62,8 @@ def web_search_run(
         result_filter=result_filter_build(config_path),
         balance_paid=settings.balance_paid,
         wiki_rules=wiki_rules_build(config_path),
+        budget=budget,
+        enough_after_paid=settings.enough_after_paid,
     )
 
     if network_disabled():

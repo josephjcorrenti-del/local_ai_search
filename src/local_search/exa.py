@@ -72,6 +72,8 @@ class ExaSettings:
     highlight_chars: int = 1200
     timeout_seconds: float = 20.0
     monthly_budget_dollars: float = 9.50
+    # Exa's own limit; the budget above stays below it.
+    plan_dollars: float = 10.0
     key_file: Path = DEFAULT_KEY_FILE
     # Set from [retrieval] excluded_domains, not from [exa].
     exclude_domains: tuple[str, ...] = ()
@@ -210,6 +212,21 @@ class ExaProvider:
         """Share of this month's budget spent, 0 to 1 (see paid_order)."""
         budget = self.settings.monthly_budget_dollars
         return self.spent_dollars() / budget if budget > 0 else 1.0
+
+    def searches_left(self) -> int:
+        """Searches left this month to Exa's own limit (see search_budget).
+
+        Counted at the price per search alone: every search so far was
+        billed without the highlights (44 at $0.007, December 2026).
+        """
+        if not self.settings.enabled or not self._api_key:
+            return 0
+
+        price = round(SEARCH_TYPE_DOLLARS[self.settings.search_type] * MICRODOLLARS)
+        left = round(self.settings.plan_dollars * MICRODOLLARS) - self.ledger.used(
+            self.name, self.clock()
+        )
+        return max(left, 0) // price
 
     def skip_reason(self, *, freshness_critical: bool) -> str | None:
         del freshness_critical

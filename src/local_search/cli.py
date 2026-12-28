@@ -266,10 +266,16 @@ def status_command() -> int:
     print()
     info_print("paid searches this month")
 
-    from local_search.provider_config import paid_usage_lines
+    from local_search.provider_config import (
+        default_providers_build,
+        paid_usage_lines,
+        search_budget_load,
+    )
 
     for line in paid_usage_lines():
         info_print(f"  {line}")
+
+    info_print(f"  search mode: {search_budget_load(default_providers_build()).text()}")
 
     log_event("status.done", command="status", event_outcome="success")
     return 0

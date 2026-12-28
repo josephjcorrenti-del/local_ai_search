@@ -56,6 +56,7 @@ from local_search.provider_state import (
     provider_state_update,
     provider_suspension_get,
 )
+from local_search.search_budget import DISCOVERY, SearchBudget, discovery_last
 from local_search.search_artifacts import (
     StoredSearchArtifact,
     latest_search_artifact_get,
@@ -572,6 +573,8 @@ def retrieve(
     result_filter: ResultFilter | None = None,
     balance_paid: bool = False,
     wiki_rules: WikiRules | None = None,
+    budget: SearchBudget | None = None,
+    enough_after_paid: int | None = None,
 ) -> RetrievalResult:
     """Retrieve web results for a query with automatic fallback.
 
@@ -590,6 +593,11 @@ def retrieve(
     by itself, whatever ``min_results`` says, and puts wiki pages about the
     question's subject above web pages. Neither applies to
     freshness-critical questions, where wikis lag behind.
+
+    With a ``budget`` in fast mode, the paid search goes before discovery,
+    and discovery is skipped once a paid search has answered and there are
+    ``enough_after_paid`` results: one or two more sources are not worth its
+    13 seconds.
     """
     if not query.strip():
         raise ValueError("query must be a non-empty string")
@@ -702,6 +710,18 @@ def retrieve(
     if balance_paid:
         providers = paid_order(providers, query, cache=cache, now=checked_at)
 
+    fast = budget is not None and budget.fast
+
+    if budget is not None:
+        log_event(
+            "retrieval.mode",
+            query=query,
+            details={"mode": budget.mode, "text": budget.text()},
+        )
+
+    if fast:
+        providers = discovery_last(providers)
+
     for provider in providers:
         handles = getattr(provider, "handles", None)
 
@@ -717,6 +737,24 @@ def retrieve(
                     provider.name,
                     "skipped_paid_answered",
                     f"{paid_answered} already searched for this question",
+                )
+            )
+            continue
+
+        found = len(best_partial.results) if best_partial is not None else 0
+
+        if (
+            fast
+            and provider.name == DISCOVERY
+            and paid_answered is not None
+            and enough_after_paid is not None
+            and found >= enough_after_paid
+        ):
+            attempts.append(
+                ProviderAttempt(
+                    provider.name,
+                    "skipped_enough_results",
+                    f"{found} results after the paid search",
                 )
             )
             continue

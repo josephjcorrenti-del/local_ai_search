@@ -34,6 +34,16 @@ discovery, see Wikis first):
    on the 1st) stops it before the free credit runs out. Snippets are
    Exa's highlights: the passages that match the question.
 
+**Fast and saving mode** (`local_search/search_budget.py`). While more than
+`[retrieval] paid_search_reserve` (500) paid searches are left this month, the
+paid search runs before discovery: about 1 s instead of 13. Discovery then
+runs only when a paid search failed or there are fewer than
+`enough_after_paid` (3) results. At 500 or fewer, the order above applies.
+"Left" counts Tavily and Exa together, to their real limits (`plan_credits`,
+`plan_dollars`); a provider that is off, has no key or reported its quota as
+spent counts as none. `local-search status` shows the mode and the count, and
+`local-ai-search trace` the mode of a past search.
+
 At most one paid search is made per question. With `[retrieval]
 balance_paid = true`, it goes to the provider that has used the smaller
 share of its monthly budget, so Tavily and Exa run down together; a cached
@@ -210,6 +220,8 @@ latin_script_only = true
 max_results_per_site = 2  # one site cannot fill the evidence
 demoted_domains = quora.com
 balance_paid = true      # share paid searches between Tavily and Exa
+paid_search_reserve = 500 # above this many left, search paid before discovery
+enough_after_paid = 3    # then skip discovery with this many results
 
 [tavily]
 enabled = true
@@ -217,6 +229,7 @@ search_depth = basic     # basic = 1 credit, advanced = 2
 max_results = 10         # per search, same cost; the chain uses at most 5
 timeout_seconds = 20
 monthly_credit_budget = 950
+plan_credits = 1000      # Tavily's own limit, to count the searches left
 freshness_reserve = 100
 key_file = ~/.config/local_ai_search/tavily_api_key
 language = en            # Tavily returns only results in this language
@@ -237,6 +250,7 @@ max_results = 5
 highlight_chars = 1200
 timeout_seconds = 20
 monthly_budget_dollars = 9.50
+plan_dollars = 10        # Exa's own limit, to count the searches left
 key_file = ~/.config/local_ai_search/exa_api_key
 ```
 

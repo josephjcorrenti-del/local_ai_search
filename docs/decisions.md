@@ -776,8 +776,8 @@ health checks. The web-provider boundary is kept for future optional providers.
 > Updated by later decisions. The order is now: saved searches, topic wikis and
 > Wikipedia, discovery, then at most one paid search, by Tavily or Exa,
 > whichever has used the smaller share of its budget (2026-12-24, 2026-12-27).
-> Decided 2026-12-28, not built yet: paid search before discovery while more
-> than 500 searches are left, and no Common Crawl.
+> Changed 2026-12-28: paid search before discovery while more than 500 searches
+> are left (see Search budget), and no Common Crawl.
 
 Retrieval prefers, in order:
 
@@ -1886,7 +1886,29 @@ a question only when the free sources find too little.
 
 The 500 is one limit for both providers together, not 500 each.
 
-**Not built yet.** Until it is, the order is the saving one.
+**Built 2026-12-28** (`search_budget.py`; `paid_search_reserve`,
+`enough_after_paid`). "Too few sources" is fewer than 3 once the paid search
+has answered: waiting 13 s for a fourth or fifth source is not worth it.
+
+Both modes on the same 20 web questions, new searches, 3 answers each:
+
+| | Fast | Saving |
+|---|---|---|
+| Search, median | 1.1 s | 15.0 s |
+| Search and answer, median | 13.1 s | 22.9 s |
+| Within 15 s | 12 of 20 | 2 of 20 |
+| Expected facts | 78 of 105 | 79 of 105 |
+
+- The speed target for new questions is met. The one for saved searches (10 s)
+  is probably not: writing alone took 11.0 s (9.6 s in saving mode, whose
+  sources were shorter).
+- The facts are equal overall: fast mode did better on four questions, worse on
+  five. Its sources were more often known ones (FIFA, Google, NEJM) and less
+  often small blogs.
+- Discovery still ran for 2 of the 20: once with too few sources (15.8 s) and
+  once for a question no search could answer.
+- Cost: 20 paid searches, all by Exa, $0.14. In saving mode 13 of the 20 would
+  have paid as well, after waiting for discovery.
 
 ## 2026-12-28 - Common Crawl is not used to find answers
 

@@ -4,12 +4,10 @@
 
 The short list, reviewed 2026-12-28. Details are in the sections below.
 
-1. Build the search budget: fast mode above 500 searches left, saving mode
-   below (Performance section; decisions of 2026-12-28).
-2. Measure it against the speed target, and check answers did not get worse.
-3. Web UI step 4: progress and cancel. Then step 5: sessions and workspaces.
-4. Before opening the API to the network: decide on authentication.
-5. About 2026-12-30: review the Tavily rate.
+1. Web UI step 4: progress and cancel. Then step 5: sessions and workspaces.
+2. Before opening the API to the network: decide on authentication.
+3. About 2026-12-30: review the paid search rate, Exa and Tavily together (fast mode
+   pays for nearly every new question).
 
 Tabled 2026-12-28: validation. That is confirming the six new evaluation
 questions, and checking answers against the sources they cite. Example to
@@ -32,12 +30,15 @@ Three web UI questions took 11.5 s (saved search), 22.9 s and 35.6 s.
 Discovery added results to 47 of the 60 searches. Whether those results made
 answers better has not been measured.
 
-- [ ] count the paid searches left this month, Exa and Tavily together, to their real limits
-- [ ] above 500: wikis, one paid search, then discovery only if sources are still too few; at 500 or fewer: today's order
-- [ ] make the 500 a setting, and show the mode in `local-ai-search trace`
-- [ ] compare both modes on the same questions: time, facts, and paid searches used
+- [x] count the paid searches left this month, Exa and Tavily together, to their real limits (done: 2026-12-28)
+- [x] above 500: wikis, one paid search, then discovery only if sources are still too few; at 500 or fewer: today's order (done: 2026-12-28)
+- [x] make the 500 a setting, and show the mode in `local-ai-search trace` (done: 2026-12-28)
+- [x] compare both modes on the same questions: time, facts, and paid searches used (done: 2026-12-28)
 - [ ] find why some answers take 18 s and others 5 s to write: length of the sources, length of the answer, or loading the model
 - [ ] log the time of each part per question (search, model load, reading, writing), so this table can be repeated
+
+The table is from before fast mode. With it, a new search takes 1.1 s at the
+median, and writing the answer (about 11 s) is now the slow part.
 
 Related items elsewhere in this list: sub-searches in parallel and their
 speed, spelling (2 s), the subprocess call to `local-ai`, longer answers,

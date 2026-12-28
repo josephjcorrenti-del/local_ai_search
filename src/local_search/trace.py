@@ -109,6 +109,11 @@ def trace_lines(query: str, events: list[dict[str, Any]]) -> list[str]:
     lines = [f'Web search: "{_event_query(start) or query}"']
     lines.append(f"  when: {start.get('ts')}{_seconds(done)}")
 
+
+    for event in events:
+        if event.get("event") == "retrieval.mode":
+            lines.append(f"  mode: {(event.get('details') or {}).get('text')}")
+
     seeds = [event for event in events if event.get("event") == "discovery.seeds"]
     pages = [event for event in events if event.get("event") == "discovery.page"]
     fetch_errors = [

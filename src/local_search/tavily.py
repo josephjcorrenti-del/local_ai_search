@@ -75,6 +75,8 @@ class TavilySettings:
     language: str = ""
     timeout_seconds: float = 20.0
     monthly_credit_budget: int = 1_000
+    # Tavily's own limit; the budget above stays below it.
+    plan_credits: int = 1_000
     freshness_reserve: int = 100
     key_file: Path = DEFAULT_KEY_FILE
 
@@ -262,6 +264,14 @@ class TavilyProvider:
         """Share of this month's budget spent, 0 to 1 (see paid_order)."""
         budget = self.settings.monthly_credit_budget
         return self.ledger.used(self.name, self.clock()) / budget if budget > 0 else 1.0
+
+    def searches_left(self) -> int:
+        """Searches left this month to Tavily's own limit (see search_budget)."""
+        if not self.settings.enabled or not self._api_key:
+            return 0
+
+        left = self.settings.plan_credits - self.ledger.used(self.name, self.clock())
+        return max(left, 0) // self.credits_per_search
 
     def skip_reason(self, *, freshness_critical: bool) -> str | None:
         """Why this provider must not be called now, or None.
