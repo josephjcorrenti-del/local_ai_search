@@ -1,0 +1,220 @@
+"""Questions whose sources rightly disagree, found by code.
+
+The rule "if the sources disagree, say so" at the top of the prompt did not
+reach the 3B chat model's answers: "how many presidents had pets?" got "all
+46", which no source said, and "what is the best pie?" a consensus on pecan
+from one article titled "Pecan Pie Is the Best Pie" (2026-12-28). A note
+next to the question says what kind of disagreement there is:
+
+* a matter of opinion (the best pie, tabs or spaces): give every main view
+* sources that give different figures: their sentences are quoted, so each
+  figure can be given with its source
+
+A settled question (the sides of a square) gets no note.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+from urllib.parse import urlsplit
+
+_OPINION = re.compile(
+    r"\b(best|better|worst|greatest|nicest|favou?rites?|overrated|underrated|worth it)\b",
+    re.IGNORECASE,
+)
+# "Best way to clean a pan" and "how do I sleep better" ask for instructions.
+# With an aim or figures other than a year ("which card should I pay off
+# first to pay the least"), one answer is right.
+_NOT_OPINION = re.compile(
+    r"\bbest (way|ways|practices?|method|time|friend)\b|\b(least|lowest|cheapest|fastest)\b"
+    r"|\bbest[- ](selling|known)\b|^\W*how\b|\b(?!(?:19|20)\d\d\b)\d",
+    re.IGNORECASE,
+)
+_OPINION_SAID = re.compile(
+    r"\b(opinions?|subjective|personal (taste|preference)|matter of (taste|preference)|"
+    r"no (single|one|definitive) (right|best|correct))\b",
+    re.IGNORECASE,
+)
+OPINION_LINE = "This is a matter of opinion; there is no single right answer."
+_YES_NO = re.compile(r"^\W*(is|are|was|were|does|do|did|should|can)\b", re.IGNORECASE)
+_DEBATED = re.compile(
+    r"\b(debate[ds]?|debating|controvers\w+|matter of (opinion|taste|preference)|"
+    r"opinions? (differ|vary|are divided))\b",
+    re.IGNORECASE,
+)
+
+# Counts only. For "how tall is Mount Everest?" the sentences with a figure
+# gave its distance to the sea and the boiling point at its top (2026-12-28).
+_FIGURE_QUESTION = re.compile(r"\bhow many\b|\bwhat number of\b", re.IGNORECASE)
+# Not "one": "one of the most ..." is not a figure.
+_NUMBER_WORDS = {
+    word: str(number)
+    for number, word in enumerate(
+        "two three four five six seven eight nine ten eleven twelve".split(), start=2
+    )
+}
+_NUMBER = re.compile(
+    r"(?<![\w.,])\d+(?:[.,]\d+)*(?!\w)|\b(?:" + "|".join(_NUMBER_WORDS) + r")\b", re.IGNORECASE
+)
+_YEAR = re.compile(r"(1[5-9]|20)\d\d")
+_COMMON_WORDS = frozenset(
+    "how many what number of the a an is are was were do does did has have had can could "
+    "will would in on at to for from by and or there it its they you i my".split()
+)
+_SHARE = re.compile(r"\b\d+ (out )?of (the )?\d+\b", re.IGNORECASE)
+_ONLY = re.compile(r"\bonly\b", re.IGNORECASE)
+_NEGATION = re.compile(r"\b(not|never|without|no|none)\b|n't\b", re.IGNORECASE)
+# Not after an initial: "Only James K. Polk".
+_SENTENCE_END = r"(?<=[.!?])(?<!\b[A-Z]\.)\s+|\n+|\[\.\.\.\]"
+_QUOTE_CHARS = 220
+
+
+def _quote(sentence: str) -> str:
+    if len(sentence) <= _QUOTE_CHARS:
+        return sentence
+
+    return sentence[:_QUOTE_CHARS].rsplit(" ", 1)[0] + " ..."
+
+
+def _site(result: dict[str, Any]) -> str:
+    return (urlsplit(str(result.get("url") or "")).hostname or "").lower().removeprefix("www.")
+
+
+def _stem(word: str) -> str:
+    return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
+
+
+def _words(text: str) -> set[str]:
+    return {_stem(word) for word in re.findall(r"[a-z]+", text.lower())}
+
+
+def _covers(sentence: str, topic: set[str]) -> bool:
+    """True when every topic word is there, also as "presidential" for "president"."""
+    words = _words(sentence)
+    return all(
+        any(word == own or (len(own) >= 5 and word.startswith(own)) for word in words)
+        for own in topic
+    )
+
+
+def is_opinion(query: str, results: list[dict[str, Any]]) -> bool:
+    """True for a question without one right answer.
+
+    Either its words say so ("best"), or it is a yes/no question that two
+    sites or more call debated ("is a hot dog a sandwich?").
+    """
+    if _OPINION.search(query):
+        return not _NOT_OPINION.search(query)
+
+    if not _YES_NO.search(query):
+        return False
+
+    debating = {
+        _site(result)
+        for result in results
+        if _DEBATED.search(f"{result.get('title') or ''} {result.get('snippet') or ''}")
+    }
+    return len(debating) >= 2
+
+
+def opinion_said(query: str, results: list[dict[str, Any]], answer: str) -> str:
+    """The answer, opening with OPINION_LINE when it should say so and does not.
+
+    Asked to say it first, the model left it out of 3 of 4 answers about
+    the best pie, which then read as a verdict for pecan (2026-12-28).
+    """
+    opening = answer.strip()[:300]
+
+    if not opening or not is_opinion(query, results) or _OPINION_SAID.search(opening):
+        return answer
+
+    return f"{OPINION_LINE}\n\n{answer}"
+
+
+def _figures(sentence: str) -> set[str]:
+    found = {
+        _NUMBER_WORDS.get(match.lower(), match.replace(",", ""))
+        for match in _NUMBER.findall(sentence)
+    }
+    return {figure for figure in found if not _YEAR.fullmatch(figure)}
+
+
+def _claim_score(sentence: str) -> int:
+    """How directly a sentence answers a count: "43 of 46", "only four ... without"."""
+    return (
+        2 * bool(_SHARE.search(sentence))
+        + 2 * bool(_ONLY.search(sentence))
+        + 2 * bool(_NEGATION.search(sentence))
+        + bool(_figures(sentence))
+    )
+
+
+def different_figures(query: str, results: list[dict[str, Any]]) -> list[tuple[int, str]]:
+    """(source number, its sentence) when the sources' figures differ.
+
+    Each source's most direct sentence with every topic word of the
+    question; one that names the exceptions ("Only Polk and Trump had no
+    pets") needs no figure. Empty when fewer than two sites give a figure,
+    or when all of those share one ("4 legs", "four legs").
+    """
+    if not _FIGURE_QUESTION.search(query):
+        return []
+
+    topic = _words(query) - {_stem(word) for word in _COMMON_WORDS}
+    claims: list[tuple[int, str]] = []
+    figures: dict[str, set[str]] = {}
+
+    if not topic:
+        return []
+
+    for result in results:
+        text = str(result.get("snippet") or "")
+        sentences = [
+            " ".join(sentence.split())
+            for sentence in re.split(_SENTENCE_END, text)
+        ]
+        direct = [
+            sentence
+            for sentence in sentences
+            if _covers(sentence, topic)
+            and (_figures(sentence) or (_ONLY.search(sentence) and _NEGATION.search(sentence)))
+        ]
+
+        if not direct:
+            continue
+
+        sentence = max(direct, key=_claim_score)
+        claims.append((int(result["rank"]), _quote(sentence)))
+
+        if _figures(sentence):
+            figures.setdefault(_site(result), set()).update(_figures(sentence))
+
+    if len(figures) < 2 or set.intersection(*figures.values()):
+        return []
+
+    return claims
+
+
+def conflict_notes(query: str, results: list[dict[str, Any]]) -> list[str]:
+    """What the model must know about disagreement, placed next to the question."""
+    if is_opinion(query, results):
+        return [
+            "This is a matter of opinion, with no single right answer: say that first. "
+            "Then list each main view or choice in the sources, each starting with a dash (-), "
+            "with who holds it and why, and its source number at the end. Do not pick a winner. Do not "
+            "say that sources agree unless two of them state the same thing."
+        ]
+
+    claims = different_figures(query, results)
+
+    if claims:
+        return [
+            "The sources give different figures:",
+            *(f'- [{rank}] says: "{sentence}"' for rank, sentence in claims),
+            "Start by saying that the sources differ. Then give each of these figures as "
+            "written, with its source. Do not settle on one number, do not calculate, and do "
+            "not say which sources agree.",
+        ]
+
+    return []

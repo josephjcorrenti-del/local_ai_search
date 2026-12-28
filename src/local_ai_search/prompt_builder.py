@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 import re
 from typing import Any
@@ -9,7 +9,16 @@ from urllib.parse import urlsplit
 from local_ai_search.adapters import local_ai
 from local_ai_search.config import EVIDENCE_LIMIT, EVIDENCE_MAX_CHARS
 from local_ai_search.evidence import load_evidence_from_local_search
-from local_ai_search.source_dates import asks_about_now, newest_source
+from local_ai_search.source_conflicts import conflict_notes, opinion_said
+from local_ai_search.source_dates import (
+    OUTDATED_AFTER,
+    asks_about_now,
+    names_day,
+    newest_source,
+    relative_day,
+    source_date,
+    weather_day,
+)
 
 # Given instead of a model answer when the web search found nothing. Asked
 # to answer from its own knowledge, the 3B model described another game
@@ -19,6 +28,19 @@ NO_SOURCES_ANSWER = (
     "Try other words, or a more specific name. To get the model's own answer "
     "without sources, ask in AI-only mode (--ai-only)."
 )
+
+
+def no_forecast_answer(day: date) -> str:
+    """Given when no source has weather dated for the day asked about.
+
+    Told to say so first, the model still wrote "it is clear that there
+    will be rain" from undated pages (2026-12-28).
+    """
+    return (
+        f"I found no weather information dated {_day_text(day)}, so I can't say. The pages "
+        "found don't show which day they are about. For a current forecast, check "
+        "weather.gov (United States) or your local weather service."
+    )
 
 
 def nothing_found(evidence: dict[str, Any]) -> bool:
@@ -54,9 +76,6 @@ def _fictional_work(url: str, query: str) -> str | None:
     return None
 
 
-_RELATIVE_DAYS = {"yesterday": -1, "last night": -1, "today": 0, "tonight": 0, "tomorrow": 1}
-
-
 def _time_notes(query: str, results: list[dict[str, Any]], today: date) -> list[str]:
     """What the model must know about dates, placed next to the question.
 
@@ -65,14 +84,15 @@ def _time_notes(query: str, results: list[dict[str, Any]], today: date) -> list[
     """
     notes: list[str] = []
 
-    for word, days in _RELATIVE_DAYS.items():
-        if re.search(rf"\b{word}\b", query, re.IGNORECASE):
-            day = _day_text(today + timedelta(days=days))
-            notes.append(
-                f'"{word.capitalize()}" is {day}. If no source gives information dated '
-                f"{day}, start by saying that you have no current information for that day."
-            )
-            break
+    named = relative_day(query, today)
+
+    if named is not None:
+        word, day_named = named
+        day_text = _day_text(day_named)
+        notes.append(
+            f'"{word.capitalize()}" is {day_text}. If no source gives information dated '
+            f"{day_text}, start by saying that you have no current information for that day."
+        )
 
     newest = newest_source(results, today) if asks_about_now(query) else None
 
@@ -82,6 +102,17 @@ def _time_notes(query: str, results: list[dict[str, Any]], today: date) -> list[
             f"Today's date is {_day_text(today)}. The newest source is "
             f"[{source['rank']}], from {day:%B %Y}: answer from it, and give that date."
         )
+
+        if today - day > OUTDATED_AFTER:
+            notes.append(f"That is old: say that things may have changed since {day:%B %Y}.")
+
+        undated = [f"[{r['rank']}]" for r in results if source_date(r, today) is None]
+
+        if undated:
+            notes.append(
+                f"The date of {', '.join(undated)} is unknown: do not give figures from "
+                "there as current."
+            )
 
     return notes
 
@@ -293,6 +324,9 @@ def build_prompt(
     parts.append(_CITE_REMINDER)
     parts.extend(_time_notes(query, results, today))
 
+    if web:
+        parts.extend(conflict_notes(query, results))
+
     if works:
         parts.append(
             f"{' and '.join(dict.fromkeys(works))} is fiction. If you use it, say first "
@@ -332,6 +366,17 @@ def run_query(
         return NO_SOURCES_ANSWER
 
     query = (evidence.get("web_retrieval") or {}).get("searched_for") or query
+    web = evidence.get("artifact_type") not in _USER_EVIDENCE_TYPES
+    day = weather_day(query, today or date.today()) if web else None
+
+    if day is not None and evidence.get("results"):
+        dated = [result for result in evidence["results"] if names_day(result, day)]
+
+        if not dated:
+            return no_forecast_answer(day)
+
+        evidence = {**evidence, "results": dated}
+
     orchestrator_context = build_prompt(
         query,
         evidence,
@@ -349,7 +394,7 @@ def run_query(
     # Integrated answers show session history only when the question looks
     # related: with weak or missing evidence, an unrelated history can be
     # answered instead of the question.
-    return local_ai.chat(
+    answer = local_ai.chat(
         query,
         session_name=session_name,
         orchestrator_context=orchestrator_context,
@@ -358,6 +403,7 @@ def run_query(
         **({"seed": seed} if seed is not None else {}),
         citation_ranks=citation_ranks,
     )
+    return opinion_said(query, evidence.get("results", []), answer) if web else answer
 
 
 def run_query_from_evidence_path(

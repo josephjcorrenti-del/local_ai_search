@@ -1,0 +1,99 @@
+import pytest
+
+from local_ai_search.source_conflicts import (
+    OPINION_LINE,
+    conflict_notes,
+    different_figures,
+    is_opinion,
+    opinion_said,
+)
+
+
+def sources(*snippets):
+    return [
+        {"rank": rank, "title": "T", "url": f"https://{rank}.test/", "snippet": snippet}
+        for rank, snippet in enumerate(snippets, start=1)
+    ]
+
+
+PETS = sources(
+    "Feb 07, 2023 Most presidents kept pets. 43 out of 46 presidents have had pets.",
+    "Dogs are popular. James K. Polk and Donald Trump were the only presidents to not own a pet.",
+    "Only James K. Polk and two others did not have any presidential pets.",
+    "The US has had 45 presidents and more pets. Of 45, only four presidents were without pets.",
+)
+
+
+@pytest.mark.parametrize(
+    "query",
+    ["what is the best pie?", "are tabs or spaces better for indenting code?", "is chess overrated", "best laptop 2026"],
+)
+def test_opinion_questions(query):
+    assert is_opinion(query, [])
+    assert "matter of opinion" in conflict_notes(query, [])[0]
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "how many sides does a square have?",
+        "best way to clean a cast iron pan",
+        "what is the best-selling book",
+        "how do I sleep better",
+        "I have $500 at 22% APR, which is better to pay off first",
+        "which loan is better to pay the least interest",
+        "is a whale a fish",
+    ],
+)
+def test_questions_with_an_answer_are_not_opinions(query):
+    assert not is_opinion(query, [])
+
+
+def test_two_sites_calling_it_a_debate_make_a_yes_no_question_an_opinion():
+    debated = sources("The great debate.", "A controversial question.", "A sausage in a bun.")
+    assert is_opinion("is a hot dog a sandwich?", debated)
+    assert not is_opinion("is a hot dog a sandwich?", debated[1:])
+    # Only yes/no questions: a page on history mentions debates.
+    assert not is_opinion("what is a hot dog", debated)
+
+
+def test_an_answer_that_reads_as_a_verdict_gets_the_opinion_line():
+    pie = "what is the best pie?"
+    assert opinion_said(pie, [], "- Pecan [5]") == f"{OPINION_LINE}\n\n- Pecan [5]"
+    for answer in ("The best pie is subjective.", "This is a matter of opinion: ...", ""):
+        assert opinion_said(pie, [], answer) == answer
+    assert opinion_said("how many sides does a square have?", [], "Four.") == "Four."
+
+
+def test_different_counts_are_quoted_from_each_source():
+    """Regression: "all 46 presidents", which no source said."""
+    assert different_figures("how many presidents had pets?", PETS) == [
+        (1, "43 out of 46 presidents have had pets."),
+        (2, "James K. Polk and Donald Trump were the only presidents to not own a pet."),
+        (3, "Only James K. Polk and two others did not have any presidential pets."),
+        (4, "Of 45, only four presidents were without pets."),
+    ]
+    notes = conflict_notes("how many presidents had pets?", PETS)
+    assert '- [1] says: "43 out of 46 presidents have had pets."' in notes
+
+
+@pytest.mark.parametrize(
+    ("query", "snippets"),
+    [
+        # The same figure, in digits and words.
+        ("how many legs does a cat have?", ("Cats have 4 legs.", "A cat has four legs.")),
+        # One source, a year, or a sentence about something else.
+        ("how many presidents had pets?", ("43 presidents had pets.", "Presidents like pets.")),
+        ("how many presidents had pets?", ("43 presidents had pets.", "In 2023 presidents had pets.")),
+        ("how many presidents had pets?", ("43 presidents had pets.", "There are 12 zoos.")),
+        # Not a count: the figure near the topic is often something else.
+        ("how tall is Everest?", ("Everest is 700 km from the sea.", "Water boils at 160 on Everest.")),
+    ],
+)
+def test_no_note_without_a_conflict(query, snippets):
+    assert conflict_notes(query, sources(*snippets)) == []
+
+
+def test_one_site_does_not_disagree_with_itself():
+    pages = [{**page, "url": "https://same.test/"} for page in PETS]
+    assert different_figures("how many presidents had pets?", pages) == []

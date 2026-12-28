@@ -89,15 +89,22 @@ titles are tried there. Paragraphs, code blocks and the page's info box (the
 biomes of oak trees) are read; other tables are missed. The Crusader Kings wiki
 answers programs with a bot check and cannot be used.
 
-## Dates, fiction, and finding nothing
+## Dates, conflicts, fiction, and finding nothing
 
 Small models follow general rules poorly, so code decides and the prompt
 says it next to the question:
 
+* **Opinions and differing figures** (`local_ai_search/source_conflicts.py`):
+  "what is the best pie" gets every main view and opens by saying it is a
+  matter of opinion; for "how many" questions whose sites give different
+  figures, each source's sentence is quoted next to the question.
+* **Weather for one day**: only sources giving that day's date are used;
+  without one, the app says so and points to a weather service.
 * **Questions about now** ("latest", "current", "price", "today"): sources
   more than half a year older than the newest dated one are dropped, and
   the prompt gives today's date and names the newest source
-  (`local_ai_search/source_dates.py`). A source's date is what its text says
+  (`local_ai_search/source_dates.py`). Sources without a date are named as
+  such. A source's date is what its text says
   ("As of July 2025"), else its published date, else the latest month it
   mentions. Undated sources stay. The dropped addresses are in the
   `answer.evidence` log event (`outdated`).

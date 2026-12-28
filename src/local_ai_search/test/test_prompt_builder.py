@@ -461,3 +461,45 @@ def test_the_model_is_not_asked_when_the_search_found_nothing(monkeypatch):
     assert calls == []
     # Offline, the model still answers and says it could not check.
     assert ask("unavailable") == "model"
+
+
+def test_undated_sources_are_named_and_old_figures_called_old():
+    prompt = dated_prompt(
+        "are people converting to windows 11", {"snippet": "0.21% of PCs"}, {"snippet": "In May 2024, 27%"}
+    )
+    assert "The newest source is [2], from May 2024" in prompt
+    assert "things may have changed since May 2024" in prompt
+    assert "The date of [1] is unknown" in prompt
+
+
+def test_weather_is_answered_only_from_sources_for_that_day(monkeypatch):
+    """Regression: undated pages gave "it is clear that there will be rain"."""
+    from datetime import date
+
+    from local_ai_search import prompt_builder
+
+    calls = []
+    monkeypatch.setattr(prompt_builder.local_ai, "chat", lambda *a, **k: calls.append(k) or "model")
+
+    def ask(*snippets, **fields):
+        results = [
+            {"rank": rank, "title": "T", "url": f"https://{rank}.test/", "snippet": snippet}
+            for rank, snippet in enumerate(snippets, start=1)
+        ]
+        return prompt_builder.run_query(
+            "will it rain in Boston tomorrow?", {"results": results, **fields}, today=date(2026, 12, 27)
+        )
+
+    assert "no weather information dated 28 December 2026" in ask("Rain tomorrow", "Dry tomorrow")
+    assert calls == []
+    assert ask("Rain tomorrow", "December 28: dry") == "model"
+    assert calls[0]["citation_ranks"] == (2,)
+    assert "https://1.test/" not in calls[0]["orchestrator_context"]
+    # The user's own notes are not a forecast.
+    assert ask("I plan for rain tomorrow", artifact_type="session_context") == "model"
+
+
+def test_opinions_and_conflicts_are_noted_next_to_the_question():
+    prompt = dated_prompt("what is the best pie?", {})
+    assert prompt.index("matter of opinion") > prompt.index("https://1.test/")
+    assert "matter of opinion" not in dated_prompt("how many sides does a square have?", {})

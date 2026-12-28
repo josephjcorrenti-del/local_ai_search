@@ -745,6 +745,8 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [x] topic wikis: read the info box (Minecraft lists an item's biomes there; done 2026-12-28)
 - [x] answer checks that contradicted the written expectations (pets, weather, credit cards, SQLite, coffee; done 2026-12-28)
 - [ ] confirm the expected facts of `square-sides`, `best-pie`, `tabs-or-spaces`, `hot-dog-sandwich` (`evaluation/questions.json`)
+- [x] conflicting and undated sources: opinions, differing counts, trends, weather for a day (done 2026-12-28)
+- [ ] opinion answers: separate facts from opinions (qwen2.5:3b cannot; perhaps with a larger model)
 - [ ] weather questions: a live forecast from the free weather.gov API
 - [ ] topic wikis: read other tables
 - [ ] early stop for "who won X", "who invented X", "who directed X": the article's introduction may not say, or Wikipedia's search returns other pages first

@@ -2,7 +2,13 @@ from datetime import date
 
 import pytest
 
-from local_ai_search.source_dates import outdated_dropped, source_date
+from local_ai_search.source_dates import (
+    asks_about_now,
+    names_day,
+    outdated_dropped,
+    source_date,
+    weather_day,
+)
 
 TODAY = date(2026, 12, 27)
 
@@ -20,6 +26,8 @@ TODAY = date(2026, 12, 27)
         ({"snippet": "3.16 is planned for October 2027"}, None),
         ({"snippet": "It may 2020 times"}, date(2020, 5, 1)),
         ({"snippet": "No date"}, None),
+        # Written before the event it announces.
+        ({"snippet": "May 2024 share: 27%. Support ending after October 2025"}, date(2024, 5, 1)),
     ],
 )
 def test_source_date(result, expected):
@@ -51,3 +59,40 @@ def test_outdated_sources_are_dropped_for_questions_about_now():
 def test_other_questions_keep_every_source():
     assert outdated_dropped("who won the 2026 world cup final", PYTHON, TODAY) is PYTHON
     assert outdated_dropped("latest python", evidence("No date", "None"), TODAY)["results"]
+
+
+@pytest.mark.parametrize(
+    ("query", "now"),
+    [
+        ("are people converting to windows 11", True),
+        ("windows 11 market share", True),
+        ("are people allergic to cats", False),
+        ("are people living on mars", False),
+        ("is it raining", False),
+    ],
+)
+def test_trends_are_about_now(query, now):
+    assert asks_about_now(query) is now
+
+
+def test_weather_day():
+    assert weather_day("will it rain in Boston tomorrow?", TODAY) == date(2026, 12, 28)
+    assert weather_day("will it rain in Boston?", TODAY) is None
+    assert weather_day("who won yesterday", TODAY) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "named"),
+    [
+        ("Monday, December 28: rain", True),
+        ("28 Dec 2026", True),
+        ("2026-12-28", True),
+        ("Dec. 28th, 2026", True),
+        ("December 28, 2024", False),
+        ("Rain tomorrow", False),
+        ("December 2", False),
+        ("December 27", False),
+    ],
+)
+def test_names_day(text, named):
+    assert names_day({"snippet": text}, date(2026, 12, 28)) is named

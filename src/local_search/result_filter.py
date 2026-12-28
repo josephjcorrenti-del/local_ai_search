@@ -18,6 +18,8 @@ cached, so discovery and Tavily are held to the same rules:
   ``/s?k=linux+laptop``) is a list of product names and prices for some
   other query, not evidence; its product pages are kept
   (``SEARCH_PAGE_RULES``)
+* lists of meanings: "Presidential pets may refer to: ..." names other
+  pages and says nothing itself
 * same site: at most ``max_per_site`` results from one site (host, without
   "www."), in result order. Four of five Tavily results for "What is the
   longest day of the year?" were near-copies from cgaa.org.
@@ -28,6 +30,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+import re
 from urllib.parse import parse_qs, urlsplit
 
 from local_search.provider_contract import SearchProviderResult
@@ -69,6 +72,7 @@ NON_LATIN_LIMIT = 0.3
 
 REASON_EXCLUDED_DOMAIN = "excluded_domain"
 REASON_NON_LATIN = "non_latin_script"
+REASON_MEANINGS_LIST = "meanings_list"
 REASON_NOT_RELEVANT = "not_relevant"
 REASON_SAME_SITE = "same_site"
 REASON_SEARCH_PAGE = "search_page"
@@ -140,6 +144,18 @@ def search_page(url: str) -> bool:
     return False
 
 
+_MEANINGS_LIST = re.compile(r"^[^.!?\n]{1,80}\bmay (also )?refer to\b", re.IGNORECASE)
+
+
+def meanings_list(result: SearchProviderResult) -> bool:
+    """True for a page that only lists what a name can mean.
+
+    Wikipedia flags most of these itself; "Presidential pets", a set index
+    page, carries no flag (2026-12-27).
+    """
+    return bool(_MEANINGS_LIST.search(result.snippet.strip()))
+
+
 def domain_demoted(url: str, domains: Iterable[str]) -> bool:
     """True when the URL's host is a demoted domain or one of its subdomains."""
     return domain_excluded(url, domains)
@@ -178,6 +194,8 @@ def results_filter(
             reason = REASON_EXCLUDED_DOMAIN
         elif search_page(result.url):
             reason = REASON_SEARCH_PAGE
+        elif meanings_list(result):
+            reason = REASON_MEANINGS_LIST
         elif check_script and (
             non_latin_share(f"{result.title} {result.snippet}") > NON_LATIN_LIMIT
         ):

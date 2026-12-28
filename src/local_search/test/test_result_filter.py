@@ -4,6 +4,17 @@ from local_search.provider_contract import SearchProviderResult
 from local_search.result_filter import ResultFilterSettings, results_filter
 
 
+def test_lists_of_meanings_are_dropped():
+    def kept(snippet):
+        result = SearchProviderResult(
+            title="Presidential pets", url="https://en.wikipedia.org/wiki/P", snippet=snippet
+        )
+        return bool(results_filter("presidential pets", [result], ResultFilterSettings()).kept)
+
+    assert not kept("Presidential pets may refer to: United States presidential pets")
+    assert kept("Presidential pets are animals. The term may refer to dogs.")
+
+
 def test_shop_search_pages_are_dropped_but_product_pages_kept():
     from local_search.result_filter import REASON_SEARCH_PAGE, search_page
 

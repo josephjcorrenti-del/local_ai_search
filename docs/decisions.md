@@ -1609,3 +1609,52 @@ The overnight decisions stand: 3 sources and temperature 0 still score lower.
 Four questions were added to tell settled facts from opinions: the sides of
 a square, the best pie, tabs or spaces, and whether a hot dog is a sandwich.
 Their fact checks count once a person confirms them.
+
+## 2026-12-28 - Settled facts, opinions and conflicting sources
+
+A settled question gets one plain answer, a matter of opinion every main
+view, and differing figures each with its source. As elsewhere, notes next
+to the question and code do this, not general rules:
+
+- **Opinions** ("best", "better", or a yes/no question that two sites call
+  debated): list each view with its holder. When the answer does not open by
+  saying it is a matter of opinion (3 of 4 answers on the best pie), code
+  adds that line.
+- **Counts** ("how many"): when sites give different figures, their sentences
+  are quoted next to the question.
+- **Dates**: trends ("are people converting to ...") are questions about now;
+  undated sources are named, and old figures are called old.
+- **Weather for a day**: only sources that give that day's date are used.
+  Without one, a fixed answer says so and the model is not asked. Pages with
+  a live forecast but no date are lost too.
+- "X may refer to" pages are dropped from search results.
+
+Old and new code back to back on the same sources, 4 rounds, for the 8 of 33
+questions whose prompt changed (the other 25 prompts are byte for byte the
+same):
+
+| | Old facts | New facts | Old forbidden | New forbidden |
+|---|---|---|---|---|
+| presidents' pets | 0/8 | 4/8 | 6 | 0 |
+| Boston weather | 0/4 | 4/4 | 0 | 0 |
+| Windows 11 | 3/8 | 5/8 | 3 | 1 |
+| bitcoin price | 4/8 | 5/8 | 0 | 0 |
+| latest Python | 4/4 | 4/4 | 0 | 0 |
+| three opinion questions (checks unconfirmed) | 25/32 | 29/32 | 0 | 0 |
+
+The opinion line was added after that run and changes no prompt; the 29
+counts it (26 without). The gain there is small in facts; the answers read
+differently: no more "consensus" on pecan.
+
+Tried and rejected:
+
+- "End with the facts the sources agree on": one writer's opinion was listed
+  as an agreed fact. "Facts:" with source numbers came out empty. The 3B
+  model cannot separate fact from opinion within a page.
+- naming every source next to the question: right numbers, but the answer
+  became a list of sources instead of views.
+- quoting figures for "how tall", "how long": for Mount Everest it quoted
+  the distance to the sea and a boiling point.
+
+Still wrong at times: arithmetic of its own ("43 out of 45"), the undated
+0.21% survey (1 of 4), and views credited to the wrong source.
