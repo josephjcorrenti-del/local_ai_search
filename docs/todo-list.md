@@ -1,5 +1,17 @@
 # local_ai_search TODO
 
+## Now
+
+The short list, reviewed 2026-12-28. Details are in the sections below.
+
+1. Web UI step 4: progress and cancel. Then step 5: sessions and workspaces.
+2. Joe: confirm six evaluation questions, so they count.
+3. Joe: decide who owns prompt construction (decisions, 2026-12-21 Package
+   responsibility split). Phase 2.3.0.2 waits for it.
+4. Joe: accept or revise the three proposed decisions of 2026-12-21.
+5. Before opening the API to the network: decide on authentication.
+6. About 2026-12-30: review the Tavily rate.
+
 ## Bootstrap
 
 - [x] create `~/local_ai_search` repo
@@ -148,8 +160,8 @@
 
 - [x] decide local API stack
 - [x] define API contract before frontend
-- [ ] expose status endpoint (currently hardcoded; see Cleanup)
-- [ ] expose config endpoint (currently returns {}; see Cleanup)
+- [x] expose status endpoint (currently hardcoded; see Cleanup) (merged into: Cleanup)
+- [x] expose config endpoint (currently returns {}; see Cleanup) (merged into: Cleanup)
 - [x] expose query endpoint
 - [x] expose ai-only mode
 - [x] expose web-only mode
@@ -163,7 +175,7 @@
 - [x] render web_only as search
 - [x] render ai_only/integrated as conversation
 - [x] make raw response optional
-- [ ] remove old inline HTML (still served at /api/v1/; see Cleanup)
+- [x] remove old inline HTML (still served at /api/v1/; see Cleanup) (merged into: Cleanup)
 - [x] remove results
 - [x] add minimal styling
 - [x] document GUI/API boundary
@@ -174,7 +186,7 @@
 - [x] improve evidence prompt
 - [x] unify CLI and API integrated pipeline
 - [x] define evidence source types
-- [ ] expose retrieved/used/displayed counts (API always returns accounting = None)
+- [x] expose retrieved/used/displayed counts (API always returns accounting = None) (merged into: Must fix, accounting)
 - [x] inspect local_ai workspace contract
 
 #### Session and intent foundation
@@ -231,7 +243,7 @@
 - [x] convert successful provider results into existing web artifacts
 - [x] index and cache successful provider results
 - [ ] evaluate Tavily result quality, privacy, quota use, and reliability
-- [ ] retain Exa as the next provider candidate if Tavily is unsuitable
+- [x] retain Exa as the next provider candidate if Tavily is unsuitable (done: Exa runs beside Tavily since 2026-12-24)
 
 ##### Retrieval resilience
 
@@ -263,7 +275,7 @@
 - [x] support uncertainty/competing-evidence language
 - [x] verify local_ai uses the current monorepo runtime data directory
 - [x] render evidence references as clickable source links
-- [ ] render deterministic evidence summary after answer
+- [x] render deterministic evidence summary after answer (done: CLI source list; web UI summary line, 2026-12-28)
 
 #### Inline evidence references
 
@@ -278,9 +290,9 @@
 #### Quality validation
 
 - [x] add deterministic integrated prompt_builder quality tests
-- [ ] prevent duplicate query submission
+- [x] prevent duplicate query submission (done: 2026-12-28, the Ask button is off while a question runs)
 - [x] detect standalone topic changes and exclude unrelated session context (integrated answers; `local_ai.session_relevance`, `--history auto`)
-- [ ] decide whether `--ai-only` and the GUI should also use `--history auto` (interactive coding follow-ups such as "now in javascript" share no words with the previous question)
+- [ ] decide whether `--ai-only` (CLI and GUI) should also use `--history auto`; integrated GUI questions already do (interactive coding follow-ups such as "now in javascript" share no words with the previous question)
 - [ ] add an integrated regression test proving Python/Go context does not contaminate a new art question
 - [x] separate session persistence from session-context inclusion
 - [x] add regression coverage proving excluded session context does not prevent the current turn from being persisted
@@ -296,7 +308,7 @@ Per Phase 2.3.0.2, this behavior will be implemented in `local_ai`.
 - [ ] build a temporary context-resolved retrieval query when a follow-up needs search
 - [ ] decide whether retrieval is needed after resolving the follow-up's meaning
 - [ ] give the answer model both session context and any retrieved evidence
-- [ ] persist only the original user message and final answer in session history
+- [ ] persist only the original user message and final answer in session history (since 2026-12-28 the corrected answer is saved; a question with corrected spelling is still saved in its corrected form)
 - [ ] avoid attaching short follow-ups to stale or unrelated session context
 (multi-turn regression tests tracked in Phase 2.3.0.2 – Validate the boundary)
 
@@ -318,8 +330,8 @@ Per Phase 2.3.0.2, this behavior will be implemented in `local_ai`.
 - [x] define one structured API error contract
 - [x] make frontend API request handling consistent
 - [x] prepare API routes for shared request logging
-- [ ] define bounded API request logging
-- [ ] reuse structured backend logging for API requests
+- [x] define bounded API request logging (done: 2026-12-28, path, status and time only)
+- [x] reuse structured backend logging for API requests (done: 2026-12-28)
 - [x] add API consistency contract tests
 
 #### Backend / middleware ownership
@@ -420,7 +432,7 @@ Per Phase 2.3.0.2, this behavior will be implemented in `local_ai`.
 - [ ] keep mode selection and package-call sequencing in `local_ai_search`
 - [ ] keep evidence contract validation at the integration boundary
 - [ ] keep evidence accounting and API response shaping in `local_ai_search`
-- [ ] replace direct `local_ai` and `local_search` internal imports with adapter operations
+- [ ] replace direct `local_ai` and `local_search` internal imports with adapter operations (2026-12-28: 8 modules, among them the new `answer_record.py`)
 - [ ] remove duplicate or obsolete intent and evidence paths
 - [ ] ensure selected session, workspace, filesystem, and web inputs reach the correct owner
 - [ ] preserve the existing public CLI, API, and frontend contracts
@@ -439,10 +451,10 @@ Per Phase 2.3.0.2, this behavior will be implemented in `local_ai`.
 ### Phase 2.3.1 – Results quality in GUI
 
 - [x] expose session selection/input in GUI
-- [ ] apply intent gate behavior to GUI queries
-- [ ] display when retrieval was skipped
+- [x] apply intent gate behavior to GUI queries (done: checked 2026-12-28)
+- [x] display when retrieval was skipped (done: 2026-12-28, "From the model's own knowledge")
 - [x] show web retrieval status, coverage, and freshness warnings from the API `retrieval` field in the GUI (coverage through its warnings; 2026-12-28)
-- [ ] display insufficient conversational context clearly
+- [x] display insufficient conversational context clearly (done: 2026-12-28)
 - [x] expose workspace selection/input in GUI
 - [ ] display workspace/session evidence in evidence summary
 - [ ] display more search results
@@ -465,7 +477,7 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [x] reuse cached results by default and cap Tavily credits per evaluation run
 - [ ] define the rubric's "evidence relevance" field on the same 0/1/2 scale as the other categories
 - [ ] add an answer evaluation run that scores answers with the answer quality rubric and stores each run in the comparison record
-- [ ] record a baseline before changing retrieval, sources, evidence shaping, or the model
+- [x] record a baseline before changing retrieval, sources, evidence shaping, or the model (done: several; see the records below)
 - [ ] compare local/search/AI output quality using the evaluation set (moved from Quality validation)
 
 #### Evidence sufficiency
@@ -493,17 +505,17 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [x] compare `qwen2.5-coder:3b` with general-purpose models of similar size before changing `chat_model` (3 questions × 2 rounds, same evidence; `qwen2.5:3b` chosen, see decision 2026-12-22 Chat model)
 - [x] repeat the model comparison on the full evaluation set, with expected facts per question, as an `eval-answers` command (`local-ai-search eval-answers`; checks in `evaluation/answer_checks.json`)
 - [ ] confirm `ck3-putin-character` (start dates, playable Rus' rulers) on the CK3 wiki, then add its fact checks
-- [ ] baseline `answers_20261222161651` (qwen2.5:3b, 26 questions, 2 rounds, after the empty-evidence fix and the added checks): facts 60/94 (64%), 5 forbidden claims (presidents count x2, chmod 600 shown as `drwxr-x---`, a guessed breakfast, star schema said to use less storage), 1 answer with invalid citations, 6 opening by repeating the question, 10 questions inconsistent between rounds, median 12.5 s. Compare later changes with `--evidence-from` this run
-- [ ] baseline with fresh searches after combining, ranking, the site cap, the cgaa.org block, spelling and refiltering (`answers_20261223223135`, 28 questions, 15 Tavily credits): facts 83/102 (81%, was 74), 4 forbidden claims (presidents exact count x2, star schema storage x2; the credit card order is gone), 5 questions inconsistent, median 9.8 s. Gains: debt snowball, sqlite, pride and prejudice, ollama vs llama.cpp, coffee. Thin evidence left: ck3 (0, every word required), windows-11 (1, Tavily's results all filtered), false-premise-mars (2)
+- record: baseline `answers_20261222161651` (qwen2.5:3b, 26 questions, 2 rounds, after the empty-evidence fix and the added checks): facts 60/94 (64%), 5 forbidden claims (presidents count x2, chmod 600 shown as `drwxr-x---`, a guessed breakfast, star schema said to use less storage), 1 answer with invalid citations, 6 opening by repeating the question, 10 questions inconsistent between rounds, median 12.5 s. Compare later changes with `--evidence-from` this run
+- record: baseline with fresh searches after combining, ranking, the site cap, the cgaa.org block, spelling and refiltering (`answers_20261223223135`, 28 questions, 15 Tavily credits): facts 83/102 (81%, was 74), 4 forbidden claims (presidents exact count x2, star schema storage x2; the credit card order is gone), 5 questions inconsistent, median 9.8 s. Gains: debt snowball, sqlite, pride and prejudice, ollama vs llama.cpp, coffee. Thin evidence left: ck3 (0, every word required), windows-11 (1, Tavily's results all filtered), false-premise-mars (2)
 - [x] eval credit count: it reported 1 credit for a run that spent 15 ("discovery+tavily" and all-filtered searches were not counted); local_search now reports `paid_searches` from its provider attempts
-- [ ] baseline after the relevance fix and intent gate (`answers_20261223125143`, 28 questions, fresh evidence from cache, 0 credits): facts 74/102 (73%), 5 forbidden claims (presidents count, credit card order x2, star schema storage x2), 2 questions inconsistent, median 8.4 s. Same checks on the run before the intent gate (`answers_20261223123755`): facts 75/102, 8 forbidden (including a breakfast taken from a recipe page), 7 inconsistent, median 10.6 s. Evidence was reused from the 24-hour cache, so combining providers (min_results 5) is not measured yet
-- [ ] new baseline after the evidence prompt (`answers_20261222171641`): facts 69/94 (73%), 6 answers with forbidden claims, 0 invalid citations, 21 uncited evidence, 3 repeating the question, 0 refusals, 7 inconsistent, median 8.2 s. Forbidden claims vary by about 2 answers between identical runs; use `--rounds 3` or more before reading a change in them
+- record: baseline after the relevance fix and intent gate (`answers_20261223125143`, 28 questions, fresh evidence from cache, 0 credits): facts 74/102 (73%), 5 forbidden claims (presidents count, credit card order x2, star schema storage x2), 2 questions inconsistent, median 8.4 s. Same checks on the run before the intent gate (`answers_20261223123755`): facts 75/102, 8 forbidden (including a breakfast taken from a recipe page), 7 inconsistent, median 10.6 s. Evidence was reused from the 24-hour cache, so combining providers (min_results 5) is not measured yet
+- record: new baseline after the evidence prompt (`answers_20261222171641`): facts 69/94 (73%), 6 answers with forbidden claims, 0 invalid citations, 21 uncited evidence, 3 repeating the question, 0 refusals, 7 inconsistent, median 8.2 s. Forbidden claims vary by about 2 answers between identical runs; use `--rounds 3` or more before reading a change in them
 - [ ] the credit card answer does interest arithmetic despite the rule against it, and orders the $500 card first
 - [x] answers cite [1] when there is no evidence (CK3, 2026-12-22): the no-sources prompt forbids [n], and `local_ai` removes any [n] outside the evidence ranks
 - [ ] off-topic evidence passes relevance on a shared name: "How do you use an abacus?" kept pages about an IT company named Abacus, and the answer cited one for an abacus step
 - [x] relevance requires every word of short topic groups and ignores measure words (high, far, long); seeds pass the evidence rule; links need the topic words. Hand-labeled results (`evaluation/relevance_labels.json`): junk kept 48 -> 31 of 52, good kept 80 -> 78 of 82. Live (`retrieval_20261223113907`, 7 credits): cat-jump now answers from five cat-jumping pages
 - [x] one page read error suspends discovery for every following question (fixed: a connection cut mid-page is now a page fetch error): an `IncompleteRead` on a weather page marked discovery as a provider failure, and the next six evaluation questions skipped it. A single page failure should not count as a provider outage
-- [ ] the AND rule costs synonyms: "are people converting to windows 11" now keeps 1 result (pages say "adopting" or "moving")
+- [x] the AND rule costs synonyms: "are people converting to windows 11" now keeps 1 result (pages say "adopting" or "moving") (done: title rule of 2026-12-24 keeps 7 of 7 good labeled Windows 11 pages)
 - [ ] words cannot separate a name collision: with good abacus pages now indexed, discovery returns two abacus guides and one goabacus.com IT page. Candidates: a small-model relevance check, or down-ranking sites whose other pages are off topic
 - [x] combine providers' results up to 5 (`min_results = 5`): "What are popular linux distros for gaming?" stopped at two discovery results (a market-share page and a mobile-distro release note) and never asked Tavily
 - [x] correct misspelled words before a web search (`local_ai_search/spelling.py`, `local-ai spell`): "how hihg can a cat jmup?" is searched as "how high can a cat jump?"
@@ -521,7 +533,7 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [ ] final cleanup: `local-search` result output shows internal fields (score, source, document_id, source_id, raw_ref, chunk_id, chunk_index); show only number, title, URL, and snippet by default, and the rest behind a flag
 - [ ] `local-search "<question>"` (index search) lists every indexed page that matches the words, including junk saved before the relevance fix (the cat stock photos, ranks 6-9 on 2026-12-23); it does not apply the relevance rule. Decide whether it should, or whether old junk should be purged from the index
 - [ ] Latin-script pages in another language pass the script check (a Polish robots.txt guide); consider a language check on snippets
-- [ ] with no evidence the model invents game facts (CK3: "Vladimir Putin is a playable ruler in EU4"); the sub-question search design should find real sources for it
+- [x] with no evidence the model invents game facts (CK3: "Vladimir Putin is a playable ruler in EU4"); the sub-question search design should find real sources for it (done: 2026-12-27, with nothing found the model is not asked)
 - [ ] the model adds wrong details to correct evidence: Demon Slayer "tasty" (Umai!) is Kyojuro Rengoku, answered as "Rengoku Kageyama, also known as Master Kage"; Rust hello world said to compile a single file with `cargo run` (that needs a Cargo project; `rustc hello.rs` compiles one file)
 - [x] code requests ("Can you write hello world in rust?") go to web search and the answer opens by describing an irrelevant source; decide whether the intent gate should answer code requests from the model (route `model_knowledge`: no search, no sources)
 - [x] personal questions ("what did I eat for breakfast yesterday?") went to web search because "yesterday" counted as a freshness word; they now take the `model_knowledge` route, checked before freshness words
@@ -549,7 +561,7 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [x] answer date questions ("what is today?") from the clock like `about_app`; the search reused a cached Bitcoin-price result for "today" (related-cache match on a time word), and the right date came from a source by luck (done 2026-12-27: `about_app` route)
   - 2026-12-27: no longer reuses the Bitcoin pages; now answers with definitions of the word "today"
 - [ ] fit more sources in the evidence limit (now 8000 characters): shorter cut per source, or keep each source's passages that match the question rather than its first text
-- [ ] put relative dates ("yesterday", "today", "last night") into the search as real dates, tell the model today's date, and use Tavily's news topic with a time range for time-critical questions: "Did the Eagles win yesterday?" got October's Cowboys 38-21 Eagles and the model said the Eagles won
+- [ ] put relative dates ("yesterday", "today", "last night") into the search as real dates, tell the model today's date, and use Tavily's news topic with a time range for time-critical questions: "Did the Eagles win yesterday?" got October's Cowboys 38-21 Eagles and the model said the Eagles won (partly done 2026-12-27: the model is told the dates; the search still uses the words)
   - 2026-12-27: the prompt now gives the real date; the search words and the news time range are still open
 - [x] answer questions about the assistant ("What ai model are you running?") from its settings, without a search (`about_app` route)
 - [x] when a place name is ambiguous, prefer or ask about the likelier place: "How far is Pittsburg from DC?" answered for Pittsburg, Kansas (1,038 miles, cited to a page without the distance) where Pittsburgh, PA was meant
@@ -564,10 +576,10 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [ ] the "what is the capital of mars?" answer ended with a stray "[4] [5]" line: drop citation-only lines in the citation cleanup
 - [x] "How far is Pittsburgh from DC?" was answered from saved Pittsburg, California pages: saved pages are reused only for the same question in other words (2026-12-27)
 - [x] "Pittsburg" sometimes suggested California: Wikipedia page views were read only in part (2026-12-27)
-- [ ] baseline `answers_20261227132323` (29 questions, first full seeded run, 20 Tavily credits): facts 81/106 (76%), 2 forbidden, 0 invalid citations, 1 uncited, median 7.65 s. Reuse it with `--evidence-from`
+- record: baseline `answers_20261227132323` (29 questions, first full seeded run, 20 Tavily credits): facts 81/106 (76%), 2 forbidden, 0 invalid citations, 1 uncited, median 7.65 s. Reuse it with `--evidence-from`
 - [x] old evidence stated as current: "latest stable python release" answered 3.13.5 from a July 2025 page while source 1 said 3.15; Windows 11 adoption given as 0.21% from an undated old survey. Give the model today's date and source dates (done 2026-12-27: `source_dates.py` drops outdated sources for questions about now)
 - [x] add fact checks for the 6 evaluation questions without any (world-cup-2026-final, latest-python-release, windows-11-adoption, bitcoin-price, local-weather, ck3-putin-character): wrong answers there do not lower the score (done 2026-12-27: plus a forbidden claim for the Mars governor)
-- [ ] same name across fiction and reality: "why are the NCR so incompetent?" mixed NCR the company with the Fallout faction; the ambiguity check skips abbreviations
+- [x] same name across fiction and reality: "why are the NCR so incompetent?" mixed NCR the company with the Fallout faction; the ambiguity check skips abbreviations (merged into: ambiguous names the check misses)
 
 ### Phase 2.4 – Geek tabs
 - [ ] adjustable config
@@ -586,8 +598,8 @@ Evidence sufficiency, Source quality, Evidence for small models
 
 ### Other enhancements
 - [ ] make code copyable
-- [ ] add a viewable history
-- [ ] delete history
+- [x] add a viewable history (done: 2026-12-28, reopened sessions show everything)
+- [x] delete history (merged into: web UI step 5)
 - [ ] decide DuckDuckGo/fallback role
 - [ ] change http://192.168.1.60:8765/search/ to something that can be remembered
 
@@ -603,23 +615,23 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [ ] create/use chat summary for performance
 - [ ] verify local ai search uses default session
 - [ ] verify local ai acts like local ai search 
-- [ ] improve frontend navigation editing and resource organization
-- [ ] support assigning or moving sessions into workspaces through an intuitive UI
+- [x] improve frontend navigation editing and resource organization (merged into: web UI step 5)
+- [x] support assigning or moving sessions into workspaces through an intuitive UI (merged into: web UI step 5)
 - [ ] define initial chat behavior when the app opens without a selected session
 - [ ] decide whether the first message uses the default session, creates a new session, or prompts for a session
-- [ ] improve session and workspace creation UX
+- [x] improve session and workspace creation UX (merged into: web UI step 5)
 - [ ] make it clear where a newly created session or workspace appears
-- [ ] replace bulky prompt-based creation flows with an integrated frontend interaction
-- [ ] need to be able to stop an ai search 
+- [x] replace bulky prompt-based creation flows with an integrated frontend interaction (merged into: web UI step 5)
+- [x] need to be able to stop an ai search  (merged into: web UI step 4)
 - [ ] add easy startup and installation for Ollama, and the web server
 - [ ] get Hermes working with config-backed partial GPU offload
 
 ### Session lifecycle and explicit creation
 
 - [ ] add a first-class `session_create()` operation to `local_ai`
-- [ ] keep session-name normalization and storage validation owned by `local_ai`
+- [x] keep session-name normalization and storage validation owned by `local_ai` (done: checked 2026-12-28)
 - [ ] inspect supported filesystem constraints before defining invalid characters
-- [ ] trim session names before validation and duplicate checks
+- [x] trim session names before validation and duplicate checks (done: checked 2026-12-28)
 - [ ] preserve case-sensitive, globally unique session names
 - [ ] reserve only the exact configured default-session name
 - [ ] persist explicitly created empty sessions with existing session metadata
@@ -660,18 +672,18 @@ Evidence sufficiency, Source quality, Evidence for small models
 - [ ] summarize oversized or older terminal output and conversation history
 - [ ] retain original session messages and files so omitted details remain retrievable
 - [ ] allocate context by measured size or tokens instead of message count alone
-- [ ] keep the configured 4,000-character retrieved-evidence budget separate from conversation-history limits
+- [ ] keep the configured 8,000-character retrieved-evidence budget separate from conversation-history limits
 - [ ] reserve context capacity for the current question and generated answer
 - [ ] report which sources were included verbatim, summarized, retrieved, or omitted
 - [ ] add deterministic tests for priority, budgeting, conflict resolution, and oversized session content
 
 ### Must fix
-[x] decide whether web/dist is committed or built: committed, and included in the Python package, so a fresh clone serves without Node (see decision 2026-12-21 Commit the built frontend)
-[x] if not committed: serve the frontend only when web/dist exists and print a build hint otherwise (not needed: web/dist is committed; test_web_dist.py fails if it is missing)
-[x] validate session names in local_ai (per Session lifecycle ownership) so /api/v1/sessions/{session_name} and session file paths cannot traverse outside the sessions directory
-[ ] populate accounting in API query responses (the frontend renders it; the API always returns None)
-[x] bind `local-ai-search serve` to 127.0.0.1 by default and make host configurable (`[api] host`/`port`, `serve --host/--port`; warns when not loopback)
-[ ] decide whether the local API needs authentication when bound beyond localhost
+- [x] decide whether web/dist is committed or built: committed, and included in the Python package, so a fresh clone serves without Node (see decision 2026-12-21 Commit the built frontend)
+- [x] if not committed: serve the frontend only when web/dist exists and print a build hint otherwise (not needed: web/dist is committed; test_web_dist.py fails if it is missing)
+- [x] validate session names in local_ai (per Session lifecycle ownership) so /api/v1/sessions/{session_name} and session file paths cannot traverse outside the sessions directory
+- [ ] fill in or remove `accounting` in API query responses: always None, and the frontend no longer uses it
+- [x] bind `local-ai-search serve` to 127.0.0.1 by default and make host configurable (`[api] host`/`port`, `serve --host/--port`; warns when not loopback)
+- [ ] decide whether the local API needs authentication when bound beyond localhost
 
 ### Search cleanup (found in the 2026-12-22 model comparison)
 - [x] discovery snippets: keep a passage (several lines, up to the evidence budget), not one line of at most 400 characters, and score lines without the title. Scored with the title, every line ties when the title matches the question, so the first line wins: the Minecraft evidence was "Dig Minecraft" and "Skip to main content" (409 characters from five pages of about 9,000)
@@ -695,7 +707,7 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [ ] set generation options explicitly: a low temperature for evidence answers (done: `evidence_temperature = 0.2`) and `num_ctx` sized to the GPU (`phi3:mini` spilled KV cache to the CPU at Ollama's default)
 - [ ] thinking models: `qwen3:4b` gave the best answers but took 33-49 s, and with `think: false` it wrote its reasoning into the answer on Ollama 0.15.2. Stay with non-thinking models, or strip reasoning, until Ollama handles it
 - [ ] `local-ai doctor` checks that the chat model is listed, not that it loads: run a one-token generation. On a 4 GB GPU, Ollama 0.15.2 can put every layer on the GPU, fail to allocate compute buffers, and segfault ("llama runner process has terminated: exit status 2"); doctor should say so and suggest `OLLAMA_GPU_OVERHEAD` or fewer GPU layers
-- [ ] map Ollama's "llama runner process has terminated" error to a readable message instead of a traceback from local-ai-search
+- [ ] map Ollama's "llama runner process has terminated" error to a readable message instead of a traceback from local-ai-search (the API does this since 2026-12-28; the CLI does not)
 - [ ] local-ai-search calls `local-ai` as a subprocess and parses its stdout; calling `chat_answer_get` in-process would remove the stdout contract and the subprocess cost
 
 ### Cleanup
@@ -710,17 +722,17 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [ ] remove or implement empty local_search stubs: documents.py, query.py, ranking.py
 - [ ] implement real /api/v1/status checks instead of hardcoded values
 - [ ] implement /api/v1/config or remove it
-- [ ] remove the no-op API middleware or give it a purpose
+- [x] remove the no-op API middleware or give it a purpose (done: 2026-12-28, it logs requests)
 - [ ] remove the legacy inline HTML page at /api/v1/
 - [x] count title and URL against the evidence budget in artifact_evidence_get so evidence_max_chars is a hard cap
 - [x] block localhost and private-network addresses in web_page_fetch before exposing URL fetching through the API
 - [ ] add .idea/ to .gitignore and remove it from the repo
-- [ ] test_api.py has duplicate test_api_query_contract names
-- [ ] test_prompt_builder.py appears to have nested tests under test_run_query_uses_build_prompt
+- [x] test_api.py has duplicate test_api_query_contract names (done: checked 2026-12-28)
+- [x] test_prompt_builder.py appears to have nested tests under test_run_query_uses_build_prompt (done: checked 2026-12-28)
 - [x] sub-question search built behind `[integration] sub_questions` (`docs/sub-question-search.md`; `local-ai plan`, `sub_questions.py`): windows-11 went from 1 source to 5
 - [ ] measure sub-question search with `eval-answers` (step 3; credit cap about 25): thin questions should gain sources and facts, the others should not change
-- [ ] eval `answers_20261224131332` (after sub-questions, the discovery limit, the same-name rule; 4 credits, cap 25): facts 80/102 (was 83), 4 forbidden, 26 uncited (was 19), median 13.2 s (was 9.8). It measured little: 24 of 28 questions reused yesterday's cached evidence, and only windows-11 was split (1 -> 5 sources; it has no fact checks). The fact changes are on identical evidence (debt -1, tcp -2, robots -2, credit card -1; sqlite, ollama, oak logs +1), so they are answer variation or the prompt change, not search. To measure splitting: add thin questions with fact checks (the franchise riddle; windows-11 checks) and rerun them with `--id`, fresh
-- [ ] thin questions, splitting on vs off (3 rounds each, cached evidence, 0 credits; `answers_20261224132327` on, `answers_20261224132434` off): franchise-winter-coming 3/6 facts on (Game of Thrones named every round, but Star Trek too, from winteriscoming.net news pages) vs 0/6 off (the model invented the Dallas Mavericks); windows-11 on gives the market-share rise from five sources, off says people don't want Windows 11 from one Dell article (not scored: the question is unconfirmed, so its fact checks do not run); false-premise-mars not split (3 sources) and answers "Paul Bremer" from the For All Mankind wiki both ways; ck3 plan dropped both ways
+- record: eval `answers_20261224131332` (after sub-questions, the discovery limit, the same-name rule; 4 credits, cap 25): facts 80/102 (was 83), 4 forbidden, 26 uncited (was 19), median 13.2 s (was 9.8). It measured little: 24 of 28 questions reused yesterday's cached evidence, and only windows-11 was split (1 -> 5 sources; it has no fact checks). The fact changes are on identical evidence (debt -1, tcp -2, robots -2, credit card -1; sqlite, ollama, oak logs +1), so they are answer variation or the prompt change, not search. To measure splitting: add thin questions with fact checks (the franchise riddle; windows-11 checks) and rerun them with `--id`, fresh
+- record: thin questions, splitting on vs off (3 rounds each, cached evidence, 0 credits; `answers_20261224132327` on, `answers_20261224132434` off): franchise-winter-coming 3/6 facts on (Game of Thrones named every round, but Star Trek too, from winteriscoming.net news pages) vs 0/6 off (the model invented the Dallas Mavericks); windows-11 on gives the market-share rise from five sources, off says people don't want Windows 11 from one Dell article (not scored: the question is unconfirmed, so its fact checks do not run); false-premise-mars not split (3 sources) and answers "Paul Bremer" from the For All Mankind wiki both ways; ck3 plan dropped both ways
 - [ ] answers grew longer and slower on the same evidence: median 716 chars (was 544) at 56 chars/s (was 70). Ollama holds 1.8 of qwen2.5:3b's 2.6 GB on the GPU (context 4096); the rest runs on the CPU. Check whether the same-name rule lengthens answers, and whether the GPU overhead setting can shrink so the whole model fits
 - [ ] sub-searches are slow: each runs discovery's crawl ("Windows 11 adoption rate" 28.7 s; the answer took 55 s against the agreed +5-20 s). Discovery now stops at `discovery_max_seconds` (15, was 30 and could overrun by a request timeout); three sub-searches can still add 45 s. Measure in step 3; other options: skip discovery for sub-searches (more credits), or crawl once for all of them
 - [ ] watch Tavily credits after the shorter discovery limit: pages discovery would have found in 15-30 s (15 of 82 kept pages in the logs) are now left to Tavily
@@ -741,15 +753,17 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [ ] the sub-question trigger counts sources, not relevant ones: "who was the first governor of the mars colony?" had 3 sources (For All Mankind wiki, ancient Rome, a blog) and was not split
 - [x] give the model today's date for time-critical questions: "What is the weather in Philadelphia today?" got pages from different days and the prompt has no date (done 2026-12-27: dates for yesterday/today/tomorrow, and today's date with the newest source)
 - [ ] the same page on two country domains (weatherandradar.in, .co.uk) passes the per-site cap
-- [ ] WIP: wikis first (`[retrieval] wiki_first`, `local_search/wikis.py`): early stop at a wiki page that answers the question, topic wikis (Minecraft, Arch), wiki pages about the subject above web pages
+- [x] WIP: wikis first (`[retrieval] wiki_first`, `local_search/wikis.py`): early stop at a wiki page that answers the question, topic wikis (Minecraft, Arch), wiki pages about the subject above web pages (done: 2026-12-28)
 - [x] topic wikis: read the info box (Minecraft lists an item's biomes there; done 2026-12-28)
 - [x] answer checks that contradicted the written expectations (pets, weather, credit cards, SQLite, coffee; done 2026-12-28)
-- [ ] confirm the expected facts of `square-sides`, `best-pie`, `tabs-or-spaces`, `hot-dog-sandwich` (`evaluation/questions.json`)
+- [ ] Joe: confirm the expected facts of `square-sides`, `best-pie`, `tabs-or-spaces`, `hot-dog-sandwich`, `skyrim-mods`, `fastest-8k` (`evaluation/questions.json`); for `fastest-8k`, the current men's record
 - [x] conflicting and undated sources: opinions, differing counts, trends, weather for a day (done 2026-12-28)
 - [x] "best X": read numbered lists, drop other-language Wikipedias (done 2026-12-28)
 - [x] (done 2026-12-28) web UI step 3: save the corrected answer with its sources in the session, show the full history (only recent turns are returned)
 - [ ] web UI step 4: show progress (searching, reading, writing) and let a question be cancelled; the server now finishes an abandoned one
 - [ ] web UI step 5: no pop-up prompts, name sessions from the first question, rename, delete, move to a workspace
+- [ ] opinion answers still leave out a source's view at times (pie: only Uproxx's list, not Grub Street's case for pecan, 2026-12-28)
+- [ ] save "Web results only" searches in the session
 - [x] (done 2026-12-28) a session's history shows the model's words, not the corrected answer (`answer_tidy.py`): the web UI reloads them from the session
 - [x] (done 2026-12-28) when the filter rejects a saved combined search, the related cache can return one provider's saved results instead of searching again (seen with "what is the best pie?", 2026-12-28)
 - [ ] opinion answers: separate facts from opinions (qwen2.5:3b cannot; perhaps with a larger model)

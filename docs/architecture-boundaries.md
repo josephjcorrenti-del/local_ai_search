@@ -29,7 +29,7 @@ GET  /api/v1/status
 GET  /api/v1/config
 GET  /api/v1/navigation
 POST /api/v1/workspaces
-GET  /api/v1/sessions/{session_name}
+GET  /api/v1/sessions/{session_name}   (last 100 messages; ?before=N for earlier)
 POST /api/v1/query
 ```
 
@@ -39,7 +39,7 @@ POST /api/v1/query
 
 "Middleware" here means the backend behind the API (`local_ai_search.api`
 and the packages it calls), not only the HTTP middleware hook in
-`api/middleware.py`, which currently passes requests through unchanged.
+`api/middleware.py`, which logs each request with an id and its time.
 
 The middleware owns:
 
@@ -90,8 +90,9 @@ No client should need to reproduce undocumented middleware behavior.
 * integration contracts
 
 Prompt construction is assigned to `local_ai` (2026-12-21 Package
-responsibility split), but the code still lives in
-`local_ai_search/prompt_builder.py` until that move is done.
+responsibility split), but the code lives in `local_ai_search`
+(`prompt_builder.py`, `source_conflicts.py`, `source_dates.py`,
+`answer_tidy.py`). Whether to move it is an open question in that decision.
 
 The frontend owns presentation only.
 
@@ -116,7 +117,8 @@ source change:
 ```bash
 cd src/local_ai_search/web
 npm install      # first time only
-npx tsc --noEmit
+npm run check
+npm test
 npm run build
 git add -A dist
 ```

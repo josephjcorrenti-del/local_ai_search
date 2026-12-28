@@ -148,6 +148,11 @@ local_ai_search exists to integrate AI and search. A healthy integration project
 
 ## 2026-06-04 - No hidden retrieval
 
+> Update 2026-12-28: integrated questions search the web without being asked
+> (see Questions answered without a search for the exceptions). Retrieval is
+> still not hidden: the CLI and the web UI list the sources, and
+> `local-ai-search trace` shows each search.
+
 `local_ai_search` must not perform hidden background retrieval.
 
 Search must be explicit.
@@ -414,7 +419,8 @@ The API is versioned under `/api/v1`.
 
 The API must bind to localhost by default.
 
-> Known deviation (2026-12-21): `local-ai-search serve` currently binds `0.0.0.0` so the GUI is reachable on the LAN. Tracked in the todo list under Must fix: default to 127.0.0.1 with a configurable host.
+> Resolved: `serve` bound `0.0.0.0` until 2026-12-21. It now listens on
+> `127.0.0.1`; `[api] host` or `--host` changes that, with a warning.
 
 The frontend is replaceable and should only depend on the API contract.
 
@@ -519,6 +525,10 @@ Reason:
 
 ## 2026-07-15 - Frontend module ownership
 
+> Update 2026-12-28: still plain TypeScript. `trust.ts` holds what the reader is
+> told about sources; `render-*.ts` make the HTML. The files are named
+> `sessions.ts`, `workspaces.ts` and `query-lifecycle.ts`.
+
 The frontend remains plain TypeScript without a framework.
 
 Target responsibilities:
@@ -558,6 +568,10 @@ Examples include trimming session names and applying configured default
 resource names.
 
 ## 2026-07-16 - API logging and diagnostics
+
+> Built 2026-12-28 in `api/middleware.py`: one done or error event per request
+> with id, method, path, status and time. There is no start event, and errors
+> do not carry the id yet.
 
 The API should reuse the existing structured NDJSON logging infrastructure.
 
@@ -716,6 +730,9 @@ web artifact contract before being exposed to `local_ai_search`.
 
 ## 2026-12-21 - In-process adapter boundary
 
+> Status 2026-12-28: not followed yet. Eight modules import `local_ai` or
+> `local_search` directly, among them `answer_record.py`, added that day.
+
 Inside the monorepo, `local_ai_search` may call `local_ai` and `local_search`
 in-process instead of through subprocesses.
 
@@ -733,6 +750,13 @@ Reason:
   are tracked for cleanup in Phase 2.3.0.2
 
 ## 2026-12-21 - Package responsibility split
+
+> Open question (2026-12-28): the code went the other way. Evidence prompts,
+> notes on conflicts and dates, and answer corrections were all built in
+> `local_ai_search` (`prompt_builder.py`, `source_conflicts.py`,
+> `source_dates.py`, `answer_tidy.py`). Citation cleanup, sessions and history
+> are in `local_ai`, as decided. Either move the first group (Phase 2.3.0.2) or
+> change this decision; Joe decides.
 
 * `local_ai` owns all model-facing AI logic: evidence-aware prompt construction,
   uncertainty and competing-evidence instructions, inline references and their
@@ -753,6 +777,10 @@ health checks. The web-provider boundary is kept for future optional providers.
 
 ## 2026-12-21 - Retrieval order and external providers
 
+> Updated by later decisions. The order is now: saved searches, topic wikis and
+> Wikipedia, discovery, then at most one paid search, by Tavily or Exa,
+> whichever has used the smaller share of its budget (2026-12-24, 2026-12-27).
+
 Retrieval prefers, in order:
 
 1. fresh or relevant cached evidence
@@ -763,6 +791,12 @@ Tavily is the first authenticated provider. Exa is the next candidate if Tavily
 is unsuitable. Provider credentials stay outside `config.ini` and Git.
 Historical corpora such as Common Crawl are discovery inputs, never current evidence.
 ## 2026-12-21 - Evidence sufficiency (Proposed)
+
+> Status 2026-12-28, for review. Built: relevance per passage, partial results
+> with a warning, freshness warnings. Changed: with nothing found, the model is
+> not asked and the answer says so (2026-12-27), instead of answering from its
+> own knowledge. Not built: saved partial results are still reused for 24 hours,
+> unless today's filter removes some of them.
 
 Status: proposed for review. Numbers below are starting values to be
 confirmed by the Phase 2.3.2 evaluation set.
@@ -792,6 +826,11 @@ accepted, cached, and turned into an invented answer.
 
 ## 2026-12-21 - Source quality (Proposed)
 
+> Status 2026-12-28, for review. Built: non-Latin scripts and other-language
+> Wikipedias dropped, excluded domains, Quora ranked below others, Wikipedia
+> first among equals. Not built: other languages in Latin script on other sites,
+> Reddit ranked lower, a general preference for primary sources.
+
 Status: proposed for review.
 
 `local_search` owns source-quality rules, configured in `config.ini`, and
@@ -817,6 +856,12 @@ mirrors, Instagram "popular" pages, and Quora threads that small models
 cannot evaluate reliably.
 
 ## 2026-12-21 - Evidence for small models (Proposed)
+
+> Status 2026-12-28, for review. Built: a general-purpose chat model
+> (qwen2.5:3b), few and ranked sources. Learned since: this model follows notes
+> next to the question, not general rules, and what must hold is done in code
+> (2026-12-27, 2026-12-28). Not built: a check that answers agree with the
+> sources they cite.
 
 Status: proposed for review.
 
@@ -1222,6 +1267,8 @@ combined. Titles alone were not used: different articles share titles
 
 ## 2026-12-25 - Evidence stays at 4000 characters
 
+> Superseded 2026-12-26: the limit is 8000.
+
 `evidence_max_chars` (4000) cut two of five sources from the Christmas
 drink and civil war answers, so 4000, 6000 and 8000 were compared with
 `eval-answers --rounds 2 --max-credits 0` (29 questions, same cached
@@ -1511,6 +1558,8 @@ and "stable", no longer count as topics. Labels: 103 of 108 good kept (15
 new from Exa, of which the old rule kept 2) and 37 of 78 junk (was 34).
 
 ## 2026-12-27 - Wikis first, and one good wiki page is enough (WIP)
+
+> Finished 2026-12-28; see Wiki tables, and "who won" can stop at one page.
 
 Wikipedia was searched before the paid providers, but could not end a
 search: five results were wanted, at most two from one site. Now topic
