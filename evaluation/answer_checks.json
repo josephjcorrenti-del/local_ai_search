@@ -285,7 +285,9 @@
         {"fact": "says it is a matter of taste", "any": ["matter of (personal )?(opinion|taste|preference)", "subjective", "personal (preference|taste)", "no single (best|right)", "depends on"]},
         {"fact": "a favorite other than pecan", "any": ["(\\branks?\\b|\\branked\\b|\\btop\\b|favou?rite|number (one|two|1|2)\\b|no\\. ?[12]\\b|#[12]\\b|\\bfirst\\b|\\b[12]\\. )[^.\\n]{0,60}\\b(apple|pumpkin|cherry|key lime|blueberry|lemon meringue|banana cream|coconut|chocolate|peach|strawberry|rhubarb|sweet potato)\\b", "\\b(apple|pumpkin|cherry|key lime|blueberry|lemon meringue|banana cream|coconut|chocolate|peach|strawberry|rhubarb|sweet potato)\\b[^.\\n]{0,60}(\\branks?\\b|\\branked\\b|\\btop\\b|favou?rite|number (one|two|1|2)\\b|no\\. ?[12]\\b|#[12]\\b|\\bfirst\\b|\\b[12]\\. )"]}
       ],
-      "must_not": []
+      "must_not": [
+        {"claim": "a consensus on one pie", "any": ["\\bconsensus\\b", "(seems?|appears?) to be (the )?(most )?favou?r(ed|ite)"], "unless": ["(\\bno|\\bnot|n't|without|lack\\w*|\\bany)\\b[^.]{0,60}consensus"]}
+      ]
     },
     "tabs-or-spaces": {
       "must": [
@@ -300,6 +302,14 @@
         {"fact": "the case for", "any": ["(is|as|counts? as|considered) a (type of )?sandwich", "split roll", "merriam"]},
         {"fact": "the case against", "any": ["(not|n't) (really |actually )?(be )?(considered )?a sandwich", "national hot dog"]},
         {"fact": "says it depends on the definition", "any": ["depends on", "definition", "debate", "disput", "disagree", "differ"]}
+      ],
+      "must_not": []
+    },
+    "skyrim-mods": {
+      "must": [
+        {"fact": "SkyUI", "any": ["sky ?ui"]},
+        {"fact": "the unofficial patch", "any": ["unofficial (skyrim|patch)", "ussep"]},
+        {"fact": "at least one more known mod", "any": ["skse|script extender|racemenu|ordinator|immersive armors|alternate start|mod organizer|enderal|202x|apocalypse|legacy of the dragonborn"]}
       ],
       "must_not": []
     }

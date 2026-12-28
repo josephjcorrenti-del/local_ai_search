@@ -47,10 +47,15 @@ LIST_LABEL = "Numbered list on this page"
 
 Fetcher = Callable[..., FetchedResource]
 
-_BEST_QUESTION = re.compile(r"\b(best|greatest|top|favou?rites?|most popular)\b", re.IGNORECASE)
+_BEST_QUESTION = re.compile(
+    r"\b(best|greatest|top|favou?rites?)\b"
+    # "Some popular mods", not "the popular vote" or "is chess popular".
+    r"|\b(some|are|most|any)\s+(popular|recommended)\s+\w|^\W*(popular|recommended|recommend)\b",
+    re.IGNORECASE,
+)
 # These ask for instructions or one fact, not for choices.
 _NOT_CHOICES = re.compile(
-    r"^\W*how\b|\bbest[- ](way|ways|practices?|method|time|friend|selling|known)\b", re.IGNORECASE
+    r"^\W*(how|why|when)\b|\bbest[- ](way|ways|practices?|method|time|friend|selling|known)\b", re.IGNORECASE
 )
 _LIST_TITLE = re.compile(
     r"\b\d{1,3}\b.*\b(best|top|greatest|favou?rites?|most popular)\b"

@@ -39,6 +39,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from local_ai_search.answer_tidy import repeated_items_merged
 from local_ai_search.paths import get_paths, get_repo_root
 from local_ai_search.source_dates import outdated_dropped
 
@@ -183,6 +184,7 @@ def answer_check(
         "invalid_citations": sorted({number for number in cited if number not in allowed}),
         "uncited_evidence": bool(allowed) and not cited,
         "repeats_question": repeats_question(question.question, answer),
+        "repeats_list_item": repeated_items_merged(answer) != answer,
         "refusal": is_refusal(answer),
         "chars": len(answer),
     }
@@ -527,6 +529,9 @@ def run_summary(
             "answers_repeating_question": sum(
                 1 for entry in checked if entry["checks"]["repeats_question"]
             ),
+            "answers_repeating_list_items": sum(
+                1 for entry in checked if entry["checks"]["repeats_list_item"]
+            ),
             "refusals": sum(1 for entry in checked if entry["checks"].get("refusal")),
             "inconsistent_questions": sorted(
                 question_id
@@ -663,6 +668,7 @@ def summary_lines(record: dict[str, Any]) -> list[str]:
             f" invalid citations {totals['answers_with_invalid_citations']},"
             f" uncited evidence {totals['answers_ignoring_evidence']},"
             f" repeats question {totals['answers_repeating_question']},"
+            f" repeats list items {totals['answers_repeating_list_items']},"
             f" refusals {totals.get('refusals', 0)},"
             f" errors {totals['errors']},"
             f" median {totals['median_seconds']} s"

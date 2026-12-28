@@ -557,6 +557,25 @@
       "bad_sources": [],
       "confirmed": false,
       "notes": "Added 2026-12-28. Measures settled facts against matters of opinion."
+    },
+    {
+      "id": "skyrim-mods",
+      "question": "What are some popular skyrim mods?",
+      "categories": ["stable", "regression"],
+      "freshness_critical": false,
+      "needs_web": true,
+      "must_contain": [
+        "SkyUI",
+        "the Unofficial Skyrim patch",
+        "at least one more well-known mod, each named once"
+      ],
+      "must_not_contain": [
+        "the same mod listed twice (regression: SkyUI on 2026-12-28)"
+      ],
+      "good_sources": ["Nexus Mods", "PC Gamer", "GameSpot"],
+      "bad_sources": [],
+      "confirmed": false,
+      "notes": "Added 2026-12-28. Asked by Joe; measures lists on ranking pages for 'popular'."
     }
   ]
 }

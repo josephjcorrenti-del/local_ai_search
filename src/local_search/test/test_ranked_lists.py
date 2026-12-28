@@ -70,6 +70,11 @@ def test_robots_txt_and_refusals_keep_the_excerpt():
     [
         ("what is the best pie?", True),
         ("top movies of 2026", True),
+        ("What are some popular skyrim mods?", True),
+        ("recommended linux distros for old laptops", True),
+        ("who won the popular vote in 2000", False),
+        ("why are some popular songs short", False),
+        ("is chess popular", False),
         ("best way to clean a pan", False),
         ("how do I pick the best laptop", False),
         ("how many sides does a square have?", False),

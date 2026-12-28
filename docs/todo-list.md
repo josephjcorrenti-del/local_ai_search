@@ -747,6 +747,7 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [ ] confirm the expected facts of `square-sides`, `best-pie`, `tabs-or-spaces`, `hot-dog-sandwich` (`evaluation/questions.json`)
 - [x] conflicting and undated sources: opinions, differing counts, trends, weather for a day (done 2026-12-28)
 - [x] "best X": read numbered lists, drop other-language Wikipedias (done 2026-12-28)
+- [ ] a session's history shows the model's words, not the corrected answer (`answer_tidy.py`): the web UI reloads them from the session
 - [ ] when the filter rejects a saved combined search, the related cache can return one provider's saved results instead of searching again (seen with "what is the best pie?", 2026-12-28)
 - [ ] opinion answers: separate facts from opinions (qwen2.5:3b cannot; perhaps with a larger model)
 - [ ] weather questions: a live forecast from the free weather.gov API

@@ -7,9 +7,10 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from local_ai_search.adapters import local_ai
+from local_ai_search.answer_tidy import answer_tidy
 from local_ai_search.config import EVIDENCE_LIMIT, EVIDENCE_MAX_CHARS
 from local_ai_search.evidence import load_evidence_from_local_search
-from local_ai_search.source_conflicts import conflict_notes, opinion_said
+from local_ai_search.source_conflicts import conflict_notes
 from local_ai_search.source_dates import (
     OUTDATED_AFTER,
     asks_about_now,
@@ -403,7 +404,7 @@ def run_query(
         **({"seed": seed} if seed is not None else {}),
         citation_ranks=citation_ranks,
     )
-    return opinion_said(query, evidence.get("results", []), answer) if web else answer
+    return answer_tidy(query, evidence.get("results", []), answer) if web else answer
 
 
 def run_query_from_evidence_path(

@@ -1700,3 +1700,21 @@ and the hot dog (9/12) did not change.
 Limits: only numbered headings are read; sites that refuse programs
 (seriouseats.com, HTTP 403) keep their excerpt; the model still skips a name
 at times (pumpkin in 2 of 4).
+
+## 2026-12-28 - Code tidies repeated list items and claimed consensus
+
+Joe's own runs, without a fixed seed, showed what the checks missed: SkyUI
+twice in a list of mods, and "the consensus among these sources is that
+pecan pie ..." when the only ranking put sweet potato first.
+
+- `local_ai_search/answer_tidy.py`: a bullet that repeats an earlier one of
+  its list is merged into it with its source numbers. On opinion questions a
+  sentence claiming a consensus or a favorite is removed, and a list whose
+  first choice the answer leaves out is added.
+- "Some popular", "recommended": numbered lists are read as for "best X", but
+  the answer is not called a matter of opinion.
+- Checks: a consensus on one pie is forbidden, repeated list items are
+  counted in every run, and `skyrim-mods` was added (unconfirmed).
+
+After: skyrim-mods 12/12, best-pie 8/8, 4 rounds each, no repeats. The
+corrections apply to the answer shown; the session keeps the model's words.

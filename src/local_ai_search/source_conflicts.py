@@ -200,7 +200,7 @@ def different_figures(query: str, results: list[dict[str, Any]]) -> list[tuple[i
 _NUMBERED_LIST = re.compile(r"^\[Numbered list on this page: ([^\]]+)\]")
 
 
-def _list_lines(results: list[dict[str, Any]]) -> list[str]:
+def list_lines(results: list[dict[str, Any]]) -> list[str]:
     """Each source's numbered list, for next to the question.
 
     In the source's text alone it was passed over: a page calling sweet
@@ -229,10 +229,16 @@ def conflict_notes(query: str, results: list[dict[str, Any]]) -> list[str]:
             "say that sources agree unless two of them state the same thing.",
             *(
                 ["Include these choices, and the views of the other sources too:", *lists]
-                if (lists := _list_lines(results))
+                if (lists := list_lines(results))
                 else []
             ),
         ]
+
+    # "What are some popular Skyrim mods?": popularity is no matter of taste.
+    lists = list_lines(results)
+
+    if lists:
+        return ["Numbered lists on the sources' pages. Name each choice once:", *lists]
 
     claims = different_figures(query, results)
 
