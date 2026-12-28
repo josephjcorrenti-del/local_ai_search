@@ -4,9 +4,9 @@
 
 The short list, reviewed 2026-12-28. Details are in the sections below.
 
-1. Joe: review `docs/decisions-for-review.md` (seven decisions: speed, search
-   budget, Common Crawl, prompts, and the three proposals of 2026-12-21).
-2. Performance (next section): the first change follows from decisions 1 and 2.
+1. Build the search budget: fast mode above 500 searches left, saving mode
+   below (Performance section; decisions of 2026-12-28).
+2. Measure it against the speed target, and check answers did not get worse.
 3. Web UI step 4: progress and cancel. Then step 5: sessions and workspaces.
 4. Before opening the API to the network: decide on authentication.
 5. About 2026-12-30: review the Tavily rate.
@@ -32,8 +32,10 @@ Three web UI questions took 11.5 s (saved search), 22.9 s and 35.6 s.
 Discovery added results to 47 of the 60 searches. Whether those results made
 answers better has not been measured.
 
-- [ ] measure answers with and without discovery on the same questions
-- [ ] then shorten discovery, run it beside the other providers, or use it only when they find too little
+- [ ] count the paid searches left this month, Exa and Tavily together, to their real limits
+- [ ] above 500: wikis, one paid search, then discovery only if sources are still too few; at 500 or fewer: today's order
+- [ ] make the 500 a setting, and show the mode in `local-ai-search trace`
+- [ ] compare both modes on the same questions: time, facts, and paid searches used
 - [ ] find why some answers take 18 s and others 5 s to write: length of the sources, length of the answer, or loading the model
 - [ ] log the time of each part per question (search, model load, reading, writing), so this table can be repeated
 
@@ -255,8 +257,8 @@ and Runtime performance and troubleshooting.
 - [x] use sitemaps and feeds to expand independently discovered sources
 - [x] follow relevant links with bounded same-site and cross-site expansion
 - [x] fetch current live pages from discovered URLs before using them as evidence
-- [ ] use Common Crawl and other open corpora as discovery inputs
-- [ ] avoid treating Common Crawl or other historical corpora as current evidence
+- [x] use Common Crawl and other open corpora as discovery inputs (closed: decided against, 2026-12-28)
+- [x] avoid treating Common Crawl or other historical corpora as current evidence (closed: decided against, 2026-12-28)
 - [x] preserve discovery provenance for every fetched and indexed source
 - [x] expose when coverage comes only from cached, familiar, or historical sources
 
@@ -440,13 +442,13 @@ Per Phase 2.3.0.2, this behavior will be implemented in `local_ai`.
 #### Move AI responsibilities to local_ai
 
 - [ ] define a structured evidence input accepted by the canonical `local_ai` chat operation
-- [ ] move evidence-aware prompt construction from `local_ai_search` to `local_ai`
-- [ ] move uncertainty and competing-evidence instructions to `local_ai`
+- [x] move evidence-aware prompt construction from `local_ai_search` to `local_ai` (closed: stays in `local_ai_search`, decided 2026-12-28)
+- [x] move uncertainty and competing-evidence instructions to `local_ai` (closed: stays in `local_ai_search`, decided 2026-12-28)
 - [ ] move inline-reference generation, validation, and bounded repair to `local_ai`
 - [ ] move session-context and workspace-context composition to `local_ai`
 - [ ] move conversational follow-up interpretation and temporary query resolution to `local_ai`
 - [ ] ensure `local_ai` persists only the original user message and final answer
-- [ ] remove obsolete session, workspace, and prompt builders from `local_ai_search`
+- [ ] remove obsolete session and workspace builders from `local_ai_search`
 
 #### Move retrieval responsibilities to local_search
 
@@ -777,6 +779,7 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [x] decide whether Exa should take some searches while Tavily still has budget (sub-searches, or alternating), once the credit watch shows the daily rate (done 2026-12-27: `[retrieval] balance_paid`, the smaller budget share goes first)
 - [x] `local-search status` should show Exa's spending (dollars this month) next to Tavily's credits (done 2026-12-27: month totals of both)
 - [x] loosen the relevance rule: a title carrying the rest of the topic may miss one chunk (labels: good 83 -> 91 of 93, junk 31 -> 34 of 76)
+- [ ] rank Reddit below other sites, and prefer official and primary sources (for later, decision of 2026-12-28)
 - [ ] partial matches still count toward `min_results`, so they can stop Tavily from running; measure whether they should count less
 - [ ] search plans vary even with a fixed seed (franchise: "Game of Thrones winter coming" in one run, "franchise associated with winter" in the next); the weaker plan found winteriscoming.net news pages and the answer named Star Trek
 - [ ] the sub-question trigger counts sources, not relevant ones: "who was the first governor of the mars colony?" had 3 sources (For All Mankind wiki, ancient Rome, a blog) and was not split
