@@ -184,3 +184,33 @@ def test_related_artifact_must_be_saved_for_the_same_question(tmp_path) -> None:
 
     with pytest.raises(LocalSearchAdapterError, match="no fresh related"):
         pick([california, page])
+
+
+def test_the_newest_file_of_exactly_this_query_is_used(tmp_path, monkeypatch):
+    import json
+
+    import pytest
+
+    from local_ai_search import artifacts
+
+    monkeypatch.setattr(artifacts, "ARTIFACTS_DIR", tmp_path)
+    (tmp_path / "web").mkdir()
+
+    def saved(name, query="pie"):
+        path = tmp_path / "web" / f"{name}.json"
+        path.write_text(json.dumps({"query": query, "fetched_at": "2026-12-28T10:00:00+00:00"}))
+        return path
+
+    saved("search_pie_20261228100000_9")
+    newest = saved("search_pie_20261228100000_10")
+    saved("search_pie_20261228090000")
+    saved("search_pie_crust_20261228110000", "pie crust")
+    assert artifacts.latest_web_artifact_for_query("Pie?") == newest
+
+    # A part of the search that the exact cache rejected is not used instead.
+    with pytest.raises(artifacts.LocalSearchAdapterError):
+        artifacts.first_fresh_related_web_artifact(
+            [{"source_type": "web_artifact", "raw_ref": str(newest)}],
+            query="Pie",
+            max_age_seconds=10**9,
+        )

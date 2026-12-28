@@ -751,7 +751,7 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [ ] web UI step 4: show progress (searching, reading, writing) and let a question be cancelled; the server now finishes an abandoned one
 - [ ] web UI step 5: no pop-up prompts, name sessions from the first question, rename, delete, move to a workspace
 - [ ] a session's history shows the model's words, not the corrected answer (`answer_tidy.py`): the web UI reloads them from the session
-- [ ] when the filter rejects a saved combined search, the related cache can return one provider's saved results instead of searching again (seen with "what is the best pie?", 2026-12-28)
+- [x] (done 2026-12-28) when the filter rejects a saved combined search, the related cache can return one provider's saved results instead of searching again (seen with "what is the best pie?", 2026-12-28)
 - [ ] opinion answers: separate facts from opinions (qwen2.5:3b cannot; perhaps with a larger model)
 - [ ] weather questions: a live forecast from the free weather.gov API
 - [x] topic wikis: read other tables (done 2026-12-28; rows with merged cells are skipped)

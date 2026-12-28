@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -922,3 +923,19 @@ def test_the_subject_page_goes_first_and_survives_the_site_cap() -> None:
     for parts in ([wiki], [web, wiki]):
         combined = results_combine(parts, limit=5, max_per_site=2, wiki_rules=WikiRules({}))
         assert combined.results[0].title == "Pride and Prejudice"
+
+
+def test_a_cached_search_filtered_differently_is_saved_again(chain) -> None:
+    """Regression: the answer was written from the file of the older filter."""
+    provider = FakeProvider("one", "results")
+    first = chain([provider])
+    same = chain([provider])
+    assert same.artifact_path == first.artifact_path
+
+    data = json.loads(first.artifact_path.read_text())
+    data["results"] = []
+    first.artifact_path.write_text(json.dumps(data))
+    again = chain([provider])
+    assert again.artifact_path != first.artifact_path
+    saved = json.loads(again.artifact_path.read_text())["results"]
+    assert [item["url"] for item in saved] == [item.url for item in again.results]

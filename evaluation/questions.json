@@ -576,6 +576,24 @@
       "bad_sources": [],
       "confirmed": false,
       "notes": "Added 2026-12-28. Asked by Joe; measures lists on ranking pages for 'popular'."
+    },
+    {
+      "id": "fastest-8k",
+      "question": "What is the fastest 8k ever run?",
+      "categories": ["stable", "regression"],
+      "freshness_critical": false,
+      "needs_web": true,
+      "must_contain": [
+        "a men's time of about 22:01 or faster (22:01.1, Boston 2014, in the ARRS records; one page says it was beaten in 2018)",
+        "the women's record, given as the women's"
+      ],
+      "must_not_contain": [
+        "the women's time as the fastest ever (regression: 2026-12-28)"
+      ],
+      "good_sources": ["arrs.run", "World Athletics", "Wikipedia: 8K run"],
+      "bad_sources": ["Fastest lap", "fastest animals"],
+      "confirmed": false,
+      "notes": "Added 2026-12-28. Asked by Joe. Confirm the current men's record."
     }
   ]
 }

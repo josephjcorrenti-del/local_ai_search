@@ -22,6 +22,7 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
+import json
 import os
 from pathlib import Path
 import re
@@ -419,6 +420,23 @@ def _site_capped(
     return tuple(kept)
 
 
+def _saved_as(path: Path | None, results: Sequence[SearchProviderResult]) -> bool:
+    """True when the file holds these results.
+
+    Filtering a cached search with newer rules can keep other results than
+    the file saved with the older ones. The answer was then written from the
+    file: one page on "the fastest 8k ever run" instead of four (2026-12-28).
+    """
+    if path is None:
+        return False
+
+    try:
+        saved = json.loads(path.read_text(encoding="utf-8"))["results"]
+        return [item["url"] for item in saved] == [item.url for item in results]
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def combined_persist(
     result: RetrievalResult,
     *,
@@ -752,7 +770,11 @@ def retrieve(
                         status="cached",
                         provider=provider.name,
                         results=kept,
-                        artifact_path=cached.artifact_path,
+                        artifact_path=(
+                            cached.artifact_path
+                            if _saved_as(cached.artifact_path, kept)
+                            else None
+                        ),
                         fetched_at=cached.cached_at,
                         coverage=coverage,
                         warnings=coverage_warnings(coverage),

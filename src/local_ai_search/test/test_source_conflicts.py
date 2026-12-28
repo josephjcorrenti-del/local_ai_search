@@ -104,3 +104,15 @@ def test_no_note_without_a_conflict(query, snippets):
 def test_one_site_does_not_disagree_with_itself():
     pages = [{**page, "url": "https://same.test/"} for page in PETS]
     assert different_figures("how many presidents had pets?", pages) == []
+
+
+def test_mens_and_womens_records_are_both_asked_for():
+    """Regression: the women's 8k record was given as the fastest ever."""
+    page = "Home to womens' 8-kilometer world record (24:27.8), and held the men's world record (22:02.2)."
+    question = "What is the fastest 8k ever run?"
+    [note] = conflict_notes(question, sources("Fast.", page))
+    assert "[2] has both" in note and "women's record" in note
+    assert conflict_notes("fastest 8k ever run by a woman", sources(page)) == []
+    assert conflict_notes(question, sources("The men's record is 22:01.")) == []
+    assert conflict_notes("who holds the men's marathon record", sources(page)) == []
+    assert conflict_notes("what is the fastest animal", sources("Men and women run slower.")) == []

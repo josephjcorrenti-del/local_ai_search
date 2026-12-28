@@ -115,6 +115,30 @@ ASKING_WORDS = frozenset(
     }
 )
 
+# A number with its unit of distance is one word: "8k", "8 km" and
+# "8-kilometer" are "8km". "8k" was too short to count as a word, so "what is
+# the fastest 8k ever run?" kept pages on speed skiing and fast animals and
+# dropped the running records, which say "8 km" (2026-12-28).
+_DISTANCE = re.compile(
+    r"(?<![\w.,$\u00a3\u20ac])(\d{1,4}(?:\.\d+)?)[ \u00a0-]?"
+    r"(?:(k|kms?|kilomet(?:er|re)s?)|(mi|miles?))\b",
+    re.IGNORECASE,
+)
+# In a question about running a distance, the distance is the topic: records
+# pages say "All-Time 8 km Road", not "fastest" or "run".
+_RUN_WORDS = frozenset({"fastest", "quickest", "run", "ran", "runner", "running", "race", "raced"})
+_FASTEST = re.compile(r"\b(fastest|quickest|records?)\b", re.IGNORECASE)
+_RUNNING = re.compile(r"\b(run|ran|runners?|running|raced?|races)\b", re.IGNORECASE)
+
+
+def distances_joined(text: str) -> str:
+    """The text with each distance as one word ("8 kilometers" -> "8km")."""
+    return _DISTANCE.sub(
+        lambda match: match.group(1).replace(".", "p") + ("km" if match.group(2) else "mile"),
+        text,
+    )
+
+
 _WORD_PATTERN = re.compile(r"[a-z0-9]+")
 _CASED_WORD_PATTERN = re.compile(r"[A-Za-z0-9]+")
 
@@ -150,7 +174,7 @@ class PassageScore(NamedTuple):
 def _key_words_get(query: str) -> frozenset[str]:
     """Return the normalized name words of a question (see module docstring)."""
     keys: set[str] = set()
-    words = _CASED_WORD_PATTERN.findall(query)
+    words = _CASED_WORD_PATTERN.findall(distances_joined(query))
 
     for index, word in enumerate(words):
         lower = word.lower()
@@ -207,7 +231,7 @@ def word_normalize(word: str) -> str:
 
 def text_words(text: str) -> list[str]:
     """Return the lowercase words of a text, in order."""
-    return _WORD_PATTERN.findall(text.lower())
+    return _WORD_PATTERN.findall(distances_joined(text).lower())
 
 
 def _word_is_break(word: str, breaks: frozenset[str]) -> bool:
@@ -247,7 +271,12 @@ def query_chunks(query: str) -> QueryChunks:
     contain names are marked as required (see QueryChunks).
     """
     words = text_words(query)
-    chunks = _chunks_split(words, IGNORED_WORDS | ASKING_WORDS)
+    breaks = IGNORED_WORDS | ASKING_WORDS
+
+    if _DISTANCE.search(query) and _FASTEST.search(query) and _RUNNING.search(query):
+        breaks = breaks | _RUN_WORDS
+
+    chunks = _chunks_split(words, breaks)
 
     if not chunks:
         chunks = _chunks_split(words, IGNORED_WORDS)
@@ -284,7 +313,12 @@ def query_search_text(query: str) -> str:
         lower = word.lower().removesuffix("'s")
         # Two-letter abbreviations stay: "How far is Pittsburg from DC?"
         # was searched as "Pittsburg", without the word that says which.
-        short = len(word) < 3 and not word.isdigit() and not (len(word) == 2 and word.isupper())
+        # "8k" stays too.
+        short = (
+            len(word) < 3
+            and not any(char.isdigit() for char in word)
+            and not (len(word) == 2 and word.isupper())
+        )
         return lower in breaks or short
 
     kept = [word for word in words if word and not dropped(word, IGNORED_WORDS | ASKING_WORDS)]
@@ -324,7 +358,7 @@ def question_words(query: str) -> frozenset[str]:
     dropped = (IGNORED_WORDS | ASKING_WORDS) - DISTINGUISHING_WORDS
     words = [
         word.rstrip(".'-").lower().removesuffix("'s")
-        for word in _SEARCH_WORD_PATTERN.findall(query)
+        for word in _SEARCH_WORD_PATTERN.findall(distances_joined(query))
     ]
     return frozenset(word_normalize(word) for word in words if word and word not in dropped)
 

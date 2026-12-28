@@ -1741,3 +1741,27 @@ results and corrected spelling were missing.
   only: with the proxy, listening everywhere would open the API to the network.
 
 `npm test` and `npm run check` cover the formatting and trust rules.
+
+## 2026-12-28 - Distances are words, and men's and women's records are separate
+
+Joe asked "What is the fastest 8k ever run?" in the web UI and got the
+women's record as the fastest ever. "8k" has two characters and was dropped
+as too short: Wikipedia was searched for "fastest run", pages on speed
+skiing and fast animals passed, and a running-records site (arrs.run, 22:01.1)
+was filtered out for lacking "fastest" and "run".
+
+- "8k", "8 km" and "8 kilometers" are one word, required on a page
+  (`query_relevance.distances_joined`); miles likewise. In a question about
+  the fastest run over a distance, the distance alone is the topic.
+- When a source has both records and the question names neither, a note asks
+  for both, labeled (`source_conflicts.separate_records`).
+- Two cache faults hid the fix. A cached search filtered by newer rules
+  still pointed at the file of the older ones; it is saved again now. And
+  when the exact cache rejected a search, the related cache returned one
+  provider's part of the same search; the same question is skipped there.
+- `search_pie_*` also found files saved for "pie crust"; names must match
+  whole now, and "_10" is newer than "_9".
+
+fastest-8k, 4 rounds: 8/8 facts, 0 forbidden (its women's check was loosened
+to allow a line break). One answer still gave an older men's record with a
+wrong date. The relevance labels and the other 33 prompts did not change.

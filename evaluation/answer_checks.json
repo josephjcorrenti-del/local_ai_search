@@ -312,6 +312,15 @@
         {"fact": "at least one more known mod", "any": ["skse|script extender|racemenu|ordinator|immersive armors|alternate start|mod organizer|enderal|202x|apocalypse|legacy of the dragonborn"]}
       ],
       "must_not": []
+    },
+    "fastest-8k": {
+      "must": [
+        {"fact": "a men's time of about 22 minutes", "any": ["\\b2[12]:[0-5]\\d\\b", "\\b2[12] minutes"]},
+        {"fact": "the women's record, labeled", "any": ["wom[ae]n[\\s\\S]{0,160}\\b2[34]:\\d\\d", "\\b2[34]:\\d\\d[^\\n]{0,160}wom[ae]n", "wom[ae]n[^\\n]{0,160}2[34] minutes"]}
+      ],
+      "must_not": [
+        {"claim": "the women's time as the fastest ever", "any": ["fastest[^.\\n]{0,60}(ever|run)[^.\\n]{0,60}(Leghzaoui|24:27|24 minutes)"], "unless": ["\\b2[12]:[0-5]\\d\\b"]}
+      ]
     }
   }
 }

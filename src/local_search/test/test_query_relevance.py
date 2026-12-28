@@ -424,3 +424,31 @@ def test_stable_version_question_keeps_the_release_page():
         "The PostgreSQL Global Development Group today announced the release of PostgreSQL 19, the latest version.",
         title="PostgreSQL 19 Released!",
     )
+
+
+def test_distances_match_in_any_spelling():
+    """Regression: "8k" was dropped as too short, and records pages with it."""
+    from local_search.query_relevance import (
+        distances_joined,
+        query_chunks,
+        query_search_text,
+        same_question,
+        text_relevant,
+    )
+
+    question = "What is the fastest 8k ever run?"
+    assert list(query_chunks(question)) == [("8km",)]
+    assert query_search_text(question) == "fastest 8k run"
+
+    for title in ("All-Time 8 km Road : World Men", "National Records- 8 kilometers Road", "Women's 8-kilometer record"):
+        assert text_relevant(question, "22:01.1 Stephen Sambu", title=title), title
+
+    for title in ("Fastest lap", "Can you outrun the world's fastest animals?", "Fastest 5k run", "Fastest 18 km run"):
+        assert not text_relevant(question, "The fastest ever run.", title=title), title
+
+    assert text_relevant("best 10k run in Ohio", "The best 10 km run in Ohio")
+    assert same_question("fastest 8k run", "fastest 8 km run")
+    assert distances_joined("a 3.1 mile run") == "a 3p1mile run"
+
+    for text in ("$8k", "10,000 km", "v2.8k", "8 kings", "4 minutes"):
+        assert distances_joined(text) == text

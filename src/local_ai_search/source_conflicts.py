@@ -219,6 +219,34 @@ def list_lines(results: list[dict[str, Any]]) -> list[str]:
     return lines
 
 
+_RECORD_QUESTION = re.compile(r"\b(fastest|quickest|records?|highest|longest|farthest)\b", re.IGNORECASE)
+_SEX = re.compile(r"\b(wom[ae]n|m[ae]n|male|female|ladies)('?s)?'?\b", re.IGNORECASE)
+_WOMEN = re.compile(r"\b(wom[ae]n|female|ladies)('?s)?'?\b", re.IGNORECASE)
+_MEN = re.compile(r"\b(m[ae]n|male)('?s)?'?\b", re.IGNORECASE)
+
+
+def separate_records(query: str, results: list[dict[str, Any]]) -> list[int]:
+    """Sources with both men's and women's records, when neither was asked for.
+
+    "What is the fastest 8k ever run?" was answered with the women's record
+    as the fastest ever, from a page that gave both (2026-12-28).
+    """
+    if not _RECORD_QUESTION.search(query) or _SEX.search(query):
+        return []
+
+    return [
+        int(result["rank"])
+        for result in results
+        if re.search(r"\brecords?\b|\ball-time\b", _text(result), re.IGNORECASE)
+        and _MEN.search(_text(result))
+        and _WOMEN.search(_text(result))
+    ]
+
+
+def _text(result: dict[str, Any]) -> str:
+    return f"{result.get('title') or ''}\n{result.get('snippet') or ''}"
+
+
 def conflict_notes(query: str, results: list[dict[str, Any]]) -> list[str]:
     """What the model must know about disagreement, placed next to the question."""
     if is_opinion(query, results):
@@ -239,6 +267,16 @@ def conflict_notes(query: str, results: list[dict[str, Any]]) -> list[str]:
 
     if lists:
         return ["Numbered lists on the sources' pages. Name each choice once:", *lists]
+
+    ranks = separate_records(query, results)
+
+    if ranks:
+        return [
+            f"Men's and women's records are separate, and {''.join(f'[{rank}]' for rank in ranks)} "
+            "has both. Give the men's record and the women's record, each on its own line with "
+            "who, the time or mark, the year and the source number. If a source says that a record "
+            "was broken later, say so."
+        ]
 
     claims = different_figures(query, results)
 

@@ -17,16 +17,25 @@ def query_slug(query: str) -> str:
 
 
 def latest_web_artifact_for_query(query: str) -> Path:
-    pattern = f"search_{query_slug(query)}_*.json"
+    """The newest file saved for exactly this query."""
+    # Time saved, then the counter of files saved in the same second. The
+    # whole name must match: "search_pie_*" also finds "pie crust".
+    name = re.compile(rf"search_{re.escape(query_slug(query))}_(\d{{14}})(?:_(\d+))?")
     web_artifacts_dir = ARTIFACTS_DIR / "web"
-    matches = sorted(web_artifacts_dir.glob(pattern))
+    matches = sorted(
+        (
+            (match.group(1), int(match.group(2) or 0), path)
+            for path in web_artifacts_dir.glob("search_*.json")
+            if (match := name.fullmatch(path.stem))
+        ),
+    )
 
     if not matches:
         raise LocalSearchAdapterError(
             f"no web artifact found for query: {query}"
         )
 
-    return matches[-1]
+    return matches[-1][-1]
 
 
 def artifact_fetched_at_get(path: Path) -> datetime:
@@ -145,7 +154,14 @@ def first_fresh_related_web_artifact(
 
         seen_paths.add(artifact_path)
 
-        if not same_question(query, artifact_query_get(artifact_path)):
+        saved_query = artifact_query_get(artifact_path)
+
+        if saved_query.strip().casefold() == query.strip().casefold():
+            # The exact cache was tried first and rejected its newest file;
+            # this is an older one, or one provider's part of it.
+            continue
+
+        if not same_question(query, saved_query):
             continue
 
         try:
