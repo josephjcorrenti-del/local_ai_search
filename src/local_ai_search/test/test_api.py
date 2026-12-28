@@ -264,42 +264,36 @@ def test_api_navigation(monkeypatch):
     }
 
 
-def test_api_session_history(monkeypatch):
-    from local_ai_search.api import routes
+def test_api_session_history_reaches_the_whole_session():
+    from local_ai.memory import session_append
 
-    monkeypatch.setattr(
-        routes,
-        "session_turns_get",
-        lambda session_name: [
-            {
-                "role": "user",
-                "content": "My favorite database is SQLite.",
-            },
-            {
-                "role": "assistant",
-                "content": "SQLite is a good lightweight database.",
-            },
-        ],
-    )
+    for number in range(5):
+        session_append("user", f"question {number}", "test")
 
     client = TestClient(create_app())
+    last = client.get("/api/v1/sessions/test?limit=2").json()
 
-    response = client.get("/api/v1/sessions/test")
+    assert (last["name"], last["first"], last["total"]) == ("test", 3, 5)
+    assert [item["content"] for item in last["messages"]] == ["question 3", "question 4"]
 
-    assert response.status_code == 200
-    assert response.json() == {
-        "name": "test",
-        "messages": [
-            {
-                "role": "user",
-                "content": "My favorite database is SQLite.",
-            },
-            {
-                "role": "assistant",
-                "content": "SQLite is a good lightweight database.",
-            },
-        ],
-    }
+    earlier = client.get("/api/v1/sessions/test?limit=2&before=3").json()
+    assert earlier["first"] == 1
+    assert [item["content"] for item in earlier["messages"]] == ["question 1", "question 2"]
+
+    assert client.get("/api/v1/sessions/test?limit=0").status_code == 422
+    assert len(client.get("/api/v1/sessions/test").json()["messages"]) == 5
+
+
+def test_api_keeps_its_own_replies_for_display_only():
+    from local_ai.memory import session_turns_get
+
+    client = TestClient(create_app())
+    answer = client.post("/api/v1/query", json={"query": "what can you do?", "session": "s"}).json()["answer"]
+    question, reply = client.get("/api/v1/sessions/s").json()["messages"]
+
+    assert (question["content"], reply["content"]) == ("what can you do?", answer)
+    assert reply["details"] == {"sources": [], "route": "about_app"}
+    assert session_turns_get("s") == []
 
 
 def test_api_query_passes_workspace_to_evidence_resolution(monkeypatch):
@@ -1155,8 +1149,8 @@ def test_api_session_history_rejects_unsafe_session_name(monkeypatch):
     calls = []
     monkeypatch.setattr(
         routes,
-        "session_turns_get",
-        lambda session_name: calls.append(session_name) or [],
+        "session_page_get",
+        lambda session_name, **page: calls.append(session_name) or {},
     )
 
     client = TestClient(create_app())

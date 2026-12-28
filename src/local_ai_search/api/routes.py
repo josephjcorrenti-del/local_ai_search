@@ -3,11 +3,12 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from fastapi.responses import HTMLResponse
 
 from local_ai_search import prompt_builder
 from local_ai_search.adapters import local_ai
+from local_ai_search.answer_record import fixed_answer_record
 from local_ai_search.api.errors import ApiException
 from local_ai_search.api.schemas import (
     QueryRequest,
@@ -20,7 +21,7 @@ from local_ai_search.intent_gate import decide_intent
 from local_ai_search.logging import log_event
 from local_ai_search.navigation import build_navigation_tree
 from local_ai.config import CONFIG
-from local_ai.memory import session_turns_get
+from local_ai.memory import session_page_get
 from local_ai.runtime import ollama_is_healthy
 from local_ai.workspace import workspace_create, workspace_session_add
 
@@ -154,12 +155,17 @@ def create_workspace(request: WorkspaceCreateRequest) -> dict:
 
 
 @router.get("/sessions/{session_name}")
-def session_history(session_name: str) -> dict:
+def session_history(
+    session_name: str,
+    limit: int = Query(100, ge=1, le=500),
+    before: int | None = Query(None, ge=0),
+) -> dict:
+    """The last messages, or those before message ``before``."""
     session_name = session_name_checked(session_name)
 
     return {
         "name": session_name,
-        "messages": session_turns_get(session_name),
+        **session_page_get(session_name, limit=limit, before=before),
     }
 
 
@@ -209,6 +215,10 @@ def query(request: QueryRequest) -> QueryResponse:
         from local_ai_search.about_app import about_answer
 
         answer = about_answer(request.query)
+
+        if request.mode == "integrated":
+            fixed_answer_record(session_name, request.query, answer, route="about_app")
+
         retrieval = {"status": "skipped", "reason": decision.reason}
 
     elif request.mode == "integrated" and (
@@ -217,6 +227,9 @@ def query(request: QueryRequest) -> QueryResponse:
         )
     ):
         answer = clarification
+        fixed_answer_record(
+            session_name, request.query, answer, route="needs_clarification"
+        )
         retrieval = {
             "status": "needs_clarification",
             "reason": "a name in the question means several things",

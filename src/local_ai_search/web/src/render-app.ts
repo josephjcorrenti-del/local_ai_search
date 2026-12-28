@@ -1,7 +1,6 @@
-import { escapeAttr, escapeHtml, formatText } from "./render-utils";
+import { escapeAttr, escapeHtml } from "./render-utils";
 import type {
   NavigationTree,
-  SessionMessage,
   SessionNode,
   WorkspaceNode,
 } from "./types";
@@ -101,41 +100,6 @@ function renderWorkspaceNodes(workspaces: WorkspaceNode[]): string {
       `,
     )
     .join("");
-}
-
-export function renderSessionHistory(
-  messages: SessionMessage[],
-): string {
-  if (messages.length === 0) {
-    return `
-      <section class="empty-state">
-        <h2>Empty session</h2>
-        <p>This session does not contain any messages yet.</p>
-      </section>
-    `;
-  }
-
-  return `
-    <section class="chat">
-      ${messages
-        .map(
-          (message) => `
-            <article class="message ${
-              message.role === "user" ? "user-message" : "assistant-message"
-            }">
-              <div class="avatar">${message.role === "user" ? "●" : "◎"}</div>
-              <div class="message-body">
-                <div class="message-label">
-                  ${message.role === "user" ? "You" : "Local AI Search"}
-                </div>
-                <div class="answer">${formatText(message.content)}</div>
-              </div>
-            </article>
-          `,
-        )
-        .join("")}
-    </section>
-  `;
 }
 
 export function renderLoading(query: string): string {

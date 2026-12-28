@@ -5,10 +5,11 @@ import {
 } from "./render-evidence";
 import {
   escapeHtml,
+  formatText,
   formatTextWithEvidenceReferences,
 } from "./render-utils";
-import { answerText, sourcesByUse } from "./trust";
-import type { QueryResponse } from "./types";
+import { answerText, savedResponse, sourcesByUse } from "./trust";
+import type { QueryResponse, SessionHistory } from "./types";
 
 export type ChatTurn = {
   query: string;
@@ -27,42 +28,86 @@ export function renderChat(turns: ChatTurn[]): string {
   `;
 }
 
-function renderTurn(turn: ChatTurn): string {
-  const { response } = turn;
+function renderMessage(role: "user" | "assistant", body: string): string {
+  const mine = role === "user";
+
+  return `
+    <article class="message ${mine ? "user-message" : "assistant-message"}">
+      <div class="avatar${mine ? "" : " bot"}">${mine ? "●" : "◎"}</div>
+      <div class="message-body">
+        <div class="message-label${mine ? "" : " assistant-label"}">${mine ? "You" : "Local AI Search"}</div>
+        ${body}
+      </div>
+    </article>
+  `;
+}
+
+function renderAnswer(response: QueryResponse): string {
   const { cited, uncited } = sourcesByUse(response);
 
   return `
-    <section class="chat-turn">
-      <article class="message user-message">
-        <div class="avatar">●</div>
-        <div class="message-body">
-          <div class="message-label">You</div>
-          <p>${escapeHtml(turn.query)}</p>
-        </div>
-      </article>
+    <div class="answer">${formatTextWithEvidenceReferences(
+      answerText(response),
+      response.evidence?.results ?? [],
+    )}</div>
+    ${renderTrust(response)}
+    ${
+      cited.length > 0
+        ? `<section class="sources"><h3>Sources cited</h3>${renderSources(cited)}</section>`
+        : ""
+    }
+    ${
+      uncited.length > 0
+        ? `<details class="sources"><summary>Found but not cited (${uncited.length})</summary>${renderSources(uncited)}</details>`
+        : ""
+    }
+  `;
+}
 
-      <article class="message assistant-message">
-        <div class="avatar bot">◎</div>
-        <div class="message-body">
-          <div class="message-label assistant-label">Local AI Search</div>
-          <div class="answer">${formatTextWithEvidenceReferences(
-            answerText(response),
-            response.evidence?.results ?? [],
-          )}</div>
-          ${renderTrust(response)}
-          ${
-            cited.length > 0
-              ? `<section class="sources"><h3>Sources cited</h3>${renderSources(cited)}</section>`
-              : ""
+function renderTurn(turn: ChatTurn): string {
+  return `
+    <section class="chat-turn">
+      ${renderMessage("user", `<p>${escapeHtml(turn.query)}</p>`)}
+      ${renderMessage(
+        "assistant",
+        renderAnswer(turn.response) + renderDebugResponse(turn.response),
+      )}
+    </section>
+  `;
+}
+
+export function renderSessionHistory(history: SessionHistory): string {
+  if (history.messages.length === 0) {
+    return `
+      <section class="empty-state">
+        <h2>Empty session</h2>
+        <p>This session does not contain any messages yet.</p>
+      </section>
+    `;
+  }
+
+  return `
+    ${
+      history.first > 0
+        ? `<button type="button" id="earlier-messages" class="earlier-messages">Show earlier messages (${history.first} more)</button>`
+        : ""
+    }
+    <section class="chat">
+      ${history.messages
+        .map((message) => {
+          if (message.role === "user") {
+            return renderMessage("user", `<p>${escapeHtml(message.content)}</p>`);
           }
-          ${
-            uncited.length > 0
-              ? `<details class="sources"><summary>Found but not cited (${uncited.length})</summary>${renderSources(uncited)}</details>`
-              : ""
-          }
-          ${renderDebugResponse(response)}
-        </div>
-      </article>
+
+          const saved = savedResponse(message, history.name);
+          return renderMessage(
+            "assistant",
+            saved
+              ? renderAnswer(saved)
+              : `<div class="answer">${formatText(message.content)}</div>`,
+          );
+        })
+        .join("")}
     </section>
   `;
 }

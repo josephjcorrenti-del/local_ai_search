@@ -7,6 +7,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from local_ai_search.adapters import local_ai
+from local_ai_search.answer_record import answer_record, fixed_answer_record
 from local_ai_search.answer_tidy import answer_tidy
 from local_ai_search.config import EVIDENCE_LIMIT, EVIDENCE_MAX_CHARS
 from local_ai_search.evidence import load_evidence_from_local_search
@@ -364,6 +365,7 @@ def run_query(
     When the web search found nothing, the model is not asked (NO_SOURCES_ANSWER).
     """
     if nothing_found(evidence):
+        fixed_answer_record(session_name, query, NO_SOURCES_ANSWER, evidence=evidence)
         return NO_SOURCES_ANSWER
 
     query = (evidence.get("web_retrieval") or {}).get("searched_for") or query
@@ -374,7 +376,9 @@ def run_query(
         dated = [result for result in evidence["results"] if names_day(result, day)]
 
         if not dated:
-            return no_forecast_answer(day)
+            answer = no_forecast_answer(day)
+            fixed_answer_record(session_name, query, answer, evidence=evidence)
+            return answer
 
         evidence = {**evidence, "results": dated}
 
@@ -395,7 +399,7 @@ def run_query(
     # Integrated answers show session history only when the question looks
     # related: with weak or missing evidence, an unrelated history can be
     # answered instead of the question.
-    answer = local_ai.chat(
+    written = local_ai.chat(
         query,
         session_name=session_name,
         orchestrator_context=orchestrator_context,
@@ -404,7 +408,9 @@ def run_query(
         **({"seed": seed} if seed is not None else {}),
         citation_ranks=citation_ranks,
     )
-    return answer_tidy(query, evidence.get("results", []), answer) if web else answer
+    answer = answer_tidy(query, evidence.get("results", []), written) if web else written
+    answer_record(session_name, written=written, answer=answer, evidence=evidence)
+    return answer
 
 
 def run_query_from_evidence_path(

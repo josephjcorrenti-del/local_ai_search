@@ -95,9 +95,24 @@ export type QueryResponse = {
 export type SessionMessage = {
   role: "user" | "assistant" | "system";
   content: string;
+  timestamp_utc?: string;
+  // Saved since 2026-12-28; older answers have none.
+  details?: {
+    sources: EvidenceResult[];
+    route?: string;
+    web?: {
+      status?: string;
+      fetched_at?: string;
+      searched_for?: string;
+      warnings?: string[];
+    };
+  };
 };
 
 export type SessionHistory = {
   name: string;
   messages: SessionMessage[];
+  // Index of the first message here, and the number in the whole session.
+  first: number;
+  total: number;
 };

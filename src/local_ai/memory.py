@@ -225,7 +225,10 @@ def session_save(
 def session_turns_get(session_name: str | None = None) -> list[dict[str, str]]:
     """Return recent conversational turns for prompt construction."""
     session_data = session_load(session_name)
-    raw_messages = session_data["messages"]
+    # Replies the app gave without the model are kept for display only.
+    raw_messages = [
+        item for item in session_data["messages"] if not item.get("display_only")
+    ]
     turns: list[dict[str, str]] = []
 
     for item in raw_messages[-CONFIG.memory_turn_limit:]:
@@ -235,6 +238,87 @@ def session_turns_get(session_name: str | None = None) -> list[dict[str, str]]:
             turns.append({"role": role, "content": content})
 
     return turns
+
+
+def session_page_get(
+    session_name: str | None = None,
+    *,
+    limit: int = 100,
+    before: int | None = None,
+) -> dict[str, Any]:
+    """A session's messages for display: the last ``limit`` before an index.
+
+    Unlike ``session_turns_get`` this reaches the whole session, and each
+    message may have ``details`` (see session_answer_update).
+    """
+    messages = [
+        {
+            key: item[key]
+            for key in ("role", "content", "timestamp_utc", "details")
+            if key in item
+        }
+        for item in session_load(session_name)["messages"]
+        if item.get("role") in {"user", "assistant", "system"}
+        and isinstance(item.get("content"), str)
+    ]
+    end = len(messages) if before is None else max(0, min(before, len(messages)))
+    first = max(0, end - limit)
+
+    return {"messages": messages[first:end], "first": first, "total": len(messages)}
+
+
+def session_answer_update(
+    session_name: str | None,
+    *,
+    written: str,
+    answer: str,
+    details: dict[str, Any] | None = None,
+) -> bool:
+    """Replace the saved answer ``written`` with the corrected one.
+
+    ``details`` (sources and how they were found) are kept with it for
+    display; the model never sees them. Returns False, changing nothing,
+    when the answer is not among the last messages (another program may have
+    written to the session).
+    """
+    session_data = session_load(session_name)
+
+    for item in reversed(session_data["messages"][-6:]):
+        if item.get("role") == "assistant" and item.get("content") == written:
+            item["content"] = answer
+
+            if details is not None:
+                item["details"] = details
+
+            session_save(session_data, session_name)
+            return True
+
+    return False
+
+
+def session_display_append(
+    question: str,
+    answer: str,
+    session_name: str | None = None,
+    *,
+    details: dict[str, Any] | None = None,
+) -> None:
+    """Save a question and a reply that the app gave without the model."""
+    session_data = session_load(session_name)
+    now = timestamp_now_get()
+    session_data["messages"].extend(
+        [
+            {"role": "user", "content": question, "timestamp_utc": now, "display_only": True},
+            {
+                "role": "assistant",
+                "content": answer,
+                "timestamp_utc": now,
+                "display_only": True,
+                **({"details": details} if details is not None else {}),
+            },
+        ]
+    )
+    session_save(session_data, session_name)
 
 
 def session_append(role: str, content: str, session_name: str | None = None) -> None:
@@ -567,7 +651,7 @@ def session_summarize(session_name: str) -> dict[str, object]:
     )
 
     session_data = session_load(session_name)
-    messages = session_data["messages"]
+    messages = [item for item in session_data["messages"] if not item.get("display_only")]
 
     if not messages:
         log_event(

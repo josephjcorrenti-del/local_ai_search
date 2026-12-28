@@ -1,4 +1,4 @@
-import type { EvidenceResult, QueryResponse } from "./types";
+import type { EvidenceResult, QueryResponse, SessionMessage } from "./types";
 
 /** What the reader needs to know to judge an answer. */
 
@@ -120,6 +120,42 @@ export function trustWarnings(response: QueryResponse): string[] {
   }
 
   return warnings;
+}
+
+/** A saved answer in the form of a new one, so both are shown alike. */
+export function savedResponse(
+  message: SessionMessage,
+  session: string,
+): QueryResponse | null {
+  const { details } = message;
+
+  if (!details) {
+    return null;
+  }
+
+  const { web, route } = details;
+
+  return {
+    ok: true,
+    mode: "integrated",
+    query: "",
+    session,
+    workspace: null,
+    answer: message.content,
+    evidence: { results: details.sources },
+    accounting: null,
+    intent: { route: route ?? "", reason: "" },
+    retrieval: {
+      status: route === "needs_clarification" ? route : "used",
+      reason: null,
+      web_status: web ? (web.status ?? "used") : null,
+      searched_for: web?.searched_for,
+      fetched_at: web?.fetched_at,
+      warnings: web?.warnings ?? [],
+    },
+    elapsed_ms: 0,
+    error: null,
+  };
 }
 
 export function answerText(response: QueryResponse): string {

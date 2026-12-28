@@ -470,6 +470,19 @@ button:disabled {
   overflow-wrap: normal;
 }
 
+.earlier-messages {
+  justify-self: center;
+  min-height: 2.4rem;
+  padding: 0.4rem 1rem;
+  background: rgba(31, 47, 72, 0.95);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.message + .user-message {
+  border-top: 1px solid rgba(111, 127, 163, 0.3);
+}
+
 .pending-question {
   margin: 0;
   padding: 0 0.25rem;

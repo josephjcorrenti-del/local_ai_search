@@ -10,6 +10,7 @@ import {
   ageText,
   answerText,
   publishedText,
+  savedResponse,
   sourcesByUse,
   trustSummary,
   trustWarnings,
@@ -79,4 +80,18 @@ test("dates and ages", () => {
   assert.equal(ageText("bad", now), "");
   assert.equal(publishedText(source(1, { published: "2017-11-10" })), "10 Nov 2017");
   assert.equal(publishedText(source(1)), "date unknown");
+});
+
+test("a saved answer is shown like a new one", () => {
+  const now = new Date("2026-12-30T10:00:00Z");
+  const message = (details: any): any => ({ role: "assistant", content: "Pecan [2].", details });
+  const saved = savedResponse(message({ sources: [source(1), source(2)], route: "retrieve", web: { status: "cached", fetched_at: "2026-12-28T10:00:00+00:00" } }), "s")!;
+  assert.equal(trustSummary(saved, now), "2 sources · 1 cited · searched 2 days ago");
+
+  const own = (details: any) => trustSummary(savedResponse(message(details), "s")!, now);
+  assert.match(own({ sources: [], route: "model_knowledge" }), /own knowledge/);
+  assert.match(own({ sources: [], route: "retrieve", web: { status: "zero_results" } }), /No web sources/);
+  assert.equal(own({ sources: [], route: "about_app" }), "");
+  assert.equal(own({ sources: [], route: "needs_clarification" }), "");
+  assert.equal(savedResponse(message(undefined), "s"), null);
 });

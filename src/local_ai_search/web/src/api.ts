@@ -94,9 +94,14 @@ export function runQuery(
   });
 }
 
-export function loadSession(name: string): Promise<SessionHistory> {
+export function loadSession(
+  name: string,
+  before?: number,
+): Promise<SessionHistory> {
+  const page = before === undefined ? "" : `?before=${before}`;
+
   return requestJson<SessionHistory>(
-    `/api/v1/sessions/${encodeURIComponent(name)}`,
+    `/api/v1/sessions/${encodeURIComponent(name)}${page}`,
   );
 }
 

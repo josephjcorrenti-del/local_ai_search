@@ -87,3 +87,14 @@ def no_evaluation_warm_up(monkeypatch: pytest.MonkeyPatch) -> None:
     from local_ai_search import answer_evaluation
 
     monkeypatch.setattr(answer_evaluation, "warm_up_default", lambda model: None)
+
+
+@pytest.fixture(autouse=True)
+def sessions_in_a_temporary_folder(tmp_path_factory, monkeypatch):
+    """Tests must never read or change the real sessions (data/local_ai/sessions)."""
+    from types import SimpleNamespace
+
+    from local_ai import memory
+
+    folder = tmp_path_factory.mktemp("sessions")
+    monkeypatch.setattr(memory, "paths_get", lambda: SimpleNamespace(sessions_dir=folder))

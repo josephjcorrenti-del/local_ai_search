@@ -1765,3 +1765,23 @@ was filtered out for lacking "fastest" and "run".
 fastest-8k, 4 rounds: 8/8 facts, 0 forbidden (its women's check was loosened
 to allow a line break). One answer still gave an older men's record with a
 wrong date. The relevance labels and the other 33 prompts did not change.
+
+## 2026-12-28 - Sessions keep the corrected answer and its sources
+
+A reopened session showed the model's uncorrected words, no sources, and
+only the turns the model is given.
+
+- After an answer is corrected, `answer_record.py` replaces the saved one and
+  adds `details`: sources (excerpts cut to 600 characters) and how they were
+  found. The model still gets role and text only. The command line does the
+  same. If saving fails, the answer is shown and the failure logged.
+- Replies the app gives itself (what it can do, clarifying questions, nothing
+  found, no forecast) are saved as `display_only`: shown in the history, never
+  sent to the model or summarized.
+- `GET /sessions/NAME` returns the last 100 messages with `first` and `total`;
+  `?before=N` returns earlier ones. The UI shows saved and new answers with
+  the same code, and has a button for earlier messages.
+- Tests use a temporary sessions folder (`conftest.py`).
+
+Answers saved before today have no sources to show. Web-only results are
+still not saved in a session.
