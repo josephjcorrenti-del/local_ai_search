@@ -83,6 +83,12 @@ class AppConfig:
     # Lower than Ollama's default (0.8) so evidence-backed answers stay with
     # the evidence and repeat runs agree more often.
     evidence_temperature: float = _AI_CONFIG.getfloat("evidence_temperature", 0.2)
+    # Fixed layers on the graphics card for seeded requests; None: Ollama decides.
+    seeded_gpu_layers: int | None = (
+        _AI_CONFIG.getint("seeded_gpu_layers")
+        if _AI_CONFIG.get("seeded_gpu_layers", "").strip()
+        else None
+    )
 
     ai_start_script_name: str = "ai_start.sh"
     ai_status_script_name: str = "ai_status.sh"

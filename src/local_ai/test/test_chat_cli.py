@@ -581,6 +581,11 @@ def test_chat_answer_get_sends_a_fixed_seed(monkeypatch) -> None:
     chat.chat_answer_get("q", seed=1)
     chat.chat_answer_get("q")
 
-    assert payloads[0]["options"] == {"temperature": chat.CONFIG.evidence_temperature, "seed": 2}
-    assert payloads[1]["options"] == {"seed": 1}
+    # Seeded requests also fix the split between graphics card and processor.
+    layers = chat.CONFIG.seeded_gpu_layers
+    assert layers is not None
+    assert payloads[0]["options"] == {
+        "temperature": chat.CONFIG.evidence_temperature, "seed": 2, "num_gpu": layers,
+    }
+    assert payloads[1]["options"] == {"seed": 1, "num_gpu": layers}
     assert "options" not in payloads[2]

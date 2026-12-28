@@ -490,6 +490,7 @@ def cmd_eval_answers(args: argparse.Namespace) -> int:
             saved_evidence=saved_evidence,
             max_credits=args.max_credits,
             today=today,
+            models_loaded=evaluation.models_loaded_default,
             progress=lambda message: print(message, file=sys.stderr, flush=True),
         )
     except ValueError as exc:

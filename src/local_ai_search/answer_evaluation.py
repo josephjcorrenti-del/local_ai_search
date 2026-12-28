@@ -31,6 +31,7 @@ import json
 import re
 import statistics
 import subprocess
+import threading
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -265,6 +266,56 @@ def round_seed(round_number: int) -> int:
     return round_number
 
 
+def models_loaded_default() -> dict[str, int]:
+    from local_ai.runtime import ollama_models_loaded
+
+    return ollama_models_loaded()
+
+
+class ModelWatch:
+    """Notes every model Ollama has in memory while the answers are made.
+
+    Another program's model on the same graphics card made one run twice as
+    slow and its answers differ (2026-12-27). Requests by another program
+    to the evaluated model itself are not seen.
+    """
+
+    def __init__(
+        self, models_loaded: Callable[[], dict[str, int]], *, interval_seconds: float = 2.0
+    ) -> None:
+        self.models_loaded = models_loaded
+        self.interval_seconds = interval_seconds
+        # Model name -> the different amounts of graphics memory it had.
+        self.seen: dict[str, set[int]] = {}
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def check(self) -> None:
+        try:
+            loaded = self.models_loaded()
+        except Exception:  # noqa: BLE001 - never stops the run
+            return
+
+        for name, vram_bytes in loaded.items():
+            self.seen.setdefault(name, set()).add(vram_bytes)
+
+    def _run(self) -> None:
+        while not self._stop.wait(self.interval_seconds):
+            self.check()
+
+    def __enter__(self) -> ModelWatch:
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self._stop.set()
+        self._thread.join(timeout=10)
+        self.check()
+
+    def record(self) -> dict[str, list[int]]:
+        return {name: sorted(sizes) for name, sizes in sorted(self.seen.items())}
+
+
 def session_clear() -> None:
     subprocess.run(
         ["local-ai", "clear", "--session", EVALUATION_SESSION],
@@ -321,6 +372,7 @@ def answer_evaluation_run(
     evidence_get: EvidenceGet = evidence_get_default,
     answer_get: AnswerGet = answer_get_default,
     warm_up: Callable[[str | None], None] | None = None,
+    models_loaded: Callable[[], dict[str, int]] | None = None,
     progress: Callable[[str], None] = lambda message: None,
     clock: Callable[[], float] = time.perf_counter,
 ) -> dict[str, Any]:
@@ -328,7 +380,8 @@ def answer_evaluation_run(
 
     ``today`` is the date the prompt gives the model. Reused evidence keeps
     the day it was gathered, so a rerun has the same prompts and "latest"
-    still fits the sources.
+    still fits the sources. ``models_loaded`` is asked during the answers
+    which models Ollama has in memory (ModelWatch).
     """
     if rounds < 1:
         raise ValueError("rounds must be at least 1")
@@ -370,47 +423,50 @@ def answer_evaluation_run(
 
     answers: list[dict[str, Any]] = []
 
-    for model in models:
-        try:
-            (warm_up or warm_up_default)(model)
-        except Exception:  # noqa: BLE001 - only makes reruns repeatable
-            pass
+    watch = ModelWatch(models_loaded or dict)
 
-        for question in questions:
-            evidence = evidence_by_id[question.id]
-            ranks = evidence_ranks(evidence)
+    with watch:
+        for model in models:
+            try:
+                (warm_up or warm_up_default)(model)
+            except Exception:  # noqa: BLE001 - only makes reruns repeatable
+                pass
 
-            for round_number in range(1, rounds + 1):
-                progress(f"{model or 'default'}: {question.id} (round {round_number})")
-                start = clock()
+            for question in questions:
+                evidence = evidence_by_id[question.id]
+                ranks = evidence_ranks(evidence)
 
-                try:
-                    answer = answer_get(
-                        question.question,
-                        evidence or {"results": []},
-                        model=model,
-                        seed=round_seed(round_number),
-                        **({"today": today} if today is not None else {}),
-                    )
-                    error = None
-                except Exception as exc:  # noqa: BLE001 - recorded, the run goes on
-                    answer = ""
-                    error = str(exc)
+                for round_number in range(1, rounds + 1):
+                    progress(f"{model or 'default'}: {question.id} (round {round_number})")
+                    start = clock()
 
-                seconds = round(clock() - start, 1)
-                entry = {
-                    "model": model,
-                    "id": question.id,
-                    "round": round_number,
-                    "seconds": seconds,
-                    "answer": answer,
-                    "error": error,
-                }
+                    try:
+                        answer = answer_get(
+                            question.question,
+                            evidence or {"results": []},
+                            model=model,
+                            seed=round_seed(round_number),
+                            **({"today": today} if today is not None else {}),
+                        )
+                        error = None
+                    except Exception as exc:  # noqa: BLE001 - recorded, the run goes on
+                        answer = ""
+                        error = str(exc)
 
-                if error is None:
-                    entry["checks"] = answer_check(question, answer, ranks)
+                    seconds = round(clock() - start, 1)
+                    entry = {
+                        "model": model,
+                        "id": question.id,
+                        "round": round_number,
+                        "seconds": seconds,
+                        "answer": answer,
+                        "error": error,
+                    }
 
-                answers.append(entry)
+                    if error is None:
+                        entry["checks"] = answer_check(question, answer, ranks)
+
+                    answers.append(entry)
 
     return {
         "run_type": "answers",
@@ -425,6 +481,7 @@ def answer_evaluation_run(
             "today": today.isoformat() if today is not None else None,
             "max_credits": max_credits,
             "credits_used": credits_used,
+            "models_loaded": watch.record(),
         },
         "summary": run_summary(answers, models),
         "evidence": evidence_by_id,
@@ -564,8 +621,33 @@ def review_markdown(record: dict[str, Any], questions: Sequence[AnswerQuestion])
     return "\n".join(lines).rstrip() + "\n"
 
 
+def model_warnings(record: dict[str, Any]) -> list[str]:
+    """Why this run's answers and times may not compare with other runs."""
+    settings = record.get("settings") or {}
+    loaded = settings.get("models_loaded") or {}
+    warnings = []
+
+    # The default model has no name here, so more models than were asked for
+    # means another program loaded one.
+    if len(loaded) > len(settings.get("models") or []):
+        warnings.append(
+            "WARNING: another program used Ollama during this run (models loaded: "
+            + ", ".join(loaded)
+            + "); do not compare its answers or times"
+        )
+
+    for name, sizes in loaded.items():
+        if len(sizes) > 1:
+            warnings.append(
+                f"WARNING: {name} was loaded in {len(sizes)} different ways during this run;"
+                " seeded answers may not repeat"
+            )
+
+    return warnings
+
+
 def summary_lines(record: dict[str, Any]) -> list[str]:
-    lines = []
+    lines = model_warnings(record)
 
     for model, totals in record["summary"].items():
         rate = totals["fact_rate"]

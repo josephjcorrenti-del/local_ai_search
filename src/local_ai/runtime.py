@@ -228,6 +228,17 @@ def ollama_models_get() -> list[str]:
 # Health is treated as a simple boolean check: any failure to reach Ollama
 # is considered "not healthy". This intentionally hides specific errors at
 # this layer so callers can make a simple go/no-go decision.
+def ollama_models_loaded() -> dict[str, int]:
+    """Models in memory now, with their bytes on the graphics card.
+
+    Not logged: the answer evaluation asks every few seconds.
+    """
+    with urllib.request.urlopen(f"{CONFIG.ollama_base_url}/api/ps", timeout=5) as resp:
+        models = json.loads(resp.read().decode("utf-8")).get("models") or []
+
+    return {str(item["name"]): int(item.get("size_vram") or 0) for item in models}
+
+
 def ollama_is_healthy() -> bool:
     """Return True if Ollama responds to a basic health check."""
     try:

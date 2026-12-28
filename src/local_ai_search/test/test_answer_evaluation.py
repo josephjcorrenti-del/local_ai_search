@@ -434,3 +434,45 @@ def test_warm_up_is_a_fixed_seeded_request(monkeypatch) -> None:
             },
         )
     ]
+
+
+def test_run_warns_when_another_model_was_loaded() -> None:
+    """qwen3:4b, loaded by another program, doubled the times (2026-12-27)."""
+
+    def run(*states):
+        states = iter(states)
+        last = {}
+
+        def models_loaded():
+            last.update(next(states, {}))
+            return dict(last)
+
+        record = answer_evaluation_run(
+            [SNOWFLAKE], [None], rounds=1, saved_evidence={SNOWFLAKE.id: fake_evidence("q")},
+            answer_get=lambda q, e, *, model, seed=None: "denormalized [1]",
+            models_loaded=models_loaded,
+        )
+        return record["settings"]["models_loaded"], evaluation.model_warnings(record)
+
+    assert run({"qwen2.5:3b": 5}) == ({"qwen2.5:3b": [5]}, [])
+
+    loaded, warnings = run({"qwen2.5:3b": 5, "qwen3:4b": 7})
+    assert loaded == {"qwen2.5:3b": [5], "qwen3:4b": [7]}
+    assert len(warnings) == 1 and "qwen3:4b" in warnings[0]
+
+
+def test_run_warns_when_the_model_was_loaded_differently() -> None:
+    settings = {"models": [None], "models_loaded": {"qwen2.5:3b": [5, 6]}}
+    assert "2 different ways" in evaluation.model_warnings({"settings": settings})[0]
+    # Runs from before the watch have no such record.
+    assert evaluation.model_warnings({"settings": {"models": [None]}}) == []
+
+
+def test_model_watch_survives_ollama_being_down() -> None:
+    def down():
+        raise OSError("refused")
+
+    with evaluation.ModelWatch(down, interval_seconds=0.001) as watch:
+        pass
+
+    assert watch.record() == {}

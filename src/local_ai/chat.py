@@ -117,6 +117,11 @@ def chat_answer_get(
     if seed is not None:
         options["seed"] = seed
 
+        # The seed repeats an answer only on the same split between graphics
+        # card and processor.
+        if CONFIG.seeded_gpu_layers is not None:
+            options["num_gpu"] = CONFIG.seeded_gpu_layers
+
     if options:
         payload["options"] = options
 
