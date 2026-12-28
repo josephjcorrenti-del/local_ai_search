@@ -19,43 +19,43 @@ if (!app) {
 
 app.innerHTML = `
   <section class="app-shell">
-      <aside id="navigation" class="navigation-panel">
-        <section class="navigation-heading">
-          <h2>Sessions</h2>
-          <button id="new-session" type="button" class="new-session-button">+</button>
-        </section>
-        <p id="selected-session" class="selected-session">No session selected</p>
-        <p id="selected-workspace" class="selected-workspace">No workspace selected</p>
-        <div id="session-list" class="session-list"></div>
-      </aside>
+    <header class="top-bar">
+      <button id="toggle-navigation" type="button" class="toggle-navigation" aria-expanded="false" aria-controls="navigation">☰ Sessions</button>
+      <span class="brand">Local AI Search</span>
+    </header>
 
-      <main id="conversation" class="conversation">
+    <aside id="navigation" class="navigation-panel">
+      <p class="brand">Local AI Search</p>
+      <section class="navigation-heading">
+        <h2>Sessions</h2>
+        <button id="new-session" type="button" class="new-session-button" aria-label="New session">+</button>
+      </section>
+      <p id="selected-session" class="selected-session">No session selected</p>
+      <p id="selected-workspace" class="selected-workspace">No workspace selected</p>
+      <div id="session-list" class="session-list"></div>
+    </aside>
+
+    <main id="conversation" class="conversation">
       <section id="empty-state" class="empty-state">
-        <p class="eyebrow">local first · LAN friendly · API backed</p>
         <h1>Local AI Search</h1>
-        <p>Search the web/local evidence or ask your local AI with sources.</p>
+        <p>Ask a question. Facts are looked up on the web, and the pages used are listed so you can check them.</p>
       </section>
 
-      <section id="output" class="output"></section>
+      <section id="output" class="output" aria-live="polite"></section>
     </main>
 
     <footer class="composer-shell">
-      <section class="brand">
-        <h2>Local AI Search</h2>
-        <p>local first · LAN friendly · API backed</p>
-      </section>
-
-<form id="query-form" class="query-form">
-        <input id="query" class="query-input" name="query" placeholder="Search or ask..." required />
-        <select id="mode" name="mode">
-          <option value="integrated">integrated</option>
-          <option value="ai_only">ai only</option>
-          <option value="web_only">web only</option>
+      <form id="query-form" class="query-form">
+        <input id="query" class="query-input" name="query" placeholder="Ask a question..." aria-label="Question" autocomplete="off" required />
+        <select id="mode" name="mode" aria-label="How to answer">
+          <option value="integrated">Web + AI</option>
+          <option value="ai_only">AI only</option>
+          <option value="web_only">Web results only</option>
         </select>
-        <button type="submit">Run</button>
+        <button type="submit">Ask</button>
       </form>
 
-      <p class="privacy-note">Your data stays on your machine.</p>
+      <p class="privacy-note">Answers are written on this computer. Web searches are sent to search services.</p>
     </footer>
   </section>
 `;
@@ -146,7 +146,14 @@ const workspaceController = createWorkspaceController({
   refreshNavigation: navigationController.refresh,
 });
 
+const submitButton = form.querySelector<HTMLButtonElement>("button");
+
 const queryController = createQueryController({
+  setBusy: (busy) => {
+    if (submitButton) {
+      submitButton.disabled = busy;
+    }
+  },
   output,
   emptyState,
   queryInput,
@@ -157,7 +164,28 @@ const queryController = createQueryController({
   refreshNavigation: navigationController.refresh,
 });
 
+const shell = app.querySelector<HTMLElement>(".app-shell");
+const navigationToggle =
+  app.querySelector<HTMLButtonElement>("#toggle-navigation");
+
+// Only narrow screens show the button; wide ones always show the panel.
+function setNavigationOpen(open: boolean): void {
+  shell?.classList.toggle("navigation-open", open);
+  navigationToggle?.setAttribute("aria-expanded", String(open));
+}
+
+navigationToggle?.addEventListener("click", () => {
+  setNavigationOpen(!shell?.classList.contains("navigation-open"));
+});
+
+sessionList.addEventListener("click", (event) => {
+  if (event.target instanceof Element && event.target.closest("button")) {
+    setNavigationOpen(false);
+  }
+});
+
 newSessionButton.addEventListener("click", () => {
+  setNavigationOpen(false);
   sessionController.startNew();
 });
 

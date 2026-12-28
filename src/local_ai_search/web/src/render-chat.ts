@@ -1,14 +1,13 @@
 import {
   renderDebugResponse,
-  renderEvidenceAccountingText,
-  renderEvidenceSnippet,
-  renderEvidenceTitle,
-  renderEvidenceUrl,
+  renderSources,
+  renderTrust,
 } from "./render-evidence";
 import {
   escapeHtml,
   formatTextWithEvidenceReferences,
 } from "./render-utils";
+import { answerText, sourcesByUse } from "./trust";
 import type { QueryResponse } from "./types";
 
 export type ChatTurn = {
@@ -29,14 +28,14 @@ export function renderChat(turns: ChatTurn[]): string {
 }
 
 function renderTurn(turn: ChatTurn): string {
-  const sources = turn.response.evidence?.results ?? [];
-  const accounting = turn.response.accounting;
+  const { response } = turn;
+  const { cited, uncited } = sourcesByUse(response);
 
   return `
     <section class="chat-turn">
       <article class="message user-message">
         <div class="avatar">●</div>
-        <div>
+        <div class="message-body">
           <div class="message-label">You</div>
           <p>${escapeHtml(turn.query)}</p>
         </div>
@@ -46,48 +45,22 @@ function renderTurn(turn: ChatTurn): string {
         <div class="avatar bot">◎</div>
         <div class="message-body">
           <div class="message-label assistant-label">Local AI Search</div>
-          <div class="answer">${
-            formatTextWithEvidenceReferences(
-              turn.response.answer || "No answer returned.",
-              sources,
-            )
-          }</div>
+          <div class="answer">${formatTextWithEvidenceReferences(
+            answerText(response),
+            response.evidence?.results ?? [],
+          )}</div>
+          ${renderTrust(response)}
           ${
-            sources.length > 0
-              ? `
-                <details class="sources" open>
-                  <summary>Evidence</summary>
-                  <ol>
-                    ${sources
-                      .map(
-                        (source) => `
-                          <li>
-                            ${renderEvidenceTitle(source)}
-                            ${renderEvidenceUrl(source)}
-                            ${renderEvidenceSnippet(source)}
-                          </li>
-                        `,
-                      )
-                      .join("")}
-                  </ol>
-                </details>
-              `
+            cited.length > 0
+              ? `<section class="sources"><h3>Sources cited</h3>${renderSources(cited)}</section>`
               : ""
           }
           ${
-            accounting
-              ? `
-                <details class="sources evidence-details" open>
-                  <summary>Evidence</summary>
-                  <section class="evidence-summary">
-                    <strong>Evidence summary</strong>
-                    <p>${renderEvidenceAccountingText(accounting)}</p>
-                  </section>
-                </details>
-              `
+            uncited.length > 0
+              ? `<details class="sources"><summary>Found but not cited (${uncited.length})</summary>${renderSources(uncited)}</details>`
               : ""
           }
-          ${renderDebugResponse(turn.response)}
+          ${renderDebugResponse(response)}
         </div>
       </article>
     </section>

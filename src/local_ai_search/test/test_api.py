@@ -7,6 +7,7 @@ from local_ai_search.api.app import create_app
 # no web evidence was sought.
 NO_WEB_RETRIEVAL = {
     "web_status": None,
+    "searched_for": None,
     "source": None,
     "provider": None,
     "coverage": None,
@@ -237,7 +238,7 @@ def test_search_route_exists():
     response = client.get("/search/")
 
     assert response.status_code == 200
-    assert "local_ai_search" in response.text
+    assert "Local AI Search" in response.text
 
 
 def test_api_navigation(monkeypatch):
@@ -1197,3 +1198,47 @@ def test_api_query_rejects_unsafe_session_name(monkeypatch):
     assert response.json()["ok"] is False
     assert response.json()["error"]["type"] == "invalid_session"
     assert calls == []
+
+
+def test_api_query_rejects_a_blank_question():
+    response = TestClient(create_app()).post("/api/v1/query", json={"query": "  "})
+    assert response.status_code == 400
+    assert response.json()["error"] == {"type": "empty_query", "message": "Type a question first."}
+
+
+def test_api_says_why_the_model_did_not_answer(monkeypatch):
+    from local_ai_search.api import routes
+
+    def failing(*args, **kwargs):
+        raise RuntimeError("private details")
+
+    monkeypatch.setattr(routes.local_ai, "chat", failing)
+    client = TestClient(create_app())
+
+    for healthy, error_type, words in (
+        (False, "model_unavailable", "Start Ollama"),
+        (True, "model_failed", "could not answer"),
+    ):
+        monkeypatch.setattr(routes, "ollama_is_healthy", lambda healthy=healthy: healthy)
+        response = client.post("/api/v1/query", json={"query": "hi", "mode": "ai_only"})
+        error = response.json()["error"]
+
+        assert response.status_code == 503
+        assert error["type"] == error_type
+        assert words in error["message"]
+        assert "private details" not in response.text
+
+
+def test_api_requests_are_logged_with_an_id(monkeypatch):
+    from local_ai_search.api import middleware
+
+    logged = []
+    monkeypatch.setattr(middleware, "log_event", lambda event, **fields: logged.append((event, fields)))
+    client = TestClient(create_app())
+    request_id = client.get("/api/v1/status").headers["X-Request-ID"]
+
+    assert "X-Request-ID" not in client.get("/search/").headers
+    [(event, fields)] = logged
+    assert event == "api.request.done"
+    assert fields["path"] == "/api/v1/status"
+    assert fields["details"] == {"request_id": request_id, "method": "GET", "status": 200}

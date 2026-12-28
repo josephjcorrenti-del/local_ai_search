@@ -211,3 +211,15 @@ def test_date_questions_are_answered_from_the_clock(query):
 )
 def test_other_questions_are_not_date_questions(query):
     assert decide_intent(query).route != "about_app"
+
+
+def test_questions_about_what_the_app_does_skip_the_web():
+    """Regression: "what can you do?" was searched, with a paid search."""
+    from local_ai_search.about_app import CAPABILITIES_ANSWER, about_answer
+
+    for question in ("what can you do?", "Hi, what can you do?", "how does this app work?", "what does this app do"):
+        assert decide_intent(question).route == "about_app", question
+        assert about_answer(question) == CAPABILITIES_ANSWER
+
+    for question in ("what can you do with a biology degree?", "what can you do in skyrim", "how do you work out tax"):
+        assert decide_intent(question).route != "about_app", question

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse
@@ -16,9 +17,11 @@ from local_ai_search.api.schemas import (
 from local_ai_search.clarify import clarification_needed
 from local_ai_search.evidence import resolve_evidence
 from local_ai_search.intent_gate import decide_intent
+from local_ai_search.logging import log_event
 from local_ai_search.navigation import build_navigation_tree
 from local_ai.config import CONFIG
 from local_ai.memory import session_turns_get
+from local_ai.runtime import ollama_is_healthy
 from local_ai.workspace import workspace_create, workspace_session_add
 
 router = APIRouter()
@@ -34,6 +37,29 @@ def session_name_checked(session_name: str) -> str:
             error_type="invalid_session",
             message=str(exc),
         ) from exc
+
+
+def model_answer_get(call: Callable[[], str]) -> str:
+    """Run a model call; say why it failed without showing internal details."""
+    try:
+        return call()
+    except (RuntimeError, OSError) as exc:
+        log_event(
+            "api.model.error",
+            level="ERROR",
+            event_outcome="failure",
+            error_message=str(exc)[-2000:],
+            error_type=type(exc).__name__,
+        )
+
+        if ollama_is_healthy():
+            error_type = "model_failed"
+            message = "The local AI model could not answer. The server log has the details."
+        else:
+            error_type = "model_unavailable"
+            message = "The local AI model is not running. Start Ollama, then ask again."
+
+        raise ApiException(status_code=503, error_type=error_type, message=message) from exc
 
 
 def retrieval_info_build(
@@ -55,6 +81,7 @@ def retrieval_info_build(
         info.update(
             {
                 "web_status": web.get("status"),
+                "searched_for": web.get("searched_for"),
                 "source": web.get("source"),
                 "provider": web.get("provider"),
                 "coverage": web.get("coverage"),
@@ -140,6 +167,13 @@ def session_history(session_name: str) -> dict:
 def query(request: QueryRequest) -> QueryResponse:
     started = time.perf_counter()
 
+    if not request.query.strip():
+        raise ApiException(
+            status_code=400,
+            error_type="empty_query",
+            message="Type a question first.",
+        )
+
     answer = None
     evidence = None
     accounting = None
@@ -163,9 +197,8 @@ def query(request: QueryRequest) -> QueryResponse:
     retrieval = None
 
     if request.mode == "ai_only":
-        answer = local_ai.chat(
-            request.query,
-            session_name=session_name,
+        answer = model_answer_get(
+            lambda: local_ai.chat(request.query, session_name=session_name)
         )
         retrieval = {"status": "skipped", "reason": decision.reason}
 
@@ -202,10 +235,12 @@ def query(request: QueryRequest) -> QueryResponse:
         retrieval = retrieval_info_build(evidence, reason=decision.reason)
 
         if request.mode == "integrated":
-            answer = prompt_builder.run_query(
-                request.query,
-                evidence or {"results": []},
-                session_name=session_name,
+            answer = model_answer_get(
+                lambda: prompt_builder.run_query(
+                    request.query,
+                    evidence or {"results": []},
+                    session_name=session_name,
+                )
             )
 
             if workspace_name:

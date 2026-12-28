@@ -85,6 +85,21 @@ _ABOUT_APP_PATTERN = re.compile(
 )
 
 
+# Only the whole question: "what can you do with a biology degree" is searched.
+_CAPABILITY_PATTERN = re.compile(
+    r"^(so |hi |hello |hey )?(what (can|do) (you|this app|this program|this) (do|help( me)? with)"
+    r"|what (is|does) this (app|program)( do| for)?"
+    r"|how (do|does) (you|this app|this program) work"
+    r"|what can i ask( you)?)\W*$",
+    re.IGNORECASE,
+)
+
+
+def is_capability_question(query: str) -> bool:
+    """True for "what can you do?": asked of the app, not of the web."""
+    return bool(_CAPABILITY_PATTERN.search(" ".join(query.replace(",", " ").split())))
+
+
 # Only the whole question: "what is today's bitcoin price" is searched.
 _DATE_PATTERN = re.compile(
     r"^(what|which) (is|day is|date is|year is|month is) (it )?"
@@ -144,7 +159,7 @@ def decide_intent(
     if mode == "ai_only":
         return IntentDecision("model_only", "ai_only mode skips retrieval")
 
-    if _ABOUT_APP_PATTERN.search(normalized):
+    if _ABOUT_APP_PATTERN.search(normalized) or is_capability_question(query):
         return IntentDecision(
             "about_app",
             "question about this assistant; answered from its settings",

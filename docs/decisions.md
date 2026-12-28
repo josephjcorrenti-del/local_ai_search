@@ -1718,3 +1718,26 @@ pecan pie ..." when the only ranking put sweet potato first.
 
 After: skyrim-mods 12/12, best-pie 8/8, 4 rounds each, no repeats. The
 corrections apply to the answer shown; the session keeps the model's words.
+
+## 2026-12-28 - Web UI: layout repaired, and how far to trust an answer
+
+Seen in screenshots at 1366 px and 420 px: the welcome panel never hid (its
+`display` overrode `hidden`), the right side was cut off, phones were
+unusable. Compared with the command line, source dates, "not cited", old
+results and corrected spelling were missing.
+
+- Layout: sessions, a scrolling conversation and a fixed form; below 760 px
+  the sessions open from a button. Still plain TypeScript, no framework.
+- Under each answer: "5 sources, 3 cited, searched 2 hours ago", warnings,
+  cited sources with site and date, the others and all excerpts closed
+  (`web/src/trust.ts`). Answers from the model alone say so.
+- Lists and code are shown as such. Links open only http(s) addresses.
+- The note said "Your data stays on your machine"; web searches do not.
+- API: a failed model call returns 503 and says whether Ollama is running;
+  blank questions return 400; each API request is logged with an id and time
+  (`X-Request-ID`), which gives the middleware something to do.
+- "What can you do?" is answered by the app. It had used a paid search.
+- `npm run dev` passes /api to port 8765 and now listens on this computer
+  only: with the proxy, listening everywhere would open the API to the network.
+
+`npm test` and `npm run check` cover the formatting and trust rules.

@@ -1,55 +1,49 @@
-import { escapeAttr, escapeHtml } from "./render-utils";
-import type {
-  EvidenceAccounting,
-  EvidenceResult,
-  QueryResponse,
-} from "./types";
+import { escapeAttr, escapeHtml, webUrl } from "./render-utils";
+import { publishedText, trustSummary, trustWarnings } from "./trust";
+import type { EvidenceResult, QueryResponse } from "./types";
 
-export function renderEvidenceTitle(result: EvidenceResult): string {
-  const label = result.source_type
-    ? `<span class="source-type">${escapeHtml(result.source_type)}</span> `
-    : "";
-
+/** One source: its number, title, site and date, with the excerpt closed. */
+export function renderSource(result: EvidenceResult): string {
+  const url = webUrl(result.url);
   const title = escapeHtml(result.title || "Untitled");
-
-  if (result.url) {
-    return `
-      ${label}<a
-        class="result-title"
-        href="${escapeAttr(result.url)}"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        ${title}
-      </a>
-    `;
-  }
-
-  return `${label}<strong class="result-title">${title}</strong>`;
-}
-
-export function renderEvidenceUrl(result: EvidenceResult): string {
-  if (!result.url) {
-    return "";
-  }
+  const place = url
+    ? new URL(url).hostname.replace(/^www\./, "")
+    : result.path || result.source_type || "";
+  const about = [place, url ? publishedText(result) : ""].filter(Boolean);
 
   return `
-    <div class="result-url">${escapeHtml(result.url)}</div>
+    <li class="source">
+      <span class="source-rank">${result.rank}</span>
+      <div class="source-body">
+        ${
+          url
+            ? `<a class="result-title" href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer">${title}</a>`
+            : `<strong class="result-title">${title}</strong>`
+        }
+        <div class="source-about">${escapeHtml(about.join(" · "))}</div>
+        ${
+          result.snippet
+            ? `<details class="excerpt"><summary>Excerpt</summary><p>${escapeHtml(result.snippet)}</p></details>`
+            : ""
+        }
+      </div>
+    </li>
   `;
 }
 
-export function renderEvidenceSnippet(result: EvidenceResult): string {
-  if (!result.snippet) {
-    return "";
-  }
-
-  return `<p>${escapeHtml(result.snippet)}</p>`;
+export function renderSources(results: EvidenceResult[]): string {
+  return `<ul class="source-list">${results.map(renderSource).join("")}</ul>`;
 }
 
-export function renderEvidenceAccountingText(
-  accounting: EvidenceAccounting,
-): string {
-  return `Found: ${accounting.available_count} · Used: ${accounting.evidence_count} · Shown: ${accounting.displayed_count}`;
+export function renderTrust(response: QueryResponse): string {
+  const summary = trustSummary(response, new Date());
+
+  return `
+    ${summary ? `<p class="trust-summary">${escapeHtml(summary)}</p>` : ""}
+    ${trustWarnings(response)
+      .map((warning) => `<p class="trust-warning">${escapeHtml(warning)}</p>`)
+      .join("")}
+  `;
 }
 
 export function renderDebugResponse(response: QueryResponse): string {

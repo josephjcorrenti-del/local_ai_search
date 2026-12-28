@@ -19,6 +19,7 @@ export interface QueryControllerOptions {
   queryInput: HTMLInputElement;
   chatTurns: ChatTurn[];
   state: AppState;
+  setBusy: (busy: boolean) => void;
   setResourceSelection: (selection: ResourceSelection) => void;
   getLoadedSessionHtml: () => string;
   refreshNavigation: () => Promise<void>;
@@ -37,10 +38,12 @@ export function createQueryController(
     queryInput,
     chatTurns,
     state,
+    setBusy,
     setResourceSelection,
     getLoadedSessionHtml,
     refreshNavigation,
   } = options;
+  let busy = false;
 
   async function submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
@@ -50,34 +53,36 @@ export function createQueryController(
     const query = queryInput.value.trim();
     const mode = state.mode;
 
-    if (!query) {
+    if (!query || busy) {
       return;
     }
 
-    emptyState.hidden = true;
+    const conversation = (): string =>
+      `${getLoadedSessionHtml()}${renderChat(chatTurns)}`;
+    const before = mode === "web_only" ? "" : conversation();
 
-    if (mode === "web_only") {
-      output.innerHTML = renderLoading();
-    } else {
-      output.innerHTML = `
-        ${getLoadedSessionHtml()}
-        ${renderChat(chatTurns)}
-        ${renderLoading()}
-      `;
-    }
+    busy = true;
+    setBusy(true);
+    emptyState.hidden = true;
+    output.innerHTML = `${before}${renderLoading(query)}`;
+    output.lastElementChild?.scrollIntoView({ block: "end" });
+
+    // The person may open another session while this one is answered.
+    const pending = output.lastElementChild;
 
     try {
-      const response = await runQuery(
-        query,
-        mode,
-        session,
-        workspace,
-      );
+      const response = await runQuery(query, mode, session, workspace);
+
+      if (!pending?.isConnected) {
+        await refreshNavigation();
+        return;
+      }
 
       setResourceSelection({
         session: response.session,
         workspace: response.workspace,
       });
+      queryInput.value = "";
 
       if (response.mode === "web_only") {
         output.innerHTML = renderSearch(response);
@@ -85,22 +90,24 @@ export function createQueryController(
       }
 
       chatTurns.push({ query, response });
-      output.innerHTML = `
-        ${getLoadedSessionHtml()}
-        ${renderChat(chatTurns)}
-      `;
+      output.innerHTML = conversation();
+
+      // The start of the new answer, not the end of its sources.
+      const turns = output.querySelectorAll(".chat-turn");
+      turns[turns.length - 1]?.scrollIntoView({ block: "start" });
 
       await refreshNavigation();
-
-      queryInput.value = "";
-      window.scrollTo({
-        top: document.body.scrollHeight,
-        behavior: "smooth",
-      });
     } catch (error) {
-      output.innerHTML = renderError(
-        error instanceof Error ? error.message : "Unknown error",
-      );
+      if (pending?.isConnected) {
+        // The conversation and the typed question stay.
+        output.innerHTML = `${before}${renderError(
+          error instanceof Error ? error.message : "Unknown error",
+        )}`;
+        output.lastElementChild?.scrollIntoView({ block: "end" });
+      }
+    } finally {
+      busy = false;
+      setBusy(false);
     }
   }
 

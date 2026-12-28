@@ -15,6 +15,7 @@ export function renderNavigation(tree: NavigationTree): string {
           id="new-workspace"
           type="button"
           class="new-session-button"
+          aria-label="New workspace"
         >
           +
         </button>
@@ -137,11 +138,12 @@ export function renderSessionHistory(
   `;
 }
 
-export function renderLoading(): string {
+export function renderLoading(query: string): string {
   return `
+    <p class="pending-question">${escapeHtml(query)}</p>
     <section class="loading">
       <div class="spinner"></div>
-      <p>Working...</p>
+      <p>Working... this can take half a minute.</p>
     </section>
   `;
 }
@@ -149,7 +151,7 @@ export function renderLoading(): string {
 export function renderError(message: string): string {
   return `
     <section class="error-card">
-      <h2>Request failed</h2>
+      <h2>That didn't work</h2>
       <p>${escapeHtml(message)}</p>
     </section>
   `;

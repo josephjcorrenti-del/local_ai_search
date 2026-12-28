@@ -34,6 +34,7 @@ export type EvidenceResult = {
   title: string;
   snippet: string;
   url?: string;
+  published?: string;
   source_type?: string;
   provider?: string;
   path?: string;
@@ -68,6 +69,7 @@ export type RetrievalInfo = {
   status: string;
   reason: string | null;
   web_status?: string | null;
+  searched_for?: string | null;
   source?: string | null;
   provider?: string | null;
   coverage?: string | null;

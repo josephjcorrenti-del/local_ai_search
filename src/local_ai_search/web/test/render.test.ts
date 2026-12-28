@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import {
+  formatText,
+  formatTextWithEvidenceReferences,
+  webUrl,
+} from "../src/render-utils.ts";
+import {
+  ageText,
+  answerText,
+  publishedText,
+  sourcesByUse,
+  trustSummary,
+  trustWarnings,
+} from "../src/trust.ts";
+
+const source = (rank: number, more = {}) => ({
+  rank, title: `Page ${rank}`, snippet: "text", url: `https://site${rank}.test/`, ...more,
+});
+
+const response = (more = {}): any => ({
+  ok: true, mode: "integrated", query: "q", session: "s", workspace: null,
+  answer: "Pecan [2].", evidence: { results: [source(1), source(2)] }, accounting: null,
+  intent: { route: "retrieve", reason: "" }, elapsed_ms: 1, error: null,
+  retrieval: { status: "used", reason: null, web_status: "cached", fetched_at: "2026-12-28T10:00:00+00:00", warnings: [] },
+  ...more,
+});
+
+test("lists, nested lists and paragraphs", () => {
+  assert.equal(formatText("Hi:\n\n- a\n- **b**\n\nBye"), "<p>Hi:</p><ul><li>a</li><li><strong>b</strong></li></ul><p>Bye</p>");
+  assert.equal(formatText("- a\n  - b\n- c"), "<ul><li>a<ul><li>b</li></ul></li><li>c</li></ul>");
+  assert.equal(formatText("1. a\n\n3. c"), '<ol><li value="1">a</li><li value="3">c</li></ol>');
+  assert.equal(formatText("- a\n1. b"), '<ul><li>a</li></ul><ol><li value="1">b</li></ol>');
+  assert.equal(formatText("a\nb"), "<p>a<br>b</p>");
+});
+
+test("page text cannot add markup", () => {
+  assert.equal(formatText("<img src=x> `<b>`"), "<p>&lt;img src=x&gt; <code>&lt;b&gt;</code></p>");
+  assert.equal(webUrl("javascript:alert(1)"), null);
+  const html = formatTextWithEvidenceReferences("[1]", [source(1, { url: "javascript:alert(1)" })]);
+  assert.equal(html, "<p>[1]</p>");
+});
+
+test("source numbers are links, except in code", () => {
+  const html = formatTextWithEvidenceReferences("- x [1] `a[1]`\n```\nb[1]\n```", [source(1)]);
+  assert.equal(html.match(/<a /g)?.length, 1);
+  assert.match(html, /<code>a\[1\]<\/code>/);
+  assert.match(html, /<pre class="code"><code>b\[1\]<\/code><\/pre>/);
+});
+
+test("what the reader is told about the sources", () => {
+  const now = new Date("2026-12-28T12:30:00Z");
+  assert.equal(trustSummary(response(), now), "2 sources · 1 cited · searched 2 hours ago");
+  assert.deepEqual(sourcesByUse(response()).uncited.map((item) => item.rank), [1]);
+  assert.deepEqual(trustWarnings(response()), []);
+  assert.match(trustWarnings(response({ answer: "Pecan." }))[0], /cites none/);
+
+  const none = { evidence: { results: [] }, answer: "x" };
+  assert.match(trustSummary(response({ ...none, retrieval: { status: "no_results", reason: null } }), now), /own knowledge/);
+  assert.match(trustSummary(response({ ...none, retrieval: { status: "no_results", reason: null, web_status: "zero_results" } }), now), /No web sources/);
+  assert.equal(trustSummary(response({ ...none, retrieval: null, intent: { route: "about_app", reason: "" } }), now), "");
+
+  const old = response({ retrieval: { status: "used", reason: null, web_status: "stale", searched_for: "franchise", warnings: ["w"] } });
+  assert.equal(trustWarnings(old).length, 3);
+  assert.match(answerText(response({ answer: null, retrieval: { status: "insufficient_context", reason: null } })), /Open the session/);
+});
+
+test("numbers in code are not citations", () => {
+  const { cited } = sourcesByUse(response({ answer: "x [2] `a[1]`\n```\nb[1]\n```" }));
+  assert.deepEqual(cited.map((item) => item.rank), [2]);
+});
+
+test("dates and ages", () => {
+  const now = new Date("2026-12-28T12:00:00Z");
+  assert.equal(ageText("2026-12-28T11:59:30Z", now), "just now");
+  assert.equal(ageText("2026-12-28T11:00:00Z", now), "1 hour ago");
+  assert.equal(ageText("2026-12-20T12:00:00Z", now), "8 days ago");
+  assert.equal(ageText("bad", now), "");
+  assert.equal(publishedText(source(1, { published: "2017-11-10" })), "10 Nov 2017");
+  assert.equal(publishedText(source(1)), "date unknown");
+});
