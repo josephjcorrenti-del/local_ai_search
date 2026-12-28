@@ -57,10 +57,10 @@ With `[retrieval] wiki_first = true`:
 * **Topic wikis** (`[wiki.NAME]` sections; Minecraft Wiki and ArchWiki) and
   Wikipedia are searched before discovery and the paid search. A topic wiki
   is asked only when the question contains one of its `names`.
-* **Early stop.** When a wiki page is itself what the question asks about
-  ("who wrote Pride and Prejudice", "what is the population of
+* **Early stop.** When the question asks for one fact about a wiki page's
+  subject ("who wrote Pride and Prejudice", "what is the population of
   Philadelphia"), nothing else is searched and that page is the only
-  source. Every title word must be in the
+  source. "What is X" and bare names keep searching. Every title word must be in the
   question, and at most one topic word may be missing from the title, if the
   page's text has it. "How" and "why" questions, comparisons, counts and
   measures never stop early (`wikis.WikiRules.answer`).

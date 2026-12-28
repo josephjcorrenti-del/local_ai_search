@@ -1537,3 +1537,18 @@ before wikis (93 and 8 before the single-source change); median 7.3 s (was
 - the other 17 with changed sources: 61 facts before and after
 - the 9 with identical sources: 24 facts and 3 forbidden claims before, 23
   and 6 after, so the rise in forbidden claims is not from the wikis
+
+Later the same day the early stop was limited to questions asking for one
+fact ("who wrote X", "population of X"); "what is X" and bare names keep
+searching. Old and new sources were run back to back: 82 -> 86 of 124
+facts, 5 forbidden claims in both, median 8.1 -> 8.6 s. Linux Mint went
+from 3 to 6 of 8 and SQLite from 2 to 3 of 6; the other 54 answers were
+word for word the same.
+
+The same old sources had scored 90 that morning. Seeded answers repeat only
+while the model is loaded the same way: 36 of 37 layers were on the graphics
+card in the morning, 34 in the evening (the likely cause, not proven). So
+the totals above, from separate runs, do not show that wikis made answers
+better or worse. A run while another program kept loading qwen3:4b was
+thrown out (median 14.7 s). Compare only runs made back to back, with no
+other program using Ollama.

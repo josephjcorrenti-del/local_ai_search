@@ -128,8 +128,7 @@ def article(title, snippet, url=None):
     [
         ("who wrote pride and prejudice", "Pride and Prejudice", "A novel by Jane Austen."),
         ("who wrote the novel Middlemarch?", "Middlemarch", "A novel by George Eliot."),
-        ("what is sqlite?", "SQLite", "A database engine."),
-        ("Linux Mint", "Linux Mint", "A Linux distribution."),
+        ("where is Machu Picchu?", "Machu Picchu", "A citadel in Peru."),
         ("capital of australia", "Australia", "Its capital is Canberra."),
     ],
 )
@@ -146,6 +145,10 @@ def test_wiki_answer(query, title, snippet):
         ("what is the difference between TCP and UDP", "TCP", "Unlike UDP, TCP is reliable."),
         ("how many legs does a cat have?", "Cat", "A cat has legs."),
         ("what is the largest city in Australia", "Australia", "Its largest city is Sydney."),
+        # An overview needs more than one page.
+        ("what is sqlite?", "SQLite", "A database engine."),
+        ("Linux Mint", "Linux Mint", "A Linux distribution."),
+        ("tell me about Linux Mint", "Linux Mint", "A Linux distribution."),
         # A topic word the page does not have, or a title about something more.
         ("capital of australia", "Australia", "A country."),
         ("who was the first governor of the mars colony?", "Mars", "A planet and colony."),
@@ -158,11 +161,13 @@ def test_no_wiki_answer(query, title, snippet):
 
 
 def test_only_wiki_pages_can_end_the_search():
-    web = article("SQLite", "A database.", url="https://blog.test/sqlite")
-    assert WikiRules(LABELS).answer("what is sqlite", [web]) is None
+    web = article("Emma", "By Jane Austen.", url="https://blog.test/emma")
+    assert WikiRules(LABELS).answer("who wrote emma", [web]) is None
 
-    creeper = article("Creeper - Minecraft Wiki", "A mob.", url="https://minecraft.test/w/Creeper")
-    assert WikiRules(LABELS).answer("what is a creeper in minecraft", [creeper]) is creeper
+    creeper = article("Creeper - Minecraft Wiki", "It drops gunpowder.", url="https://minecraft.test/w/Creeper")
+    assert WikiRules(LABELS).answer("creeper gunpowder in minecraft", [creeper]) is creeper
+    # The wiki's own name is not a fact asked for.
+    assert WikiRules(LABELS).answer("what is a creeper in minecraft", [creeper]) is None
 
 
 def test_only_pages_about_the_subject_go_above_web_pages():

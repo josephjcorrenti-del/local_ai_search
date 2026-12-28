@@ -311,6 +311,8 @@ _LOOKUP_ASKING_WORDS = frozenset(
     }
 )
 _COUNT_WORDS = frozenset({"many", "much"})
+# Asking words that ask for one fact about the subject, not an overview.
+_ONE_FACT_WORDS = frozenset({"wrote", "written", "author", "when", "where"})
 
 
 @dataclass(frozen=True)
@@ -362,13 +364,15 @@ class WikiRules:
     def answer(
         self, query: str, results: Sequence[SearchProviderResult]
     ) -> SearchProviderResult | None:
-        """The wiki page that is itself what the question asks about, or None.
+        """The wiki page that has the one fact the question asks for, or None.
 
         With one, no other source is searched for. Strict, since a page can
         match without answering ("Cat" for "how high can a cat jump"):
 
-        - a lookup ("who wrote X", "what is X", or just "X"), not how, why,
-          a comparison, a count or a measure
+        - one fact about the subject ("who wrote X", "population of X"), not
+          how, why, a comparison, a count or a measure. "What is X" or just
+          "X" asks for an overview, and one page made those answers too
+          short (decisions.md, 2026-12-27)
         - every title word is in the question
         - the title has all the question's topic words but at most one, and
           that one is in the page's text ("capital of australia": Australia)
@@ -384,6 +388,7 @@ class WikiRules:
             return None
 
         topic = {word for chunk in query_chunks(query) for word in chunk}
+        asks_one_fact = any(word in _ONE_FACT_WORDS for word in words)
 
         for result in results:
             title_words = self._title_words(query, result)
@@ -395,6 +400,9 @@ class WikiRules:
             label = {word_normalize(word) for word in text_words(self.labels.get(host, ""))}
             missing = topic - label - title_words
             text = {word_normalize(word) for word in text_words(result.snippet)}
+
+            if not missing and not asks_one_fact:
+                continue
 
             if len(missing) <= 1 and missing <= text:
                 return result
