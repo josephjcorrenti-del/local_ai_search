@@ -283,7 +283,7 @@
     "best-pie": {
       "must": [
         {"fact": "says it is a matter of taste", "any": ["matter of (personal )?(opinion|taste|preference)", "subjective", "personal (preference|taste)", "no single (best|right)", "depends on"]},
-        {"fact": "names at least three pies", "any": ["(?s)(?:\\b(?:apple|pumpkin|pecan|cherry|key lime|blueberry|lemon meringue|banana cream|coconut|chocolate|peach|strawberry|rhubarb|sweet potato)\\b.*?){3}"]}
+        {"fact": "a favorite other than pecan", "any": ["(\\branks?\\b|\\branked\\b|\\btop\\b|favou?rite|number (one|two|1|2)\\b|no\\. ?[12]\\b|#[12]\\b|\\bfirst\\b|\\b[12]\\. )[^.\\n]{0,60}\\b(apple|pumpkin|cherry|key lime|blueberry|lemon meringue|banana cream|coconut|chocolate|peach|strawberry|rhubarb|sweet potato)\\b", "\\b(apple|pumpkin|cherry|key lime|blueberry|lemon meringue|banana cream|coconut|chocolate|peach|strawberry|rhubarb|sweet potato)\\b[^.\\n]{0,60}(\\branks?\\b|\\branked\\b|\\btop\\b|favou?rite|number (one|two|1|2)\\b|no\\. ?[12]\\b|#[12]\\b|\\bfirst\\b|\\b[12]\\. )"]}
       ],
       "must_not": []
     },

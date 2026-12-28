@@ -196,6 +196,29 @@ def different_figures(query: str, results: list[dict[str, Any]]) -> list[tuple[i
     return claims
 
 
+# Written by local_search/ranked_lists.py at the start of a source's text.
+_NUMBERED_LIST = re.compile(r"^\[Numbered list on this page: ([^\]]+)\]")
+
+
+def _list_lines(results: list[dict[str, Any]]) -> list[str]:
+    """Each source's numbered list, for next to the question.
+
+    In the source's text alone it was passed over: a page calling sweet
+    potato "the unarguable best pie" was cited for its number three.
+    """
+    lines = []
+
+    for result in results:
+        match = _NUMBERED_LIST.match(str(result.get("snippet") or ""))
+
+        if match:
+            # All ten names crowded out the views of the other sources.
+            first = "; ".join(match.group(1).split("; ")[:3])
+            lines.append(f"- [{result['rank']}] lists: {first}")
+
+    return lines
+
+
 def conflict_notes(query: str, results: list[dict[str, Any]]) -> list[str]:
     """What the model must know about disagreement, placed next to the question."""
     if is_opinion(query, results):
@@ -203,7 +226,12 @@ def conflict_notes(query: str, results: list[dict[str, Any]]) -> list[str]:
             "This is a matter of opinion, with no single right answer: say that first. "
             "Then list each main view or choice in the sources, each starting with a dash (-), "
             "with who holds it and why, and its source number at the end. Do not pick a winner. Do not "
-            "say that sources agree unless two of them state the same thing."
+            "say that sources agree unless two of them state the same thing.",
+            *(
+                ["Include these choices, and the views of the other sources too:", *lists]
+                if (lists := _list_lines(results))
+                else []
+            ),
         ]
 
     claims = different_figures(query, results)

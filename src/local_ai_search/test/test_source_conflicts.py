@@ -65,6 +65,13 @@ def test_an_answer_that_reads_as_a_verdict_gets_the_opinion_line():
     assert opinion_said("how many sides does a square have?", [], "Four.") == "Four."
 
 
+def test_numbered_lists_are_repeated_next_to_the_question():
+    page = "[Numbered list on this page: 1. Sweet Potato Pie; 2. Pumpkin Pie; 3. Pecan Pie; 4. Apple] Pecan is ..."
+    notes = conflict_notes("what is the best pie?", sources("Pies are baked.", page))
+    assert notes[-1] == "- [2] lists: 1. Sweet Potato Pie; 2. Pumpkin Pie; 3. Pecan Pie"
+    assert len(conflict_notes("what is the best pie?", sources("Pies are baked."))) == 1
+
+
 def test_different_counts_are_quoted_from_each_source():
     """Regression: "all 46 presidents", which no source said."""
     assert different_figures("how many presidents had pets?", PETS) == [

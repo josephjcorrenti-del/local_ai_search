@@ -1674,3 +1674,29 @@ Still wrong at times: arithmetic of its own ("43 out of 45"), the undated
 Checked with live free searches and saved wiki pages. Of the evaluation
 questions, only oak logs gets another source text (4 of 8 facts before and
 after); it first gained rows of internal block IDs, now skipped.
+
+## 2026-12-28 - "Best X" questions read the ranking pages' lists
+
+Joe asked for the best pie and got only pecan. One of five sources was
+Spanish Wikipedia. The model had also been given Uproxx's number one, sweet
+potato ("the unarguable best pie"), deep in an excerpt, and cited the page
+for its number three.
+
+- Wikipedias in other languages than `[wikipedia] language` are dropped.
+- For "best X", up to 3 result pages whose title announces a list are read
+  (robots.txt followed, free, 0.6 s for two) and their numbered headings
+  start the excerpt (`local_search/ranked_lists.py`). The first three are
+  repeated next to the question.
+- The pie check passed when three pies were named in passing. It now wants
+  a favorite other than pecan; the 4 answers of the last comparison fail it.
+
+Best pie, 4 rounds each with the new check: 5/8 facts without the list, 7/8
+with whole lists, 8/8 with the first three. The runs without the list also
+had other sources. Whole lists crowded out the case for pecan, and a list of
+bakeries ("Emporium Pies | Dallas, TX") was given as pies; lists of places
+are now used only when the question asks for places. Tabs or spaces (12/12)
+and the hot dog (9/12) did not change.
+
+Limits: only numbered headings are read; sites that refuse programs
+(seriouseats.com, HTTP 403) keep their excerpt; the model still skips a name
+at times (pumpkin in 2 of 4).

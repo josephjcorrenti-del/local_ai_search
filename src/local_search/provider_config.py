@@ -59,6 +59,8 @@ class RetrievalSettings:
     demoted_domains: tuple[str, ...] = ("quora.com",)
     balance_paid: bool = True
     wiki_first: bool = True
+    # Set from [wikipedia] language, not from [retrieval].
+    wikipedia_language: str = "en"
 
     @property
     def result_filter_settings(self) -> ResultFilterSettings:
@@ -66,6 +68,7 @@ class RetrievalSettings:
             excluded_domains=self.excluded_domains,
             latin_script_only=self.latin_script_only,
             max_per_site=self.max_results_per_site,
+            wikipedia_language=self.wikipedia_language,
         )
 
     def __post_init__(self) -> None:
@@ -113,6 +116,7 @@ def retrieval_settings_load(config_path: Path | None = None) -> RetrievalSetting
         ),
         balance_paid=section.getboolean("balance_paid", True),
         wiki_first=section.getboolean("wiki_first", True),
+        wikipedia_language=parser.get("wikipedia", "language", fallback="en").strip() or "en",
     )
 
 

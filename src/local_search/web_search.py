@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 from local_search.provider_config import (
@@ -10,7 +11,14 @@ from local_search.provider_config import (
     retrieval_settings_load,
     wiki_rules_build,
 )
-from local_search.retrieval_chain import RetrievalResult, retrieve
+from local_search.paths import WEB_ARTIFACTS_DIR
+from local_search.ranked_lists import ranked_lists_add
+from local_search.retrieval_chain import (
+    RetrievalResult,
+    combined_persist,
+    network_disabled,
+    retrieve,
+)
 from local_search.provider_contract import PAID_PROVIDER_NAMES
 
 
@@ -41,7 +49,7 @@ def web_search_run(
             for provider in providers
         ]
 
-    return retrieve(
+    result = retrieve(
         query,
         providers,
         limit=limit,
@@ -52,4 +60,17 @@ def web_search_run(
         result_filter=result_filter_build(config_path),
         balance_paid=settings.balance_paid,
         wiki_rules=wiki_rules_build(config_path),
+    )
+
+    if network_disabled():
+        return result
+
+    results = ranked_lists_add(query, result.results)
+
+    if results == result.results:
+        return result
+
+    # Saved anew, so the evidence and its 24-hour cache have the lists.
+    return combined_persist(
+        replace(result, results=results, artifact_path=None), artifact_dir=WEB_ARTIFACTS_DIR
     )

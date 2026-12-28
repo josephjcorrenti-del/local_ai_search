@@ -419,7 +419,7 @@ def _site_capped(
     return tuple(kept)
 
 
-def _combined_persist(
+def combined_persist(
     result: RetrievalResult,
     *,
     artifact_dir: Path,
@@ -636,7 +636,7 @@ def retrieve(
             combined = replace(combined, results=(answer,), artifact_path=None)
 
         if answer is not None or len(combined.results) >= min_results:
-            return _combined_persist(
+            return combined_persist(
                 replace(combined, attempts=tuple(attempts)),
                 artifact_dir=artifact_dir,
             )
@@ -864,7 +864,7 @@ def retrieve(
 
     if best_partial is not None:
         count = len(best_partial.results)
-        best_partial = _combined_persist(best_partial, artifact_dir=artifact_dir)
+        best_partial = combined_persist(best_partial, artifact_dir=artifact_dir)
         result = replace(
             best_partial,
             attempts=tuple(attempts),

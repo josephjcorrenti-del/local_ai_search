@@ -18,6 +18,9 @@ cached, so discovery and Tavily are held to the same rules:
   ``/s?k=linux+laptop``) is a list of product names and prices for some
   other query, not evidence; its product pages are kept
   (``SEARCH_PAGE_RULES``)
+* other-language Wikipedias: es.wikipedia.org for an English question. The
+  script rule cannot see Spanish; "what is the best pie?" lost one of five
+  sources to it (2026-12-28)
 * lists of meanings: "Presidential pets may refer to: ..." names other
   pages and says nothing itself
 * same site: at most ``max_per_site`` results from one site (host, without
@@ -72,6 +75,7 @@ NON_LATIN_LIMIT = 0.3
 
 REASON_EXCLUDED_DOMAIN = "excluded_domain"
 REASON_NON_LATIN = "non_latin_script"
+REASON_OTHER_WIKIPEDIA = "other_wikipedia_language"
 REASON_MEANINGS_LIST = "meanings_list"
 REASON_NOT_RELEVANT = "not_relevant"
 REASON_SAME_SITE = "same_site"
@@ -91,6 +95,8 @@ class ResultFilterSettings:
     excluded_domains: tuple[str, ...] = DEFAULT_EXCLUDED_DOMAINS
     latin_script_only: bool = True
     max_per_site: int = DEFAULT_MAX_PER_SITE
+    # The Wikipedia whose articles are used ([wikipedia] language).
+    wikipedia_language: str = "en"
 
 
 @dataclass(frozen=True)
@@ -144,6 +150,22 @@ def search_page(url: str) -> bool:
     return False
 
 
+_WIKIPEDIA_HOST = re.compile(r"^([a-z-]{2,})\.(?:m\.)?wikipedia\.org$")
+
+
+def other_wikipedia(url: str, language: str) -> bool:
+    """True for an article of a Wikipedia in another language.
+
+    Simple English Wikipedia counts as English.
+    """
+    match = _WIKIPEDIA_HOST.match((urlsplit(url).hostname or "").lower())
+
+    if match is None or match.group(1) in {"www", language}:
+        return False
+
+    return not (match.group(1) == "simple" and language == "en")
+
+
 _MEANINGS_LIST = re.compile(r"^[^.!?\n]{1,80}\bmay (also )?refer to\b", re.IGNORECASE)
 
 
@@ -194,6 +216,8 @@ def results_filter(
             reason = REASON_EXCLUDED_DOMAIN
         elif search_page(result.url):
             reason = REASON_SEARCH_PAGE
+        elif check_script and other_wikipedia(result.url, settings.wikipedia_language):
+            reason = REASON_OTHER_WIKIPEDIA
         elif meanings_list(result):
             reason = REASON_MEANINGS_LIST
         elif check_script and (

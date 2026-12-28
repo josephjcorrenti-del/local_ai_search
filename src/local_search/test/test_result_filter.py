@@ -4,6 +4,19 @@ from local_search.provider_contract import SearchProviderResult
 from local_search.result_filter import ResultFilterSettings, results_filter
 
 
+def test_other_language_wikipedias_are_dropped():
+    def kept(host, query="best pie", language="en"):
+        result = SearchProviderResult(title="Pie", url=f"https://{host}/wiki/Pie", snippet="best pie")
+        settings = ResultFilterSettings(wikipedia_language=language)
+        return bool(results_filter(query, [result], settings).kept)
+
+    assert not kept("es.wikipedia.org")
+    assert not kept("es.m.wikipedia.org")
+    assert not kept("en.wikipedia.org", language="de")
+    for host in ("en.wikipedia.org", "en.m.wikipedia.org", "simple.wikipedia.org", "es.example.org"):
+        assert kept(host)
+
+
 def test_lists_of_meanings_are_dropped():
     def kept(snippet):
         result = SearchProviderResult(

@@ -98,7 +98,9 @@ says it next to the question:
 
 * **Opinions and differing figures** (`local_ai_search/source_conflicts.py`):
   "what is the best pie" gets every main view and opens by saying it is a
-  matter of opinion; for "how many" questions whose sites give different
+  matter of opinion. For "best X", numbered lists on the pages found are read
+  (`local_search/ranked_lists.py`) and their first three names are repeated
+  next to the question. For "how many" questions whose sites give different
   figures, each source's sentence is quoted next to the question.
 * **Weather for one day**: only sources giving that day's date are used;
   without one, the app says so and points to a weather service.
