@@ -85,8 +85,8 @@ api_url = https://wiki.example.org/api.php
 
 Pages are found by title from the question's topic words, then through the
 search API. robots.txt is followed. minecraft.wiki disallows its API, so only
-titles are tried there. Only paragraphs and code blocks are read: facts kept
-in tables (the biomes of oak trees) are missed. The Crusader Kings wiki
+titles are tried there. Paragraphs, code blocks and the page's info box (the
+biomes of oak trees) are read; other tables are missed. The Crusader Kings wiki
 answers programs with a bot check and cannot be used.
 
 ## Dates, fiction, and finding nothing

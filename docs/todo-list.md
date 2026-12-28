@@ -742,8 +742,9 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [x] give the model today's date for time-critical questions: "What is the weather in Philadelphia today?" got pages from different days and the prompt has no date (done 2026-12-27: dates for yesterday/today/tomorrow, and today's date with the newest source)
 - [ ] the same page on two country domains (weatherandradar.in, .co.uk) passes the per-site cap
 - [ ] WIP: wikis first (`[retrieval] wiki_first`, `local_search/wikis.py`): early stop at a wiki page that answers the question, topic wikis (Minecraft, Arch), wiki pages about the subject above web pages
-- [ ] topic wikis: read tables (Minecraft lists an item's biomes in one)
+- [x] topic wikis: read the info box (Minecraft lists an item's biomes there; done 2026-12-28)
+- [ ] topic wikis: read other tables
 - [ ] early stop for "who won X", "who invented X", "who directed X": the article's introduction may not say, or Wikipedia's search returns other pages first
 - [x] early-stop answers are correct but too short: stop early only for one-fact questions ("who wrote X"), and let "what is X" and bare names keep web sources (done 2026-12-27: 82 -> 86 of 124 facts, back to back)
-- [ ] evaluation: the same sources scored 90 and 82 on one day; load the model the same way every run (fixed number of GPU layers), record it in the run file, and warn when another model was loaded during the run
-- [ ] compare wikis first on and off back to back; the earlier totals came from separate runs and do not settle it
+- [x] (done 2026-12-27: `seeded_gpu_layers`, `ModelWatch`; a rerun then repeated 56 of 58 answers) evaluation: the same sources scored 90 and 82 on one day; load the model the same way every run (fixed number of GPU layers), record it in the run file, and warn when another model was loaded during the run
+- [x] (done 2026-12-27: 94 and 93 of 124, no difference) compare wikis first on and off back to back; the earlier totals came from separate runs and do not settle it

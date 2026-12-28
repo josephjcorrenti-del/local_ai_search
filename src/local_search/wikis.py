@@ -55,6 +55,7 @@ MAX_TITLES_TRIED = 5
 PAGE_MAX_BYTES = 2_000_000
 INTRO_CHARS = 400
 PASSAGE_CHARS = 1000
+FACTS_CHARS = 400
 
 Fetcher = Callable[..., FetchedResource]
 
@@ -116,6 +117,47 @@ def paragraphs_get(html_text: str) -> str:
     )
     # minecraft.wiki keeps its infobox data as JSON in a <pre>.
     return "\n".join(line for line in lines if line and not line.startswith(("{ ", "{\"")))
+
+
+def infobox_facts_get(html_text: str) -> str:
+    """The rows of the page's infobox: "Biomes: Forest, Plains; ...".
+
+    minecraft.wiki lists where a tree grows or a mob spawns there, and
+    hardly in its paragraphs. Whole rows only, up to FACTS_CHARS; a longer
+    first row is cut.
+    """
+    table = re.search(
+        r"<table\b[^>]*class=\"[^\"]*\binfobox-rows\b[^\"]*\".*?</table>", html_text, flags=re.DOTALL
+    )
+
+    if table is None:
+        return ""
+
+    def text_get(cell: str) -> str:
+        cell = re.sub(r"<br\s*/?>", " ", cell).replace("</li>", ", ")
+        text = " ".join(html.unescape(re.sub(r"<[^>]+>", "", cell)).split())
+        # "[JE only]" marks an edition of the game, not a fact.
+        text = re.sub(r"\s*\u200c?\s*\[\s*[BJ]E only\s*\]", "", text)
+        text = re.sub(r"\s*,(\s*,)*\s*", ", ", text).replace(":,", ":").strip(" ,")
+        # "Unused biomes: ..." lists places the game no longer has.
+        return re.split(r",?\s*\bUnused\b", text)[0]
+
+    facts = ""
+
+    for row in re.findall(r"<tr\b.*?</tr>", table.group(0), flags=re.DOTALL):
+        cells = [text_get(cell) for cell in re.findall(r"<t[hd]\b[^>]*>(.*?)</t[hd]>", row, re.DOTALL)]
+
+        if len(cells) != 2 or not all(cells):
+            continue
+
+        fact = f"{cells[0]}: {cells[1]}"
+
+        if not facts:
+            facts = fact if len(fact) <= FACTS_CHARS else fact[:FACTS_CHARS].rsplit(",", 1)[0]
+        elif len(facts) + len(fact) + 2 <= FACTS_CHARS:
+            facts += f"; {fact}"
+
+    return facts
 
 
 def titles_get(chunks: list[list[str]]) -> list[str]:
@@ -215,7 +257,11 @@ class WikisProvider:
         if url_origin(page["url"]) != url_origin(url):
             return None
 
-        return {**page, "content_text": paragraphs_get(resource.text()) or page["content_text"]}
+        return {
+            **page,
+            "content_text": paragraphs_get(resource.text()) or page["content_text"],
+            "facts": infobox_facts_get(resource.text()),
+        }
 
     def _result(self, site: WikiSite, query: str, page: dict[str, Any]) -> SearchProviderResult:
         # "Oak – Minecraft Wiki" -> "Oak"
@@ -234,6 +280,10 @@ class WikisProvider:
             "",
         )[:INTRO_CHARS]
         snippet = passage if not intro or intro[:80] in passage else f"{intro} ... {passage}"
+
+        if page.get("facts"):
+            snippet = f"{name}: {page['facts']}. {snippet}"
+
         return SearchProviderResult(
             title=title, url=page["url"].split("#")[0], snippet=" ".join(snippet.split())
         )

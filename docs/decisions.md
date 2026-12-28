@@ -1552,3 +1552,30 @@ the totals above, from separate runs, do not show that wikis made answers
 better or worse. A run while another program kept loading qwen3:4b was
 thrown out (median 14.7 s). Compare only runs made back to back, with no
 other program using Ollama.
+
+## 2026-12-28 - Comparable evaluations, and three overnight experiments
+
+Seeded requests now put a fixed number of model layers on the graphics card
+(`[ai] seeded_gpu_layers`), and a run records which models Ollama had loaded
+and warns about others. The same sources then gave 56 of 58 identical
+answers in two runs; before, 7 of 58 across a day.
+
+Wikis first on and off, back to back: 94 and 93 of 124 facts, 6 forbidden
+claims each. It stays on; its case is fewer paid searches, not accuracy.
+
+Three experiments on the sources of the wikis-first run (4 rounds, 248
+facts; temperature 2 rounds, 124):
+
+| | Facts | Forbidden | Median |
+|---|---|---|---|
+| baseline | 185 (75%) | 9 | 9.1 s |
+| info box of topic wiki pages | 187 (75%) | 10 | 9.2 s |
+| 3 sources instead of 5 | 160 (65%) | 8 | 5.9 s |
+| `evidence_temperature` 0 | 88 of 124 (71%) | 6 | 9.2 s |
+
+- Kept: the info box. Only the two Minecraft questions got other sources.
+  Oak logs went from 2 to 4 of 8 and now lists the right biomes; oak trees
+  stayed at 4 of 8. The extra forbidden claim is on the credit card
+  question, whose sources did not change.
+- Rejected: 3 sources (robots.txt 16 -> 9, coffee 6 -> 1), though it is a
+  third faster, and temperature 0 (rounds 1 and 2 of the baseline: 94).

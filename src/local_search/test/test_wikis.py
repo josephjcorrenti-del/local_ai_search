@@ -5,7 +5,13 @@ import pytest
 from local_search.discovery import HostThrottle
 from local_search.provider_contract import SearchProviderResult
 from local_search.web_page import FetchedResource, WebFetchError
-from local_search.wikis import WikiRules, WikisProvider, WikiSite, paragraphs_get
+from local_search.wikis import (
+    WikiRules,
+    WikisProvider,
+    WikiSite,
+    infobox_facts_get,
+    paragraphs_get,
+)
 
 MINECRAFT = WikiSite("Minecraft Wiki", ("minecraft",), "https://minecraft.test/w/")
 ARCH = WikiSite(
@@ -115,6 +121,29 @@ def test_network_failure_is_not_zero_results():
 def test_paragraphs_skip_infobox_data():
     text = paragraphs_get('<pre>{ "title": "Oak" }</pre><p>An <b>oak</b> tree.</p><pre>pacman -Sc</pre>')
     assert text == "An oak tree.\npacman -Sc"
+
+
+INFOBOX = (
+    '<table class="infobox-rows" cellspacing="1"><tr><th><a>Biomes</a></th><td><ul>'
+    "<li><img/><a>Dark Forest</a></li><li>Plains\u200c [ JE only ]</li><li>Unused biomes:<ul><li>Hills</li></ul></li></ul></td></tr>"
+    "<tr><th>Colors</th></tr><tr><th>Tool</th><td></td></tr>"
+    "<tr><th>Renewable</th><td>Yes</td></tr></table>"
+)
+
+
+def test_infobox_rows_become_facts():
+    assert infobox_facts_get(INFOBOX) == "Biomes: Dark Forest, Plains; Renewable: Yes"
+    assert infobox_facts_get('<table class="wikitable"><tr><th>a</th><td>b</td></tr></table>') == ""
+
+    long_row = "<tr><th>Biomes</th><td>" + "x" * 900 + "</td></tr>"
+    assert len(infobox_facts_get(f'<table class="infobox-rows">{long_row * 2}</table>')) == 400
+
+
+def test_infobox_facts_are_in_the_snippet():
+    url, media, body = OAK
+    wiki, _ = provider({"https://minecraft.test/w/Oak_tree": (url, media, body + INFOBOX)})
+    snippet = wiki.search("oak trees in minecraft", limit=5).results[0].snippet
+    assert snippet.startswith("Oak: Biomes: Dark Forest, Plains; Renewable: Yes. ")
 
 
 def article(title, snippet, url=None):
