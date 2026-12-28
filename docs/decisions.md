@@ -1658,3 +1658,19 @@ Tried and rejected:
 
 Still wrong at times: arithmetic of its own ("43 out of 45"), the undated
 0.21% survey (1 of 4), and views credited to the wrong source.
+
+## 2026-12-28 - Wiki tables, and "who won" can stop at one page
+
+- Rows of a topic wiki's tables are read when they have all the question's
+  topic words that the page's name lacks. On ArchWiki's Pacman/Rosetta page
+  "remove package" gives the `pacman -Rs` row. A row whose cells do not line
+  up with its headers is skipped: "Obsidian, 50, 250.05, 125.05" says nothing.
+  Minecraft's breaking-time tables are lost that way.
+- "Who won the 1998 world cup" stops at that event's Wikipedia page (1 s).
+  It needs a year, a single fitting title and a text that says who won; "who
+  won the super bowl" keeps searching. "Who invented X" already stopped when
+  the page says so, and "Jaws (film)" now fits "who directed Jaws".
+
+Checked with live free searches and saved wiki pages. Of the evaluation
+questions, only oak logs gets another source text (4 of 8 facts before and
+after); it first gained rows of internal block IDs, now skipped.

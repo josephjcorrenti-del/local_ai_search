@@ -119,6 +119,82 @@ def paragraphs_get(html_text: str) -> str:
     return "\n".join(line for line in lines if line and not line.startswith(("{ ", "{\"")))
 
 
+def _cell_text(cell: str) -> str:
+    """The text of one table cell."""
+    cell = re.sub(r"<br\s*/?>", " ", cell).replace("</li>", ", ")
+    text = " ".join(html.unescape(re.sub(r"<[^>]+>", "", cell)).split())
+    # minecraft.wiki keeps the data behind a loot table's cells as JSON.
+    text = re.sub(r"\s*\{ ?\".*", "", text)
+    # "[JE only]" marks an edition of the game, not a fact.
+    text = re.sub(r"\s*\u200c?\s*\[\s*[BJ]E only\s*\]", "", text)
+    text = re.sub(r"\s*,(\s*,)*\s*", ", ", text).replace(":,", ":").strip(" ,")
+    # "Unused biomes: ..." lists places the game no longer has.
+    return re.split(r",?\s*\bUnused\b", text)[0]
+
+
+# minecraft.wiki's version history, sound files and block IDs.
+_NOISE_TABLE = re.compile(r"\bid-table\b|data-description=\"(?:History|Sounds?)\"", re.IGNORECASE)
+
+
+def table_rows_get(html_text: str, words: set[str]) -> str:
+    """Rows of the page's content tables that have all of ``words``.
+
+    ``words`` are the question's topic words that the page's name lacks:
+    "diamond pickaxe" on the page "Obsidian". Without any, no row stands
+    out and none is taken. "Tool: Diamond pickaxe, Time: 9.4", whole rows
+    only, up to FACTS_CHARS.
+    """
+    if not words:
+        return ""
+
+    found = ""
+
+    for table in re.finditer(
+        r"(<table\b[^>]*\bwikitable\b[^>]*>)((?:(?!<table\b).)*?)</table>", html_text, flags=re.DOTALL
+    ):
+        if _NOISE_TABLE.search(table.group(1)):
+            continue
+
+        headers: list[str] = []
+
+        for row in re.findall(r"<tr\b.*?</tr>", table.group(2), flags=re.DOTALL):
+            cells = [
+                (tag, _cell_text(cell))
+                for tag, cell in re.findall(r"<(t[hd])\b[^>]*>(.*?)</t[hd]>", row, re.DOTALL)
+            ]
+
+            if cells and all(tag == "th" for tag, _ in cells):
+                headers = [text for _, text in cells]
+                continue
+
+            texts = [text for _, text in cells]
+
+            # Merged cells shift a row or its headers, and numbers without
+            # their headers mislead ("Obsidian, 50, 250.05, 125.05").
+            if len(headers) != len(texts) or len([text for text in texts if text]) < 2:
+                continue
+
+            # "DV: 4, Description: Oak Log (east-west)": internal block IDs.
+            if "DV" in headers:
+                break
+
+            if not words <= {
+                word_normalize(word) for word in text_words(" ".join(texts))
+            }:
+                continue
+
+            fact = ", ".join(
+                f"{header}: {text}" if header else text
+                for header, text in zip(headers, texts)
+                if text
+            )
+
+            if fact not in found and len(found) + len(fact) + 2 <= FACTS_CHARS:
+                found += f"; {fact}" if found else fact
+
+    return found
+
+
 def infobox_facts_get(html_text: str) -> str:
     """The rows of the page's infobox: "Biomes: Forest, Plains; ...".
 
@@ -133,19 +209,10 @@ def infobox_facts_get(html_text: str) -> str:
     if table is None:
         return ""
 
-    def text_get(cell: str) -> str:
-        cell = re.sub(r"<br\s*/?>", " ", cell).replace("</li>", ", ")
-        text = " ".join(html.unescape(re.sub(r"<[^>]+>", "", cell)).split())
-        # "[JE only]" marks an edition of the game, not a fact.
-        text = re.sub(r"\s*\u200c?\s*\[\s*[BJ]E only\s*\]", "", text)
-        text = re.sub(r"\s*,(\s*,)*\s*", ", ", text).replace(":,", ":").strip(" ,")
-        # "Unused biomes: ..." lists places the game no longer has.
-        return re.split(r",?\s*\bUnused\b", text)[0]
-
     facts = ""
 
     for row in re.findall(r"<tr\b.*?</tr>", table.group(0), flags=re.DOTALL):
-        cells = [text_get(cell) for cell in re.findall(r"<t[hd]\b[^>]*>(.*?)</t[hd]>", row, re.DOTALL)]
+        cells = [_cell_text(cell) for cell in re.findall(r"<t[hd]\b[^>]*>(.*?)</t[hd]>", row, re.DOTALL)]
 
         if len(cells) != 2 or not all(cells):
             continue
@@ -261,6 +328,7 @@ class WikisProvider:
             **page,
             "content_text": paragraphs_get(resource.text()) or page["content_text"],
             "facts": infobox_facts_get(resource.text()),
+            "html": resource.text(),
         }
 
     def _result(self, site: WikiSite, query: str, page: dict[str, Any]) -> SearchProviderResult:
@@ -280,6 +348,15 @@ class WikisProvider:
             "",
         )[:INTRO_CHARS]
         snippet = passage if not intro or intro[:80] in passage else f"{intro} ... {passage}"
+
+        own = {word_normalize(word) for word in text_words(name)}
+        rows = table_rows_get(
+            page.get("html", ""),
+            {word for chunk in site.topic_chunks(query) for word in chunk} - own,
+        )
+
+        if rows:
+            snippet = f"{rows}. {snippet}"
 
         if page.get("facts"):
             snippet = f"{name}: {page['facts']}. {snippet}"
@@ -363,6 +440,9 @@ _LOOKUP_ASKING_WORDS = frozenset(
 _COUNT_WORDS = frozenset({"many", "much"})
 # Asking words that ask for one fact about the subject, not an overview.
 _ONE_FACT_WORDS = frozenset({"wrote", "written", "author", "when", "where"})
+_WHO_WON = re.compile(r"^\W*who won\b", re.IGNORECASE)
+_WON_TEXT = re.compile(r"\b(won|winners?|defeat(ed|ing)|beat(ing)?|champions?)\b", re.IGNORECASE)
+_YEAR = re.compile(r"(1[89]|20)\d\d")
 
 
 @dataclass(frozen=True)
@@ -391,6 +471,10 @@ class WikiRules:
         """
         title = self._title_get(result)
 
+        # "Jaws (film)" is what "who directed Jaws" asks about.
+        if title is not None and re.search(r"\bdirected\b", query, re.IGNORECASE):
+            title = title.removesuffix(" (film)")
+
         if title is None or "(" in title:
             return set()
 
@@ -411,6 +495,38 @@ class WikiRules:
         words = self._title_words(query, result)
         return any(set(chunk) <= words for chunk in query_chunks(query))
 
+    def _event_answer(
+        self, query: str, results: Sequence[SearchProviderResult]
+    ) -> SearchProviderResult | None:
+        """The page of the one event that "who won the 1998 world cup" asks about.
+
+        Without a year, the question is about the latest one, which a page
+        about the event in general ("Super Bowl") does not say. A title may
+        have one word more ("1998 FIFA World Cup"), but then only one page
+        may fit, since "1999 Cricket World Cup" and "1999 Rugby World Cup"
+        are different events.
+        """
+        asked = {word_normalize(word) for word in text_words(query)}
+        topic = {word for chunk in query_chunks(query) for word in chunk} - {"won"}
+        years = {word for word in asked if _YEAR.fullmatch(word)}
+        fitting = []
+
+        for result in results:
+            title = self._title_get(result)
+
+            if title is None or "(" in title:
+                continue
+
+            words = {word_normalize(word) for word in text_words(title)}
+
+            if years and years <= words and topic <= words and len(words - asked) <= 1:
+                fitting.append(result)
+
+        if len(fitting) == 1 and _WON_TEXT.search(fitting[0].snippet):
+            return fitting[0]
+
+        return None
+
     def answer(
         self, query: str, results: Sequence[SearchProviderResult]
     ) -> SearchProviderResult | None:
@@ -426,7 +542,12 @@ class WikiRules:
         - every title word is in the question
         - the title has all the question's topic words but at most one, and
           that one is in the page's text ("capital of australia": Australia)
+
+        "Who won" follows its own rule (_event_answer).
         """
+        if _WHO_WON.search(query):
+            return self._event_answer(query, results)
+
         words = text_words(query)
         blocked = ((ASKING_WORDS | DISTINGUISHING_WORDS) - _LOOKUP_ASKING_WORDS) | _COUNT_WORDS
 

@@ -748,8 +748,9 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [x] conflicting and undated sources: opinions, differing counts, trends, weather for a day (done 2026-12-28)
 - [ ] opinion answers: separate facts from opinions (qwen2.5:3b cannot; perhaps with a larger model)
 - [ ] weather questions: a live forecast from the free weather.gov API
-- [ ] topic wikis: read other tables
-- [ ] early stop for "who won X", "who invented X", "who directed X": the article's introduction may not say, or Wikipedia's search returns other pages first
+- [x] topic wikis: read other tables (done 2026-12-28; rows with merged cells are skipped)
+- [ ] evaluation questions for wiki tables and "who won" early stops
+- [x] (done 2026-12-28) early stop for "who won X", "who invented X", "who directed X": the article's introduction may not say, or Wikipedia's search returns other pages first
 - [x] early-stop answers are correct but too short: stop early only for one-fact questions ("who wrote X"), and let "what is X" and bare names keep web sources (done 2026-12-27: 82 -> 86 of 124 facts, back to back)
 - [x] (done 2026-12-27: `seeded_gpu_layers`, `ModelWatch`; a rerun then repeated 56 of 58 answers) evaluation: the same sources scored 90 and 82 on one day; load the model the same way every run (fixed number of GPU layers), record it in the run file, and warn when another model was loaded during the run
 - [x] (done 2026-12-27: 94 and 93 of 124, no difference) compare wikis first on and off back to back; the earlier totals came from separate runs and do not settle it

@@ -11,6 +11,7 @@ from local_search.wikis import (
     WikiSite,
     infobox_facts_get,
     paragraphs_get,
+    table_rows_get,
 )
 
 MINECRAFT = WikiSite("Minecraft Wiki", ("minecraft",), "https://minecraft.test/w/")
@@ -146,6 +147,34 @@ def test_infobox_facts_are_in_the_snippet():
     assert snippet.startswith("Oak: Biomes: Dark Forest, Plains; Renewable: Yes. ")
 
 
+TABLES = (
+    '<table class="wikitable" data-description="History"><tr><td>1.0</td><td>diamond pickaxe</td></tr></table>'
+    '<table class="wikitable"><tr><th>Tool</th><th>Time</th></tr>'
+    "<tr><td>Iron pickaxe</td><td>41.6</td></tr><tr><th>Diamond pickaxe</th><td>9.4{ \"item\": 1 }</td></tr>"
+    '<tr><td rowspan="2">Diamond pickaxe</td><td>8</td><td>fast</td></tr></table>'
+    '<table class="wikitable"><tr><th>DV</th><th>Description</th></tr>'
+    "<tr><td>4</td><td>Diamond Pickaxe</td></tr></table>"
+    '<table class="navbox"><tr><td>Diamond</td><td>Pickaxe</td></tr></table>'
+)
+
+
+def test_table_rows_about_the_question_are_read():
+    rows = table_rows_get(TABLES, {"diamond", "pickaxe"})
+    # Not the row with a cell more than the headers: which is which is unknown.
+    assert rows == "Tool: Diamond pickaxe, Time: 9.4"
+    assert table_rows_get(TABLES, {"golden"}) == ""
+    assert table_rows_get(TABLES, set()) == ""
+
+
+def test_table_rows_are_in_the_snippet():
+    url, media, body = "https://minecraft.test/w/Obsidian", "text/html", html_page(
+        "Obsidian \u2013 Minecraft Wiki", "Obsidian is a dark block found near lava in many places."
+    )
+    wiki, _ = provider({"https://minecraft.test/w/Obsidian": (url, media, body + TABLES)})
+    snippet = wiki.search("mine obsidian diamond pickaxe in minecraft", limit=5).results[0].snippet
+    assert "Tool: Diamond pickaxe, Time: 9.4" in snippet
+
+
 def article(title, snippet, url=None):
     return SearchProviderResult(
         title=title, url=url or "https://en.wikipedia.org/wiki/X", snippet=snippet
@@ -159,6 +188,9 @@ def article(title, snippet, url=None):
         ("who wrote the novel Middlemarch?", "Middlemarch", "A novel by George Eliot."),
         ("where is Machu Picchu?", "Machu Picchu", "A citadel in Peru."),
         ("capital of australia", "Australia", "Its capital is Canberra."),
+        ("who invented the telephone", "Telephone", "It was invented by Alexander Graham Bell."),
+        ("who directed Jaws", "Jaws (film)", "A thriller directed by Steven Spielberg."),
+        ("who won the 1998 world cup", "1998 FIFA World Cup", "France won the title."),
     ],
 )
 def test_wiki_answer(query, title, snippet):
@@ -183,10 +215,21 @@ def test_wiki_answer(query, title, snippet):
         ("who was the first governor of the mars colony?", "Mars", "A planet and colony."),
         ("who wrote pride and prejudice", "Pride and Prejudice and Zombies", "A parody."),
         ("what is mercury", "Mercury (planet)", "A planet."),
+        # The page does not say, or is about every year's event.
+        ("who invented the telephone", "Telephone", "A device for talking."),
+        ("who won the 1998 world cup", "1998 FIFA World Cup", "It was held in France."),
+        ("who won the super bowl", "Super Bowl", "Green Bay won the first one."),
+        ("who won the 1998 world cup", "World Cup", "France won in 1998."),
     ],
 )
 def test_no_wiki_answer(query, title, snippet):
     assert WikiRules({}).answer(query, [article(title, snippet)]) is None
+
+
+def test_who_won_needs_a_single_fitting_event():
+    cups = [article(f"1999 {sport} World Cup", "Australia won.") for sport in ("Cricket", "Rugby")]
+    assert WikiRules({}).answer("who won the 1999 world cup", cups) is None
+    assert WikiRules({}).answer("who won the 1999 rugby world cup", cups) is cups[1]
 
 
 def test_only_wiki_pages_can_end_the_search():

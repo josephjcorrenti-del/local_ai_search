@@ -63,7 +63,8 @@ With `[retrieval] wiki_first = true`:
   source. "What is X" and bare names keep searching. Every title word must be in the
   question, and at most one topic word may be missing from the title, if the
   page's text has it. "How" and "why" questions, comparisons, counts and
-  measures never stop early (`wikis.WikiRules.answer`).
+  measures never stop early (`wikis.WikiRules.answer`). "Who won" needs a
+  year and a single fitting page that says who won.
 * **Ranking.** Wiki pages about the question's subject go above web pages:
   any page of a topic wiki, or a Wikipedia article whose title is a whole
   topic of the question. Other articles are ranked like web pages.
@@ -86,7 +87,8 @@ api_url = https://wiki.example.org/api.php
 Pages are found by title from the question's topic words, then through the
 search API. robots.txt is followed. minecraft.wiki disallows its API, so only
 titles are tried there. Paragraphs, code blocks and the page's info box (the
-biomes of oak trees) are read; other tables are missed. The Crusader Kings wiki
+biomes of oak trees) are read, and table rows with all the question's topic
+words when their cells line up with the headers. The Crusader Kings wiki
 answers programs with a bot check and cannot be used.
 
 ## Dates, conflicts, fiction, and finding nothing
