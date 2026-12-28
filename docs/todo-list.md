@@ -4,13 +4,43 @@
 
 The short list, reviewed 2026-12-28. Details are in the sections below.
 
-1. Web UI step 4: progress and cancel. Then step 5: sessions and workspaces.
-2. Joe: confirm six evaluation questions, so they count.
+1. Performance (next section): choose the decision, then the first change.
+2. Web UI step 4: progress and cancel. Then step 5: sessions and workspaces.
 3. Joe: decide who owns prompt construction (decisions, 2026-12-21 Package
    responsibility split). Phase 2.3.0.2 waits for it.
 4. Joe: accept or revise the three proposed decisions of 2026-12-21.
 5. Before opening the API to the network: decide on authentication.
 6. About 2026-12-30: review the Tavily rate.
+
+Tabled 2026-12-28: validation. That is confirming the six new evaluation
+questions, and checking answers against the sources they cite. Example to
+start from: "who was kit Carson?" said he resigned in 1864 over the Long
+Walk with Carleton; source [3] says his resignation in 1863 was refused.
+
+## Performance
+
+Measured from the logs of 2026-12-27 and 28, on the dev box (GTX 980 4 GB,
+qwen2.5:3b):
+
+| Part | Median | Slowest tenth |
+|------|--------|---------------|
+| new web search, whole (60 searches) | 13.1 s | over 16 s |
+| - of which page discovery | 13.0 s | 15 s, its limit |
+| - of which wikis, Exa and Tavily together | 1.0 s | over 1.7 s |
+| model call (1,191, mostly evaluation runs) | 7.7 s | over 21 s |
+
+Three web UI questions took 11.5 s (saved search), 22.9 s and 35.6 s.
+Discovery added results to 47 of the 60 searches. Whether those results made
+answers better has not been measured.
+
+- [ ] measure answers with and without discovery on the same questions
+- [ ] then shorten discovery, run it beside the other providers, or use it only when they find too little
+- [ ] find why some answers take 18 s and others 5 s to write: length of the sources, length of the answer, or loading the model
+- [ ] log the time of each part per question (search, model load, reading, writing), so this table can be repeated
+
+Related items elsewhere in this list: sub-searches in parallel and their
+speed, spelling (2 s), the subprocess call to `local-ai`, longer answers,
+and Runtime performance and troubleshooting.
 
 ## Bootstrap
 
