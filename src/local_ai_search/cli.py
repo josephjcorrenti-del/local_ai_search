@@ -396,11 +396,23 @@ def cmd_query(args: argparse.Namespace) -> int:
     if args.web_only:
         return local_search.search(args.query)
 
+    from local_ai_search.conversation import question_resolve
+    from local_ai_search.timing import AnswerTiming
+
     decision = decide_intent(
         args.query,
         mode="integrated",
         session_name=args.session,
     )
+    timing = AnswerTiming()
+
+    with timing.part("followup"):
+        question, decision = question_resolve(args.query, decision, args.session)
+
+    asked = {"asked": args.query} if question != args.query else {}
+
+    if asked:
+        info_print(f"understood as: {question}")
 
     if decision.route == "insufficient_context":
         print(
@@ -418,20 +430,22 @@ def cmd_query(args: argparse.Namespace) -> int:
     from local_ai_search.clarify import clarification_needed
 
     clarification = clarification_needed(
-        args.query, decision=decision, session_name=args.session
+        question, decision=decision, session_name=args.session
     )
 
     if clarification:
         print(clarification)
         return 0
 
-    evidence = resolve_evidence(
-        args.query,
-        decision=decision,
-        session_name=args.session,
-        limit=args.limit,
-        max_chars=args.max_chars,
-    )
+    with timing.part("search"):
+        evidence = resolve_evidence(
+            question,
+            decision=decision,
+            session_name=args.session,
+            limit=args.limit,
+            max_chars=args.max_chars,
+            **asked,
+        )
 
     if evidence is None:
         return 1
@@ -439,11 +453,16 @@ def cmd_query(args: argparse.Namespace) -> int:
     web_retrieval_report(evidence)
 
     print()
-    answer = prompt_builder.run_query(
-        args.query,
-        evidence,
-        session_name=args.session,
-    )
+
+    with timing.part("answer"):
+        answer = prompt_builder.run_query(
+            question,
+            evidence,
+            session_name=args.session,
+            **asked,
+        )
+
+    timing.log(route=decision.route, evidence=evidence, follow_up=bool(asked))
     print(answer)
 
     sources = sources_lines(answer, evidence)
@@ -452,6 +471,13 @@ def cmd_query(args: argparse.Namespace) -> int:
         print()
         print("\n".join(sources))
 
+    return 0
+
+
+def cmd_timings(args: argparse.Namespace) -> int:
+    from local_ai_search.timing import timing_lines
+
+    print("\n".join(timing_lines(days=args.days)))
     return 0
 
 
@@ -608,6 +634,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     eval_answers_parser.set_defaults(func=cmd_eval_answers)
 
+    timings_parser = subparsers.add_parser(
+        "timings",
+        help="Show how long answers took and where the time went (reads the logs)",
+    )
+    timings_parser.add_argument("--days", type=float, default=7, help="Days to include (default: 7)")
+    timings_parser.set_defaults(func=cmd_timings)
+
     trace_parser = subparsers.add_parser(
         "trace",
         help="Explain where the evidence for a question came from (reads the logs)",
@@ -654,6 +687,7 @@ def main() -> int:
         "inspect-evidence",
         "eval-answers",
         "trace",
+        "timings",
         "local-ai",
         "local-search",
     }

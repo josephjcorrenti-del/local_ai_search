@@ -16,7 +16,25 @@ from local_ai.session_relevance import session_history_decide
 # before it). exclude: never. auto: only when the question looks related
 # to recent turns (integrated answers, where an unrelated history can
 # replace missing evidence).
-HISTORY_MODES = ("include", "exclude", "auto")
+# followup: the question was completed from the conversation (followup.py),
+# so the last turns belong to it.
+HISTORY_MODES = ("include", "exclude", "auto", "followup")
+
+# With sources in the prompt, only this much conversation: the model's memory
+# is 4096 tokens, the sources take about half, and a longer answer would push
+# them out.
+SOURCED_TURNS = 4
+SOURCED_TURN_CHARS = 600
+
+
+def turns_shortened(turns: list[dict[str, str]]) -> list[dict[str, str]]:
+    """The last turns, long ones cut, to fit beside sources."""
+    return [
+        turn
+        if len(turn["content"]) <= SOURCED_TURN_CHARS
+        else {**turn, "content": turn["content"][:SOURCED_TURN_CHARS].rstrip() + " ..."}
+        for turn in turns[-SOURCED_TURNS:]
+    ]
 
 
 def session_history_get(
@@ -36,6 +54,9 @@ def session_history_get(
     if history == "include":
         return turns
 
+    if history == "followup":
+        return turns_shortened(turns)
+
     decision = session_history_decide(user_prompt, turns)
     log_event(
         "chat.history",
@@ -43,7 +64,9 @@ def session_history_get(
         event_outcome="included" if decision.include else "excluded",
         reason=decision.reason,
     )
-    return turns if decision.include else []
+    return turns_shortened(turns) if decision.include else []
+
+
 from local_ai.runtime import (
     ollama_chat,
     ollama_chat_stream,
@@ -62,8 +85,12 @@ def chat_answer_get(
     citation_ranks: tuple[int, ...] | None = None,
     history: str = "include",
     seed: int | None = None,
+    saved_prompt: str | None = None,
 ) -> str:
     """Run a session-aware chat request and return the answer.
+
+    ``saved_prompt`` is what the user typed, saved in the session instead of
+    ``user_prompt`` when a follow-up was completed.
 
     ``seed`` fixes Ollama's sampling, so the same prompt gives the same
     answer: the answer evaluation sets it, so that a change between runs
@@ -136,7 +163,7 @@ def chat_answer_get(
 
         answer = "".join(parts)
     else:
-        result = ollama_chat(payload)
+        result = ollama_chat(payload, task="answer")
         answer = result["message"]["content"]
 
         if citation_ranks is not None:
@@ -160,7 +187,7 @@ def chat_answer_get(
 
             answer = citations_clean(answer, citation_ranks)
 
-    session_append("user", user_prompt, session_name)
+    session_append("user", saved_prompt or user_prompt, session_name)
     session_append("assistant", answer, session_name)
 
     return answer
@@ -281,7 +308,8 @@ def spelling_choose(
             "format": SPELLING_SCHEMA,
             "options": {"temperature": 0},
             "messages": messages,
-        }
+        },
+        task="spelling",
     )
 
     try:
@@ -368,7 +396,8 @@ def search_plan(question: str, model_name: str | None = None) -> list[str]:
             "format": SEARCH_PLAN_SCHEMA,
             "options": {"temperature": 0, "seed": SEARCH_PLAN_SEED},
             "messages": messages,
-        }
+        },
+        task="plan",
     )
 
     try:

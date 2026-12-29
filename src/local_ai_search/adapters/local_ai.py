@@ -62,8 +62,12 @@ def chat(
     history: str | None = None,
     model: str | None = None,
     seed: int | None = None,
+    saved_prompt: str | None = None,
 ) -> str:
     command = ["local-ai", "chat", user_prompt]
+
+    if saved_prompt is not None:
+        command.extend(["--saved-prompt", saved_prompt])
 
     if seed is not None:
         command.extend(["--seed", str(seed)])
@@ -161,6 +165,31 @@ def search_plan(question: str) -> list[str]:
         raise RuntimeError("local-ai plan returned an unexpected answer")
 
     return searches
+
+
+def followup_resolve(question: str, session_name: str | None) -> str:
+    """Ask local-ai to complete a follow-up question from its session."""
+    import json
+
+    command = ["local-ai", "followup", question]
+
+    if session_name is not None:
+        command.extend(["--session", session_name])
+
+    result = subprocess.run(command, check=False, capture_output=True, text=True)
+
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip() or "local-ai followup failed")
+
+    try:
+        resolved = json.loads(result.stdout)
+    except ValueError as exc:
+        raise RuntimeError(f"local-ai followup returned invalid JSON: {exc}") from exc
+
+    if not isinstance(resolved, str) or not resolved.strip():
+        raise RuntimeError("local-ai followup returned an unexpected answer")
+
+    return resolved
 
 
 def about() -> dict[str, str]:

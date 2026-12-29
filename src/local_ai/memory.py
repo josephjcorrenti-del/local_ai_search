@@ -15,9 +15,7 @@ Responsibilities:
 Design notes:
 - Session files are the source of truth (no database, no hidden state)
 - Backward compatibility is preserved for older list-based session formats
-- Memory is intentionally bounded:
-  - recent messages are kept directly
-  - older messages may be summarized and replaced
+- Memory given to the model is bounded; the session file keeps every message
 - Summarization is explicit (manual command), not automatic by default
 - Logging is used to trace file operations and summarize lifecycle, not content
 """
@@ -630,13 +628,14 @@ def session_context_get(session_name: str) -> dict[str, object]:
 
 
 # WHY:
-# Summarization keeps recent raw messages intact while compressing older
-# context into a stored summary. This preserves short-term chat continuity
-# without letting session files grow without bound. Summarization is explicit
-# for now; it does not run automatically in the background.
+# Summarization adds a summary of older context to the session and never
+# removes a message (2026-12-29: it used to keep only the last 8, so one run
+# would have deleted about 900 of the default session). It is explicit for
+# now; it does not run automatically in the background.
 # SUMMARY POLICY (v4 baseline):
 # - Only runs when explicitly invoked (no automatic triggers yet)
-# - Keeps last CONFIG.summary_keep_recent_messages raw messages
+# - Leaves out the last CONFIG.summary_keep_recent_messages, which the model
+#   sees as they are
 # - Summarizes up to CONFIG.summary_max_input_messages older messages
 # - Caps input to CONFIG.summary_max_input_chars
 # - Intended to be bounded, predictable, and inspectable
@@ -664,7 +663,6 @@ def session_summarize(session_name: str) -> dict[str, object]:
         }
 
     keep_n = CONFIG.summary_keep_recent_messages
-    recent_messages = messages[-keep_n:]
     older_messages = messages[:-keep_n]
     max_input = CONFIG.summary_max_input_messages
     older_messages = older_messages[-max_input:]
@@ -719,8 +717,6 @@ def session_summarize(session_name: str) -> dict[str, object]:
         "updated_at": timestamp_now_get(),
         "source_message_count": len(messages),
     }
-
-    session_data["messages"] = recent_messages
 
     session_save(session_data, session_name)
 

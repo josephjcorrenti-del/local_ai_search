@@ -10,6 +10,7 @@ from local_ai_search.adapters import local_ai
 from local_ai_search.answer_record import answer_record, fixed_answer_record
 from local_ai_search.answer_tidy import answer_tidy
 from local_ai_search.config import EVIDENCE_LIMIT, EVIDENCE_MAX_CHARS
+from local_ai_search.conversation import follow_up_notes
 from local_ai_search.evidence import load_evidence_from_local_search
 from local_ai_search.source_conflicts import conflict_notes
 from local_ai_search.source_dates import (
@@ -249,6 +250,7 @@ def build_prompt(
     session_name: str | None = None,
     *,
     today: date | None = None,
+    follow_up: bool = False,
 ) -> str:
     """Return the single system prompt for an evidence-backed answer.
 
@@ -271,6 +273,7 @@ def build_prompt(
             *_NO_SOURCE_RULES,
             *_ANSWER_RULES,
             "",
+            *(follow_up_notes(sources=False) if follow_up else []),
             f"Question: {query}",
         ]
         return "\n".join(parts)
@@ -335,6 +338,9 @@ def build_prompt(
             "that it is fiction, and say what is true in real life."
         )
 
+    if follow_up:
+        parts.extend(follow_up_notes(sources=True))
+
     parts.append("")
     parts.append(f"Question: {query}")
 
@@ -350,8 +356,12 @@ def run_query(
     model: str | None = None,
     seed: int | None = None,
     today: date | None = None,
+    asked: str | None = None,
 ) -> str:
     """Answer a query from an evidence package through local_ai.
+
+    ``asked`` is what the user typed when ``query`` was completed from the
+    conversation (conversation.py): it is what the session keeps.
 
     ``history`` and ``model`` default to what integrated answers use (only
     related session turns; the configured chat model). The answer
@@ -364,8 +374,15 @@ def run_query(
 
     When the web search found nothing, the model is not asked (NO_SOURCES_ANSWER).
     """
+    follow_up = asked is not None and asked != query
+    asked = asked if follow_up else None
+
+    if follow_up:
+        evidence = {**evidence, "understood_as": query}
+        history = "followup"
+
     if nothing_found(evidence):
-        fixed_answer_record(session_name, query, NO_SOURCES_ANSWER, evidence=evidence)
+        fixed_answer_record(session_name, asked or query, NO_SOURCES_ANSWER, evidence=evidence)
         return NO_SOURCES_ANSWER
 
     query = (evidence.get("web_retrieval") or {}).get("searched_for") or query
@@ -377,7 +394,7 @@ def run_query(
 
         if not dated:
             answer = no_forecast_answer(day)
-            fixed_answer_record(session_name, query, answer, evidence=evidence)
+            fixed_answer_record(session_name, asked or query, answer, evidence=evidence)
             return answer
 
         evidence = {**evidence, "results": dated}
@@ -387,6 +404,7 @@ def run_query(
         evidence,
         session_name=session_name,
         **({"today": today} if today is not None else {}),
+        **({"follow_up": True} if follow_up else {}),
     )
 
     # Always sent: with no results the tuple is empty, and local_ai then
@@ -406,6 +424,7 @@ def run_query(
         history=history,
         **({"model": model} if model is not None else {}),
         **({"seed": seed} if seed is not None else {}),
+        **({"saved_prompt": asked} if asked is not None else {}),
         citation_ranks=citation_ranks,
     )
     answer = answer_tidy(query, evidence.get("results", []), written) if web else written

@@ -423,8 +423,31 @@ def ollama_model_ensure_available(model_name: str) -> None:
 # Chat requests validate model availability before issuing the HTTP call.
 # This ensures failures are explicit and local (model missing) rather than
 # surfacing later as API errors.
-def ollama_chat(payload: dict[str, Any]) -> dict[str, Any]:
-    """Send a chat request to Ollama and return the response JSON."""
+def model_timing(result: dict[str, Any], *, task: str, seeded: bool) -> dict[str, Any]:
+    """Where a request's time went, from Ollama's own counts.
+
+    Kept in the log for ``local-ai-search timings``; no content is logged.
+    """
+    def ms(key: str) -> int:
+        value = result.get(key)
+        return round(value / 1_000_000) if isinstance(value, (int, float)) else 0
+
+    return {
+        "task": task,
+        "seeded": seeded,
+        "load_ms": ms("load_duration"),
+        "read_ms": ms("prompt_eval_duration"),
+        "read_tokens": result.get("prompt_eval_count") or 0,
+        "write_ms": ms("eval_duration"),
+        "write_tokens": result.get("eval_count") or 0,
+    }
+
+
+def ollama_chat(payload: dict[str, Any], *, task: str = "other") -> dict[str, Any]:
+    """Send a chat request to Ollama and return the response JSON.
+
+    ``task`` says what the request was for, in the log.
+    """
     started_at = time.perf_counter()
 
     model_name = payload.get("model")
@@ -447,6 +470,9 @@ def ollama_chat(payload: dict[str, Any]) -> dict[str, Any]:
         path="/api/chat",
         event_outcome="success",
         elapsed_ms=_elapsed_ms_get(started_at),
+        details=model_timing(
+            result, task=task, seeded="seed" in (payload.get("options") or {})
+        ),
     )
 
     return result

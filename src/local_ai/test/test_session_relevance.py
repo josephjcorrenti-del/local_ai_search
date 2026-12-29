@@ -88,7 +88,7 @@ def fake_chat(monkeypatch):
     monkeypatch.setattr(chat, "ollama_ensure_running", lambda: None)
     monkeypatch.setattr(chat, "session_turns_get", lambda session_name: list(DEBT_HISTORY))
 
-    def fake_ollama_chat(payload):
+    def fake_ollama_chat(payload, *, task="other"):
         calls["payloads"].append(payload)
         return {"message": {"content": "answer"}}
 

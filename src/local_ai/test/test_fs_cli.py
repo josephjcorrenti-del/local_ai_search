@@ -94,7 +94,7 @@ def test_file_chat_builds_prompt_from_window(monkeypatch, capsys):
     def fake_ollama_ensure_running():
         captured["ensured"] = True
 
-    def fake_ollama_chat(payload):
+    def fake_ollama_chat(payload, *, task="other"):
         captured["payload"] = payload
         return {"message": {"content": "Fake answer"}}
 

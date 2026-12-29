@@ -95,7 +95,7 @@ def test_session_context_get_is_unavailable_without_context(monkeypatch):
     }
 
 
-def test_session_summarize_persists_summary_and_recent_messages(monkeypatch):
+def test_session_summarize_keeps_every_message(monkeypatch):
     session_data = {
         "session": "api-test",
         "created_at": "2026-08-01T00:00:00+00:00",
@@ -162,7 +162,10 @@ def test_session_summarize_persists_summary_and_recent_messages(monkeypatch):
         "updated_at": "2026-08-07T10:00:00+00:00",
         "source_message_count": 4,
     }
-    assert saved_session["messages"] == [
-        {"role": "user", "content": "recent user message"},
-        {"role": "assistant", "content": "recent assistant message"},
+    # Every message is kept: it used to delete all but the recent ones.
+    assert [item["content"] for item in saved_session["messages"]] == [
+        "older user message",
+        "older assistant message",
+        "recent user message",
+        "recent assistant message",
     ]

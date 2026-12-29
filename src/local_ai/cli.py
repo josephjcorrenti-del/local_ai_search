@@ -245,6 +245,7 @@ def chat_run(
     orchestrator_context: str | None = None,
     history: str = "include",
     seed: int | None = None,
+    saved_prompt: str | None = None,
 ) -> None:
     """Run chat through the reusable chat operation and print its output."""
     citation_options = (
@@ -255,6 +256,9 @@ def chat_run(
 
     if seed is not None:
         citation_options["seed"] = seed
+
+    if saved_prompt is not None:
+        citation_options["saved_prompt"] = saved_prompt
 
     if stream:
         def print_stream_chunk(chunk: str) -> None:
@@ -320,6 +324,15 @@ def plan_command_run(args: argparse.Namespace) -> None:
     print(json.dumps(search_plan(args.question)))
 
 
+def followup_command_run(args: argparse.Namespace) -> None:
+    """Print, as a JSON string, the question completed from its conversation."""
+    import json
+
+    from local_ai.followup import followup_resolve
+
+    print(json.dumps(followup_resolve(args.question, args.session)))
+
+
 def about_command_run(args: argparse.Namespace) -> None:
     """Print, as JSON, the chat model and runtime this package answers with."""
     import json
@@ -352,6 +365,7 @@ def chat_command_run(args: argparse.Namespace) -> None:
         history=getattr(args, "history", "include"),
         model_name=getattr(args, "model", None),
         seed=getattr(args, "seed", None),
+        saved_prompt=getattr(args, "saved_prompt", None),
     )
 
 
@@ -917,6 +931,7 @@ COMMAND_HANDLERS: dict[str, Callable[[argparse.Namespace], None]] = {
     "prompt": prompt_command_run,
     "spell": spell_command_run,
     "plan": plan_command_run,
+    "followup": followup_command_run,
     "about": about_command_run,
     "json": json_command_run,
     "tool": tool_command_run,
@@ -1002,6 +1017,12 @@ def parser_build() -> argparse.ArgumentParser:
     )
     p_plan.add_argument("question", help="The question to plan searches for")
 
+    p_followup = subparsers.add_parser(
+        "followup", help="Complete a follow-up question from its session"
+    )
+    p_followup.add_argument("question", help="The question as the user wrote it")
+    p_followup.add_argument("--session", default=None, help="Session name")
+
     subparsers.add_parser("about", help="Print the chat model and runtime as JSON")
 
     subparsers.add_parser("json", help="Run structured JSON test")
@@ -1048,12 +1069,19 @@ def parser_build() -> argparse.ArgumentParser:
 
     p_chat.add_argument(
         "--history",
-        choices=("include", "exclude", "auto"),
+        choices=("include", "exclude", "auto", "followup"),
         default="include",
         help=(
             "Recent session turns to show the model: include (default), "
-            "exclude, or auto (only when the question looks related)"
+            "exclude, auto (only when the question looks related), or "
+            "followup (the last ones, shortened)"
         ),
+    )
+
+    p_chat.add_argument(
+        "--saved-prompt",
+        default=None,
+        help="Save this in the session as the user's message instead of the text",
     )
 
     p_clear = subparsers.add_parser("clear", help="Clear session memory")

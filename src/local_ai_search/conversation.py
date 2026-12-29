@@ -1,0 +1,65 @@
+"""What a question means in its conversation, and what outranks what.
+
+The order when they disagree (decisions.md, 2026-08-17 and 2026-12-29):
+
+1. the user's newest message, corrections included
+2. the sources, for facts
+3. the conversation, for what the question is about
+4. the model's own knowledge, for what the others leave open
+
+The model follows notes beside the question, not general rules, so a
+follow-up gets this order there. Other questions carry no conversation, and
+their prompt does not change.
+"""
+
+from __future__ import annotations
+
+from local_ai_search.adapters import local_ai
+from local_ai_search.intent_gate import IntentDecision, decide_intent
+from local_ai_search.logging import log_event
+
+FOLLOW_UP_NOTE = (
+    "This question continues the conversation above, which shows what it is "
+    "about. If the user corrects something, the user is right about what they "
+    "meant."
+)
+FOLLOW_UP_SOURCES_NOTE = (
+    "Take facts from the sources, not from earlier answers: where they differ, "
+    "the sources are right, and say that the earlier answer was wrong."
+)
+
+
+def follow_up_notes(*, sources: bool) -> list[str]:
+    return [FOLLOW_UP_NOTE, *([FOLLOW_UP_SOURCES_NOTE] if sources else [])]
+
+
+def question_resolve(
+    query: str,
+    decision: IntentDecision,
+    session_name: str | None,
+) -> tuple[str, IntentDecision]:
+    """The question with its subject named, and how to answer that.
+
+    Only questions that would be searched: the others are about the app, the
+    session or the user, and are answered as written. A failure here must not
+    cost the user an answer.
+    """
+    if decision.route != "retrieve":
+        return query, decision
+
+    try:
+        resolved = local_ai.followup_resolve(query, session_name)
+    except (RuntimeError, OSError) as exc:
+        log_event(
+            "answer.followup.error",
+            level="ERROR",
+            event_outcome="failure",
+            error_message=str(exc)[-2000:],
+            error_type=type(exc).__name__,
+        )
+        return query, decision
+
+    if resolved == query:
+        return query, decision
+
+    return resolved, decide_intent(resolved, session_name=session_name)

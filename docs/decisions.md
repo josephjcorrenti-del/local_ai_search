@@ -660,6 +660,9 @@ ambiguous, or cannot be persisted correctly.
 
 ## 2026-08-17 - Context priority and authority
 
+> Update 2026-12-29: in the prompt for follow-ups since then; see "Follow-ups
+> are completed from the conversation".
+
 Context priority determines what fits in the prompt. Authority determines what wins when sources conflict.
 
 | Source                | Purpose                                        |
@@ -1990,3 +1993,52 @@ sources in general.
 - Whatever must always hold is done in code, not asked for in the prompt.
 
 **Tabled:** checking that an answer agrees with the sources it cites.
+
+## 2026-12-29 - Follow-ups are completed from the conversation
+
+"how many cities were burnt?", after "tell me about shermans march to the
+sea", was searched as written and answered from a ruin in Iran. Of 96 logged
+questions, 12 were answered with the conversation in view, and none was
+searched with it.
+
+- Before a web question is routed and searched, `local_ai/followup.py` asks the
+  model to name its subject, from the last three questions and the start of the
+  last answer (without code). Code decides whether to use it: the rewrite must
+  keep the user's words and question word and add only words that the
+  conversation has. Otherwise the question stays as written.
+- The completed question is searched and answered. The session keeps what the
+  user typed, and `understood_as` with the answer; the UI, the command line and
+  `trace` show it.
+- After a pause of `followup_max_age_minutes` (120) nothing is completed.
+- With sources in the prompt, the model sees the last four messages, 600
+  characters each. The model's memory is 4096 tokens and the sources take about
+  half.
+- `summarize` no longer deletes messages. It kept the last 8 of a session.
+
+**What outranks what**, now next to the question for follow-ups
+(`conversation.py`):
+
+1. the user's newest message, corrections included
+2. the sources, for facts
+3. the conversation, for what the question is about
+4. the model's own knowledge, for what is left open
+
+The order of 2026-08-17 was only written down; the code had fixed routes and
+the rule "sources first, then your own knowledge". Other questions carry no
+conversation, and their prompt is unchanged.
+
+Tried on 22 made-up turns: 10 of 13 follow-ups completed, 9 of 9 new topics
+left alone, about 1.6 s each (3 s in the app, with its start). The kinds of
+examples in the prompt mattered most: with five similar ones, 5 of 13. Not
+completed: "the one in Alabama", "now in rust", "no, I meant the movie".
+
+Not built: answering from the last answer without a search.
+
+## 2026-12-29 - Where an answer's time goes is logged
+
+- `answer.timing` (local_ai_search): understanding a follow-up, finding
+  sources, model answer, and the whole.
+- `ollama.chat.ready` (local_ai): loading, reading and writing, in time and
+  tokens, as Ollama counts them. No question or answer text is logged.
+- `local-ai-search timings [--days 7]` reports the median and the slowest tenth
+  of real answers; evaluation runs are left out.

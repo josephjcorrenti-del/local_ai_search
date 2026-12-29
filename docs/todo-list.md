@@ -4,11 +4,9 @@
 
 The short list, reviewed 2026-12-28. Details are in the sections below.
 
-1. Conversations: a follow-up is searched as a new question. "how many cities
-   were burnt?" after "tell me about shermans march to the sea" found burnt
-   ends in Kansas City (2026-12-29). Tried: qwen2.5:3b rewrites a follow-up with
-   the earlier question in about 1.3 s; 12 of 13 examples were right, and
-   none of the 4 new topics was mixed with the old one.
+1. Conversations (follow-ups are completed since 2026-12-29). Next: answer from
+   the last answer without a search ("which need to be compiled?"); short
+   turns still missed ("the one in Alabama", "now in rust").
 2. Web UI step 4: progress and cancel. Then step 5: sessions and workspaces.
 3. Before opening the API to the network: decide on authentication.
 4. About 2026-12-30: review the paid search rate, Exa and Tavily together (fast mode
@@ -39,8 +37,9 @@ answers better has not been measured.
 - [x] above 500: wikis, one paid search, then discovery only if sources are still too few; at 500 or fewer: today's order (done: 2026-12-28)
 - [x] make the 500 a setting, and show the mode in `local-ai-search trace` (done: 2026-12-28)
 - [x] compare both modes on the same questions: time, facts, and paid searches used (done: 2026-12-28)
+- [ ] the chat model does not fit on the graphics card: Ollama reports 2.1 of 2.6 GB there, the rest runs on the processor (2026-12-29); try a smaller context, or fewer programs using the card
 - [ ] find why some answers take 18 s and others 5 s to write: length of the sources, length of the answer, or loading the model
-- [ ] log the time of each part per question (search, model load, reading, writing), so this table can be repeated
+- [x] log the time of each part per question (search, model load, reading, writing), so this table can be repeated (done: 2026-12-29, `local-ai-search timings`)
 
 The table is from before fast mode. With it, a new search takes 1.1 s at the
 median, and writing the answer (about 11 s) is now the slow part.
@@ -340,11 +339,11 @@ and Runtime performance and troubleshooting.
 
 Per Phase 2.3.0.2, this behavior will be implemented in `local_ai`.
 
-- [ ] load the selected session's recent history before interpreting each query
-- [ ] use session history to resolve corrections, refinements, and referential follow-ups
-- [ ] build a temporary context-resolved retrieval query when a follow-up needs search
+- [x] load the selected session's recent history before interpreting each query (done: 2026-12-29)
+- [x] use session history to resolve corrections, refinements, and referential follow-ups (done: 2026-12-29)
+- [x] build a temporary context-resolved retrieval query when a follow-up needs search (done: 2026-12-29)
 - [ ] decide whether retrieval is needed after resolving the follow-up's meaning
-- [ ] give the answer model both session context and any retrieved evidence
+- [x] give the answer model both session context and any retrieved evidence (done: 2026-12-29)
 - [ ] persist only the original user message and final answer in session history (since 2026-12-28 the corrected answer is saved; a question with corrected spelling is still saved in its corrected form)
 - [ ] avoid attaching short follow-ups to stale or unrelated session context
 (multi-turn regression tests tracked in Phase 2.3.0.2 – Validate the boundary)

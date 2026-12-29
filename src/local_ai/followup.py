@@ -1,0 +1,206 @@
+"""Complete a follow-up question from the conversation, before it is searched.
+
+"how many cities were burnt?", asked after "tell me about shermans march to
+the sea", was searched as written and answered from an Iranian ruin
+(2026-12-29). The model proposes the question with its subject named; the
+checks here decide whether to use it. Any doubt keeps the user's words.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from difflib import SequenceMatcher
+import re
+from typing import Any
+
+from local_ai.config import CONFIG
+from local_ai.log import log_event
+from local_ai.memory import session_load
+from local_ai.runtime import ollama_chat, ollama_ensure_running
+from local_search.query_relevance import (
+    ASKING_WORDS,
+    IGNORED_WORDS,
+    text_words,
+    word_normalize,
+)
+
+RECENT_QUESTIONS = 3
+ANSWER_CHARS = 300
+MAX_WORDS = 40
+_SEED = 42
+
+_SYSTEM = (
+    "You prepare questions for a web search engine, which cannot see the "
+    "conversation. Rewrite the new question so that it can be understood alone: "
+    "name the person, thing or event it is about. If it is about something else, "
+    "or already names its subject, repeat it unchanged. Never answer it. Write "
+    "only the question."
+)
+
+# Earlier question, answer, new question, completed question. Examples of
+# different kinds: with five similar ones, 8 of 13 follow-ups were left as they
+# were; with these, 3 of 13 (2026-12-29).
+_EXAMPLES = (
+    ("who was Marie Curie?", "Marie Curie was a physicist and chemist.",
+     "how many prizes did she win?", "how many prizes did Marie Curie win?"),
+    ("tell me about the Titanic", "The Titanic was a British liner that sank in 1912.",
+     "who was the captain?", "who was the captain of the Titanic?"),
+    ("name two fruits that keep well", "Apples and lemons keep well.",
+     "which are sweeter?", "which are sweeter, apples or lemons?"),
+    ("I want a pet. Can you name three small ones?",
+     "Sure! Here are three small pets: hamsters, guinea pigs, and budgies.",
+     "which need a cage?", "which need a cage: hamsters, guinea pigs, or budgies?"),
+    ("show me a loop in python", "for i in range(3): print(i)",
+     "now in C", "show me a loop in C"),
+    ("tell me about Mercury", "Mercury is the closest planet to the Sun.",
+     "no, I meant the metal", "tell me about Mercury, the metal"),
+    ("who is the fastest man?", "Usain Bolt holds the 100 metres record.",
+     "and for the marathon?", "who is the fastest man in the marathon?"),
+    ("tell me about the Titanic", "The Titanic was a British liner that sank in 1912.",
+     "how do I bake bread?", "how do I bake bread?"),
+    ("who was Marie Curie?", "Marie Curie was a physicist and chemist.",
+     "who was Isaac Newton?", "who was Isaac Newton?"),
+)
+
+# Words a rewrite may add that claim nothing ("other presidents, like Jackson").
+_JOINING_WORDS = frozenset({"like", "time", "times"})
+_QUESTION_WORDS = frozenset({"who", "what", "when", "where", "which", "why", "how"})
+
+
+def _answer_start(answer: str) -> str:
+    """The first words of an answer, without code: the model copied it."""
+    prose = re.sub(r"```.*?(```|$)|^#+ .*$", " ", answer, flags=re.DOTALL | re.MULTILINE)
+    return " ".join(prose.split())[:ANSWER_CHARS]
+
+
+def _recent(session_name: str | None, now: datetime) -> tuple[list[str], str]:
+    """The last questions, as they were understood, and the last answer.
+
+    Replies the app gave itself count too: the user may be answering "Which
+    Enterprise do you mean?". Empty when the last message is too old.
+    """
+    messages = [
+        item
+        for item in session_load(session_name)["messages"][-2 * RECENT_QUESTIONS:]
+        if item.get("role") in ("user", "assistant") and isinstance(item.get("content"), str)
+    ]
+
+    try:
+        last = datetime.fromisoformat(messages[-1]["timestamp_utc"])
+        age_minutes = (now - last).total_seconds() / 60
+    except (IndexError, KeyError, TypeError, ValueError):
+        return [], ""
+
+    if age_minutes > CONFIG.followup_max_age_minutes:
+        return [], ""
+
+    questions: list[str] = []
+    answer = ""
+
+    for item in messages:
+        if item["role"] == "user":
+            questions.append(item["content"])
+            continue
+
+        answer = item["content"]
+        understood = (item.get("details") or {}).get("understood_as")
+
+        if understood and questions:
+            questions[-1] = understood
+
+    return questions[-RECENT_QUESTIONS:], _answer_start(answer)
+
+
+def _topic_words(text: str) -> list[str]:
+    return [
+        word_normalize(word)
+        for word in text_words(text)
+        if word not in IGNORED_WORDS and word not in ASKING_WORDS and len(word) > 1
+    ]
+
+
+def _has(word: str, words: set[str]) -> bool:
+    """True when the word is there, give or take its ending or a typo."""
+    return word in words or any(
+        SequenceMatcher(None, word, other).ratio() >= 0.8
+        # burnt, burned; conduct, conducted
+        or (len(word) >= 5 and len(other) >= 5 and word[:4] == other[:4])
+        for other in words
+    )
+
+
+def rewrite_check(question: str, rewrite: str, conversation: str) -> tuple[str, str]:
+    """Return the question to use, and why.
+
+    A rewrite is used only when it still asks what the user asked and adds
+    nothing that the conversation does not say.
+    """
+    rewrite = " ".join(rewrite.split()).strip("\"' ")
+    asked = set(_topic_words(question))
+    written = set(_topic_words(rewrite))
+    added = {word for word in written if not _has(word, asked)}
+
+    if not added:
+        return question, "complete"
+
+    if len(rewrite.split()) > MAX_WORDS:
+        return question, "too_long"
+
+    if not all(_has(word, written) for word in asked):
+        return question, "lost_words"
+
+    if not (_QUESTION_WORDS & set(text_words(question))) <= set(text_words(rewrite)):
+        return question, "other_question"
+
+    known = set(_topic_words(conversation))
+
+    if not all(_has(word, known) for word in added - _JOINING_WORDS):
+        return question, "new_words"
+
+    return rewrite, "completed"
+
+
+def _prompt(questions: list[str], answer: str, question: str) -> str:
+    return f"Earlier: {' / '.join(questions)}\nAnswer: {answer}\nNew: {question}"
+
+
+def followup_resolve(
+    question: str,
+    session_name: str | None = None,
+    *,
+    model_name: str | None = None,
+    now: datetime | None = None,
+) -> str:
+    """The question with its subject named, or as written if it needs none."""
+    questions, answer = _recent(session_name, now or datetime.now(timezone.utc))
+
+    if not questions:
+        return question
+
+    ollama_ensure_running()
+    messages: list[dict[str, Any]] = [{"role": "system", "content": _SYSTEM}]
+
+    for earlier, answered, new, rewritten in _EXAMPLES:
+        messages.append({"role": "user", "content": _prompt([earlier], answered, new)})
+        messages.append({"role": "assistant", "content": rewritten})
+
+    messages.append({"role": "user", "content": _prompt(questions, answer, question)})
+    result = ollama_chat(
+        {
+            "model": model_name or CONFIG.chat_model_name,
+            "stream": False,
+            "options": {"temperature": 0, "seed": _SEED, "num_predict": 80},
+            "messages": messages,
+        },
+        task="followup",
+    )
+    resolved, reason = rewrite_check(
+        question, result["message"]["content"], f"{' '.join(questions)} {answer}"
+    )
+    log_event(
+        "chat.followup",
+        session=session_name,
+        event_outcome="completed" if resolved != question else "unchanged",
+        reason=reason,
+    )
+    return resolved

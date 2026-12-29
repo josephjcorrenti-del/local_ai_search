@@ -101,6 +101,7 @@ def log_event(
     error_type: str | None = None,
     elapsed_ms: int | None = None,
     reason: str | None = None,
+    details: dict[str, Any] | None = None,
 ) -> None:
     """Emit one structured log event as NDJSON to stdout and run.log.
 
@@ -146,6 +147,9 @@ def log_event(
 
     if reason is not None:
         payload["reason"] = reason
+
+    if details is not None:
+        payload["details"] = details
 
     line = json.dumps(payload, ensure_ascii=False)
 

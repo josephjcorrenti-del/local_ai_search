@@ -94,4 +94,7 @@ test("a saved answer is shown like a new one", () => {
   assert.equal(own({ sources: [], route: "about_app" }), "");
   assert.equal(own({ sources: [], route: "needs_clarification" }), "");
   assert.equal(savedResponse(message(undefined), "s"), null);
+
+  const followUp = savedResponse(message({ sources: [source(2)], understood_as: "how long did the parrot live?" }), "s")!;
+  assert.deepEqual(trustWarnings(followUp), ["Understood as: how long did the parrot live?"]);
 });

@@ -95,6 +95,8 @@ class AppConfig:
 
     default_session_name: str = _AI_CONFIG.get("default_session_name", "default")
     memory_turn_limit: int = _AI_CONFIG.getint("memory_turn_limit", 8)
+    # After a longer pause a question starts a new conversation.
+    followup_max_age_minutes: int = _AI_CONFIG.getint("followup_max_age_minutes", 120)
 
     summary_keep_recent_messages: int = _AI_CONFIG.getint("summary_keep_recent_messages", 8)
     summary_max_input_messages: int = _AI_CONFIG.getint("summary_max_input_messages", 12)

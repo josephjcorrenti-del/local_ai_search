@@ -8,6 +8,7 @@ from local_ai_search.api.app import create_app
 NO_WEB_RETRIEVAL = {
     "web_status": None,
     "searched_for": None,
+    "understood_as": None,
     "source": None,
     "provider": None,
     "coverage": None,

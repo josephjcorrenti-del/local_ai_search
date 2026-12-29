@@ -101,6 +101,10 @@ export function trustWarnings(response: QueryResponse): string[] {
   const web = response.retrieval;
   const warnings: string[] = [];
 
+  if (web?.understood_as) {
+    warnings.push(`Understood as: ${web.understood_as}`);
+  }
+
   if (web?.searched_for) {
     warnings.push(`Spelling corrected. Searched for: ${web.searched_for}`);
   }
@@ -133,7 +137,7 @@ export function savedResponse(
     return null;
   }
 
-  const { web, route } = details;
+  const { web, route, understood_as } = details;
 
   return {
     ok: true,
@@ -150,6 +154,7 @@ export function savedResponse(
       reason: null,
       web_status: web ? (web.status ?? "used") : null,
       searched_for: web?.searched_for,
+      understood_as,
       fetched_at: web?.fetched_at,
       warnings: web?.warnings ?? [],
     },

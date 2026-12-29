@@ -35,6 +35,9 @@ def answer_details(evidence: dict[str, Any] | None, *, route: str | None = None)
     if isinstance(web, dict):
         details["web"] = {key: web[key] for key in _RETRIEVAL_FIELDS if web.get(key)}
 
+    if evidence.get("understood_as"):
+        details["understood_as"] = evidence["understood_as"]
+
     if route or evidence.get("route"):
         details["route"] = route or evidence["route"]
 

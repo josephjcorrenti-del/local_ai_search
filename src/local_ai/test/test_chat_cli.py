@@ -14,7 +14,7 @@ def test_prompt_answer_get_uses_orchestrator_prompt(
         lambda: calls.append(("ollama_ensure_running",)),
     )
 
-    def fake_ollama_chat(payload):
+    def fake_ollama_chat(payload, *, task="other"):
         calls.append(("ollama_chat", payload))
         return {
             "message": {
@@ -125,7 +125,7 @@ def test_chat_answer_get_uses_history_and_persists_turn(
         fake_session_turns_get,
     )
 
-    def fake_ollama_chat(payload):
+    def fake_ollama_chat(payload, *, task="other"):
         calls.append(("ollama_chat", payload))
         return {
             "message": {
@@ -230,7 +230,7 @@ def test_chat_answer_get_accepts_orchestrator_context(
         ],
     )
 
-    def fake_ollama_chat(payload):
+    def fake_ollama_chat(payload, *, task="other"):
         payloads.append(payload)
         return {
             "message": {
@@ -411,7 +411,7 @@ def test_prompt_answer_get_persists_original_user_content(
     monkeypatch.setattr(
         chat,
         "ollama_chat",
-        lambda payload: {
+        lambda payload, **_: {
             "message": {
                 "content": "answer text",
             }
@@ -499,7 +499,7 @@ def test_chat_answer_get_removes_invalid_citations_without_a_second_call(
     monkeypatch.setattr(chat, "session_turns_get", lambda session_name: [])
     monkeypatch.setattr(chat, "log_event", lambda *a, **k: None)
 
-    def fake_ollama_chat(payload):
+    def fake_ollama_chat(payload, *, task="other"):
         payloads.append(payload)
         return {"message": {"content": "SQLite is embedded [1][4]. It is a file [2]."}}
 
@@ -530,7 +530,7 @@ def test_chat_answer_get_removes_every_citation_without_evidence(monkeypatch):
     monkeypatch.setattr(chat, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(
         chat, "ollama_chat",
-        lambda payload: {"message": {"content": "CK3 is a medieval game [1].\nIt ends in 1453 [2]"}},
+        lambda payload, **_: {"message": {"content": "CK3 is a medieval game [1].\nIt ends in 1453 [2]"}},
     )
 
     answer = chat.chat_answer_get("q", orchestrator_context="no sources", citation_ranks=())
@@ -542,7 +542,7 @@ def test_chat_answer_get_leaves_answers_alone_without_citation_ranks(monkeypatch
     monkeypatch.setattr(chat, "ollama_ensure_running", lambda: None)
     monkeypatch.setattr(chat, "session_turns_get", lambda session_name: [])
     monkeypatch.setattr(chat, "session_append", lambda *a: None)
-    monkeypatch.setattr(chat, "ollama_chat", lambda payload: {"message": {"content": "arr[1] = 2"}})
+    monkeypatch.setattr(chat, "ollama_chat", lambda payload, **_: {"message": {"content": "arr[1] = 2"}})
 
     assert chat.chat_answer_get("q") == "arr[1] = 2"
 
@@ -574,7 +574,7 @@ def test_chat_answer_get_sends_a_fixed_seed(monkeypatch) -> None:
     monkeypatch.setattr(
         chat,
         "ollama_chat",
-        lambda payload: payloads.append(payload) or {"message": {"content": "a"}},
+        lambda payload, **_: payloads.append(payload) or {"message": {"content": "a"}},
     )
 
     chat.chat_answer_get("q", orchestrator_context="Evidence: x", seed=2)

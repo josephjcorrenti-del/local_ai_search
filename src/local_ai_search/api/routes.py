@@ -16,10 +16,12 @@ from local_ai_search.api.schemas import (
     WorkspaceCreateRequest,
 )
 from local_ai_search.clarify import clarification_needed
+from local_ai_search.conversation import question_resolve
 from local_ai_search.evidence import resolve_evidence
 from local_ai_search.intent_gate import decide_intent
 from local_ai_search.logging import log_event
 from local_ai_search.navigation import build_navigation_tree
+from local_ai_search.timing import AnswerTiming
 from local_ai.config import CONFIG
 from local_ai.memory import session_page_get
 from local_ai.runtime import ollama_is_healthy
@@ -194,6 +196,15 @@ def query(request: QueryRequest) -> QueryResponse:
         mode=request.mode,
         session_name=session_name,
     )
+    timing = AnswerTiming()
+    question = request.query
+
+    if request.mode == "integrated":
+        with timing.part("followup"):
+            question, decision = question_resolve(request.query, decision, session_name)
+
+    # What the user typed, where the completed question is used instead.
+    asked = {"asked": request.query} if question != request.query else {}
 
     intent = {
         "route": decision.route,
@@ -223,7 +234,7 @@ def query(request: QueryRequest) -> QueryResponse:
 
     elif request.mode == "integrated" and (
         clarification := clarification_needed(
-            request.query, decision=decision, session_name=session_name
+            question, decision=decision, session_name=session_name
         )
     ):
         answer = clarification
@@ -236,25 +247,34 @@ def query(request: QueryRequest) -> QueryResponse:
         }
 
     else:
-        evidence = resolve_evidence(
-            request.query,
-            decision=decision,
-            session_name=session_name,
-            workspace_name=workspace_name,
-            limit=request.limit,
-            max_chars=request.max_chars,
-        )
+        with timing.part("search"):
+            evidence = resolve_evidence(
+                question,
+                decision=decision,
+                session_name=session_name,
+                workspace_name=workspace_name,
+                limit=request.limit,
+                max_chars=request.max_chars,
+                **asked,
+            )
 
         retrieval = retrieval_info_build(evidence, reason=decision.reason)
 
+        if asked:
+            retrieval["understood_as"] = question
+
         if request.mode == "integrated":
-            answer = model_answer_get(
-                lambda: prompt_builder.run_query(
-                    request.query,
-                    evidence or {"results": []},
-                    session_name=session_name,
+            with timing.part("answer"):
+                answer = model_answer_get(
+                    lambda: prompt_builder.run_query(
+                        question,
+                        evidence or {"results": []},
+                        session_name=session_name,
+                        **asked,
+                    )
                 )
-            )
+
+            timing.log(route=decision.route, evidence=evidence, follow_up=bool(asked))
 
             if workspace_name:
                 workspace_session_add(

@@ -39,6 +39,8 @@ class RetrievalInfo(BaseModel):
 
     # Web retrieval details, present when web evidence was sought.
     web_status: str | None = None
+    # A follow-up, completed from the conversation.
+    understood_as: str | None = None
     # The corrected question, when its spelling was corrected.
     searched_for: str | None = None
     source: str | None = None

@@ -1,0 +1,118 @@
+"""Completing a follow-up question from its conversation."""
+
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from local_ai import chat, followup, memory
+from local_ai.runtime import model_timing
+
+NOW = datetime(2026, 12, 29, 12, 0, tzinfo=timezone.utc)
+MARCH = "tell me about shermans march to the sea."
+ANSWER = "Sherman's March to the Sea was conducted by William T. Sherman."
+CONVERSATION = f"{MARCH} {ANSWER}"
+
+
+@pytest.mark.parametrize(
+    ("question", "rewrite", "reason"),
+    [
+        ("how many cities were burnt?", "how many cities were burned during Sherman's March to the Sea?", "completed"),
+        ("why did he do it?", "why did Sherman conduct his March to the Sea?", "completed"),
+        # Nothing added: it was complete, spelling aside.
+        ("is Savanna Georgia around Iran?", "is Savannah Georgia around Iran?", "complete"),
+        # A fact that the conversation does not have.
+        ("how many cities were burnt?", "how many cities were burnt in Atlanta by Grant?", "new_words"),
+        ("how many cities were burnt?", "how many soldiers were in Sherman's march?", "lost_words"),
+        ("who led the march?", "when was Sherman's march led?", "other_question"),
+        ("how many cities were burnt?", "how many cities were burnt " + "in Sherman's march " * 15, "too_long"),
+    ],
+)
+def test_a_rewrite_is_used_only_when_it_asks_the_same(question, rewrite, reason) -> None:
+    resolved, why = followup.rewrite_check(question, rewrite, CONVERSATION)
+
+    assert why == reason
+    assert resolved == (rewrite if reason == "completed" else question)
+
+
+def session(monkeypatch, *messages, at=NOW):
+    data = [
+        {"role": role, "content": text, "timestamp_utc": at.isoformat(), **more}
+        for role, text, more in messages
+    ]
+    monkeypatch.setattr(followup, "session_load", lambda name: {"messages": data})
+
+
+def model(monkeypatch, reply):
+    sent = []
+    monkeypatch.setattr(followup, "ollama_ensure_running", lambda: None)
+    monkeypatch.setattr(
+        followup,
+        "ollama_chat",
+        lambda payload, **_: sent.append(payload) or {"message": {"content": reply}},
+    )
+    return sent
+
+
+def test_the_model_sees_what_earlier_questions_meant(monkeypatch) -> None:
+    session(
+        monkeypatch,
+        ("user", MARCH, {}),
+        ("assistant", ANSWER, {}),
+        ("user", "why?", {}),
+        ("assistant", "To end the war.", {"details": {"understood_as": "why did Sherman march to the sea?"}}),
+    )
+    sent = model(monkeypatch, "did Sherman's march to the sea work?")
+
+    assert followup.followup_resolve("did it work?", now=NOW) == "did Sherman's march to the sea work?"
+    asked = sent[0]["messages"][-1]["content"]
+    assert "why did Sherman march to the sea?" in asked and "To end the war." in asked
+
+
+def test_no_model_call_without_a_recent_conversation(monkeypatch) -> None:
+    sent = model(monkeypatch, "x")
+    session(monkeypatch)
+    assert followup.followup_resolve("why?", now=NOW) == "why?"
+
+    session(monkeypatch, ("user", MARCH, {}), ("assistant", ANSWER, {}), at=NOW - timedelta(hours=3))
+    assert followup.followup_resolve("why?", now=NOW) == "why?"
+    assert sent == []
+
+
+def test_a_follow_up_shows_short_recent_turns_and_saves_the_users_words(monkeypatch) -> None:
+    for number in range(4):
+        memory.session_append("user", f"question {number}", "s")
+        memory.session_append("assistant", "long " * 500, "s")
+
+    sent = []
+    monkeypatch.setattr(chat, "ollama_ensure_running", lambda: None)
+    monkeypatch.setattr(
+        chat, "ollama_chat",
+        lambda payload, **_: sent.append(payload) or {"message": {"content": "It did."}},
+    )
+    chat.chat_answer_get(
+        "did the march work?", "s", history="followup", saved_prompt="did it work?",
+        orchestrator_context="sources",
+    )
+
+    shown = sent[0]["messages"]
+    assert [item["role"] for item in shown] == ["system", "user", "assistant", "user", "assistant", "user"]
+    assert max(len(item["content"]) for item in shown) <= chat.SOURCED_TURN_CHARS + 4
+    assert shown[-1]["content"] == "did the march work?"
+    assert memory.session_load("s")["messages"][-2]["content"] == "did it work?"
+
+
+def test_model_timing_uses_ollamas_counts() -> None:
+    result = {"load_duration": 2_471_271_345, "prompt_eval_duration": 440_226_579,
+              "prompt_eval_count": 31, "eval_duration": 161_921_381, "eval_count": 5}
+
+    assert model_timing(result, task="answer", seeded=False) == {
+        "task": "answer", "seeded": False, "load_ms": 2471, "read_ms": 440,
+        "read_tokens": 31, "write_ms": 162, "write_tokens": 5,
+    }
+    assert model_timing({}, task="other", seeded=True)["write_ms"] == 0
+
+
+def test_code_and_headings_are_left_out_of_the_last_answer() -> None:
+    answer = "Here are Python and Java.\n### Python:\n```python\nprint(1)\n```\n```java\nclass A"
+
+    assert followup._answer_start(answer) == "Here are Python and Java."

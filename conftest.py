@@ -98,3 +98,15 @@ def sessions_in_a_temporary_folder(tmp_path_factory, monkeypatch):
 
     folder = tmp_path_factory.mktemp("sessions")
     monkeypatch.setattr(memory, "paths_get", lambda: SimpleNamespace(sessions_dir=folder))
+
+
+@pytest.fixture(autouse=True)
+def no_followup_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Take every question as written unless a test asks for follow-ups.
+
+    It would otherwise start a local-ai subprocess, which reads the real
+    session, and an Ollama call.
+    """
+    from local_ai_search.adapters import local_ai
+
+    monkeypatch.setattr(local_ai, "followup_resolve", lambda question, session_name: question)

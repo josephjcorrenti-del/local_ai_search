@@ -70,6 +70,8 @@ export type RetrievalInfo = {
   reason: string | null;
   web_status?: string | null;
   searched_for?: string | null;
+  // A follow-up, completed from the conversation.
+  understood_as?: string | null;
   source?: string | null;
   provider?: string | null;
   coverage?: string | null;
@@ -100,6 +102,7 @@ export type SessionMessage = {
   details?: {
     sources: EvidenceResult[];
     route?: string;
+    understood_as?: string;
     web?: {
       status?: string;
       fetched_at?: string;

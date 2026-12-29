@@ -248,8 +248,12 @@ def resolve_evidence(
         limit: int | None = None,
         max_chars: int | None = None,
         paid: bool = True,
+        asked: str | None = None,
     ) -> dict[str, Any] | None:
     """Return evidence for a query.
+
+    ``asked`` is what the user typed, for the log, when ``query`` was
+    completed from the conversation.
 
     With ``paid`` False, a web search makes no new paid (Tavily) search.
 
@@ -268,7 +272,7 @@ def resolve_evidence(
             )
 
         evidence = outdated_dropped(query, evidence, date.today())
-        evidence_log(query, decision, evidence)
+        evidence_log(query, decision, evidence, asked=asked)
         return evidence
 
     if decision.route == "model_knowledge":
@@ -276,7 +280,7 @@ def resolve_evidence(
         # user's own life). Session evidence would present old chat turns
         # as numbered sources.
         evidence = {"artifact_type": "model_knowledge", "results": []}
-        evidence_log(query, decision, evidence)
+        evidence_log(query, decision, evidence, asked=asked)
         return evidence
 
     if filesystem_root and filesystem_files:
@@ -332,6 +336,8 @@ def evidence_log(
     query: str,
     decision: IntentDecision,
     evidence: dict[str, Any],
+    *,
+    asked: str | None = None,
 ) -> None:
     """Record which evidence a question used, for `trace`."""
     info = evidence.get("web_retrieval") or {}
@@ -342,7 +348,8 @@ def evidence_log(
         event_outcome=info.get("status"),
         result_count=len(results),
         details={
-            "query": query,
+            "query": asked or query,
+            "understood_as": query if asked and asked != query else None,
             "route": decision.route,
             "reason": decision.reason,
             # local_cache, related_cache, or web
