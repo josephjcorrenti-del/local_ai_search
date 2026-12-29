@@ -162,6 +162,7 @@ def test_unloadable_saved_results_are_reported(monkeypatch, no_cache):
 
 
 def test_cache_hit_is_labelled_without_web_call(monkeypatch):
+    monkeypatch.setattr("local_ai_search.evidence.MIN_SAVED_RESULTS", 1)
     monkeypatch.setattr(
         evidence,
         "latest_fresh_web_artifact_for_query",

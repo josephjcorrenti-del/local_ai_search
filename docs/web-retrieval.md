@@ -286,7 +286,8 @@ Each provider's outcome is cached per query:
 Saved results also answer the same question in other words ("When is" and
 "What is the longest day of the year?"): the words that carry meaning must
 all match (`query_relevance.same_question`). Any other question is
-searched, even when it shares most of its words.
+searched, even when it shares most of its words. A saved search with fewer than 3
+results is repeated; the outcome cache above usually answers it.
 
 A provider that keeps failing backs off and, after repeated failures, is
 paused by a circuit breaker. When every provider fails, an older cached

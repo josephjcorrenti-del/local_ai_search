@@ -6,7 +6,9 @@ The short list, reviewed 2026-12-28. Details are in the sections below.
 
 1. Conversations (follow-ups are completed since 2026-12-29). Next: answer from
    the last answer without a search ("which need to be compiled?"); short
-   turns still missed ("the one in Alabama", "now in rust").
+   turns still missed ("the one in Alabama", "what about other presidents?").
+   "who invented the telescope?" stops at one Wikipedia page, whose opening
+   names no inventor (2026-12-29).
 2. Web UI step 4: progress and cancel. Then step 5: sessions and workspaces.
 3. Before opening the API to the network: decide on authentication.
 4. About 2026-12-30: review the paid search rate, Exa and Tavily together (fast mode

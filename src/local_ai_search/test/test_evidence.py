@@ -173,6 +173,7 @@ def test_resolve_evidence_uses_fresh_cache_before_search(
     calls = []
     cached_evidence = good_evidence()
 
+    monkeypatch.setattr("local_ai_search.evidence.MIN_SAVED_RESULTS", 1)
     monkeypatch.setattr(
         evidence,
         "latest_fresh_web_artifact_for_query",
@@ -230,6 +231,7 @@ def test_resolve_evidence_uses_related_cache_before_external_search(
         calls.append(("exact", query, max_age_seconds))
         raise LocalSearchAdapterError("no exact cache")
 
+    monkeypatch.setattr("local_ai_search.evidence.MIN_SAVED_RESULTS", 1)
     monkeypatch.setattr(
         evidence,
         "latest_fresh_web_artifact_for_query",
@@ -332,6 +334,7 @@ def test_resolve_evidence_searches_when_the_filter_thinned_saved_evidence(
     fresh = good_evidence()
     searched = []
 
+    monkeypatch.setattr("local_ai_search.evidence.MIN_SAVED_RESULTS", 1)
     monkeypatch.setattr(
         evidence, "latest_fresh_web_artifact_for_query",
         lambda query, *, max_age_seconds: Path("/tmp/exact.json"),
@@ -361,3 +364,26 @@ def test_resolve_evidence_searches_when_the_filter_thinned_saved_evidence(
 
     assert searched == ["When is the longest day of the year?"]
     assert resolved is fresh
+
+
+def test_a_saved_search_that_found_little_is_repeated(monkeypatch) -> None:
+    """Regression: two wrong pages on "what is the 4th dimension?" stayed in
+    use after the filter had learned to keep the right ones."""
+    from pathlib import Path
+
+    from local_ai_search import evidence
+
+    one = good_evidence()["results"][0]
+
+    def saved(count):
+        results = [{**one, "rank": rank} for rank in range(1, count + 1)]
+        monkeypatch.setattr(
+            evidence, "load_evidence_from_local_search",
+            lambda path, *, limit, max_chars: {**good_evidence(), "results": results},
+        )
+        return evidence._cached_evidence_load(Path("/tmp/x.json"), limit=5, max_chars=8000)
+
+    assert len(saved(3)["results"]) == 3
+
+    with pytest.raises(evidence.EvidenceError):
+        saved(2)

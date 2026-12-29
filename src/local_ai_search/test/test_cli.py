@@ -302,6 +302,7 @@ def test_top_level_query_uses_fresh_cache_then_prompt_builder(monkeypatch, capsy
 
     from local_ai_search import evidence as evidence_module
 
+    monkeypatch.setattr("local_ai_search.evidence.MIN_SAVED_RESULTS", 1)
     monkeypatch.setattr(
         evidence_module,
         "latest_fresh_web_artifact_for_query",

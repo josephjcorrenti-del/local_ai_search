@@ -20,6 +20,7 @@ from local_ai.runtime import ollama_chat, ollama_ensure_running
 from local_search.query_relevance import (
     ASKING_WORDS,
     IGNORED_WORDS,
+    query_search_text,
     text_words,
     word_normalize,
 )
@@ -39,7 +40,7 @@ _SYSTEM = (
 
 # Earlier question, answer, new question, completed question. Examples of
 # different kinds: with five similar ones, 8 of 13 follow-ups were left as they
-# were; with these, 3 of 13 (2026-12-29).
+# were; with these, 2 of 16 (2026-12-29).
 _EXAMPLES = (
     ("who was Marie Curie?", "Marie Curie was a physicist and chemist.",
      "how many prizes did she win?", "how many prizes did Marie Curie win?"),
@@ -50,6 +51,9 @@ _EXAMPLES = (
     ("I want a pet. Can you name three small ones?",
      "Sure! Here are three small pets: hamsters, guinea pigs, and budgies.",
      "which need a cage?", "which need a cage: hamsters, guinea pigs, or budgies?"),
+    ("what is dark matter?", "Dark matter is matter that gives off no light.",
+     "how would that feel to a person standing in a room?",
+     "how would dark matter feel to a person standing in a room?"),
     ("show me a loop in python", "for i in range(3): print(i)",
      "now in C", "show me a loop in C"),
     ("tell me about Mercury", "Mercury is the closest planet to the Sun.",
@@ -160,6 +164,30 @@ def rewrite_check(question: str, rewrite: str, conversation: str) -> tuple[str, 
     return rewrite, "completed"
 
 
+# "might that look", "did she like": the word stands for something said before.
+# Not "it" ("is it safe to ...") or "they" ("why did they build the pyramids"),
+# which often do not.
+_POINTS_BACK = re.compile(
+    r"\b(?:is|are|was|were|do|does|did|can|could|will|would|should|might|may|has|had)"
+    r" (?:that|this|he|she)\b(?! (?:year|month|week|day|morning|evening|weekend|true)\b)",
+    re.IGNORECASE,
+)
+
+
+def subject_added(question: str, earlier: str) -> str:
+    """The question with the last topic behind it, when it points back to one.
+
+    For questions the model left as they were: "how might that look to
+    someone who lives in a 3d world?", after "what is the 4th dimension?", was
+    searched as written and answered about depth perception (2026-12-29).
+    """
+    if not _POINTS_BACK.search(question):
+        return question
+
+    topic = query_search_text(earlier)
+    return f"{question.rstrip()} (about: {topic})" if topic else question
+
+
 def _prompt(questions: list[str], answer: str, question: str) -> str:
     return f"Earlier: {' / '.join(questions)}\nAnswer: {answer}\nNew: {question}"
 
@@ -197,6 +225,11 @@ def followup_resolve(
     resolved, reason = rewrite_check(
         question, result["message"]["content"], f"{' '.join(questions)} {answer}"
     )
+
+    if resolved == question:
+        resolved = subject_added(question, questions[-1])
+        reason = reason if resolved == question else f"subject_added_after_{reason}"
+
     log_event(
         "chat.followup",
         session=session_name,

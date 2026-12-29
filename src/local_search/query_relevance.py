@@ -131,8 +131,33 @@ _FASTEST = re.compile(r"\b(fastest|quickest|records?)\b", re.IGNORECASE)
 _RUNNING = re.compile(r"\b(run|ran|runners?|running|raced?|races)\b", re.IGNORECASE)
 
 
+# "4th dimension", "four-dimensional", "four dimensions" and "4D" are one word,
+# "4dim". "what is the 4th dimension?" rejected Wikipedia's "Four-dimensional
+# space" and every physics page for saying "four" or "fourth", and was answered
+# from a song and a database program (2026-12-29).
+_DIMENSION_NUMBERS = {
+    "one": "1", "first": "1", "two": "2", "second": "2", "three": "3", "third": "3",
+    "four": "4", "fourth": "4", "five": "5", "fifth": "5", "six": "6", "sixth": "6",
+}
+_DIMENSION = re.compile(
+    r"\b(?:(\d{1,2})(?:st|nd|rd|th)?|(" + "|".join(_DIMENSION_NUMBERS) + r"))"
+    r"[ \u00a0-]?dimension(?:s|al)?\b"
+    r"|\b([2-5])-?d\b",
+    re.IGNORECASE,
+)
+
+
 def distances_joined(text: str) -> str:
-    """The text with each distance as one word ("8 kilometers" -> "8km")."""
+    """The text with each distance and each count of dimensions as one word.
+
+    "8 kilometers" -> "8km", "four-dimensional" -> "4dim".
+    """
+    text = _DIMENSION.sub(
+        lambda match: (
+            match.group(1) or match.group(3) or _DIMENSION_NUMBERS[match.group(2).lower()]
+        ) + "dim",
+        text,
+    )
     return _DISTANCE.sub(
         lambda match: match.group(1).replace(".", "p") + ("km" if match.group(2) else "mile"),
         text,

@@ -2042,3 +2042,23 @@ Not built: answering from the last answer without a search.
   tokens, as Ollama counts them. No question or answer text is logged.
 - `local-ai-search timings [--days 7]` reports the median and the slowest tenth
   of real answers; evaluation runs are left out.
+
+## 2026-12-29 - "4th", "fourth" and "four-dimensional" are one word
+
+"what is the 4th dimension?" was answered from a song and a database program,
+in 30 s. Wikipedia's "Four-dimensional space" and five of five Exa results
+(energy.gov, Science Focus) had been found and dropped, because they do not
+say "4th". The follow-up "how might that look to someone who lives in a 3d
+world?" was searched as written and answered about depth perception.
+
+- A count of dimensions is read as one word, however it is written
+  (`query_relevance.distances_joined`): "4D", "4th dimension",
+  "four-dimensional". The 186 labeled results are judged as before.
+- "3D" now counts as a topic word; it was too short to count.
+- The rewriter has an example for "how would that feel to ...". If the model
+  still leaves "might that", "did she" and the like unchanged, code adds the
+  last topic: "(about: 4th dimension)". Not for "it" or "they", which often
+  point at nothing. 26 of 28 made-up turns come out right.
+- A saved search with fewer than 3 results is repeated
+  (`MIN_SAVED_RESULTS`), so a better filter reaches it. The provider cache
+  usually answers, without a paid search.

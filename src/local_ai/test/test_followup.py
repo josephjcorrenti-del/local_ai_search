@@ -116,3 +116,20 @@ def test_code_and_headings_are_left_out_of_the_last_answer() -> None:
     answer = "Here are Python and Java.\n### Python:\n```python\nprint(1)\n```\n```java\nclass A"
 
     assert followup._answer_start(answer) == "Here are Python and Java."
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("how might that look in a 3d world?", "how might that look in a 3d world? (about: 4th dimension)"),
+        ("is it safe to eat raw eggs?", None),
+        ("why did they build the pyramids?", None),
+        ("was this year warmer?", None),
+        ("which jaws had the 3d glasses?", None),
+    ],
+)
+def test_a_word_that_points_back_gets_its_subject(monkeypatch, question, expected) -> None:
+    session(monkeypatch, ("user", "what is the 4th dimension?", {}), ("assistant", "Often time.", {}))
+    model(monkeypatch, question)
+
+    assert followup.followup_resolve(question, now=NOW) == (expected or question)

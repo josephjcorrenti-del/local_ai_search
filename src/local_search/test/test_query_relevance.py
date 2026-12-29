@@ -11,6 +11,7 @@ from local_search.query_relevance import (
     query_search_text,
     same_question,
     text_relevant,
+    text_words,
     word_normalize,
 )
 from local_search.result_filter import (
@@ -468,3 +469,17 @@ def test_get_started_is_not_a_topic() -> None:
     # Still a topic word by itself, and still a different question.
     assert query_chunks("who started the chicago fire") == (("started",), ("chicago", "fire"))
     assert not same_question("get started with python", "what is python")
+
+
+@pytest.mark.parametrize(
+    "title",
+    ["Four-dimensional space", "Is there a fourth dimension?", "4D spacetime", "The 4th dimension"],
+)
+def test_the_4th_dimension_is_found_however_it_is_written(title) -> None:
+    assert text_relevant("what is the 4th dimension?", "", title=title)
+
+
+def test_other_numbers_of_dimensions_do_not_match() -> None:
+    assert not text_relevant("what is the 4th dimension?", "", title="Three-dimensional space")
+    assert not text_relevant("best 3d printer", "", title="Best laser printer")
+    assert text_words("vitamin D 3 dose") == ["vitamin", "d", "3", "dose"]

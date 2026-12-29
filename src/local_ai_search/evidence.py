@@ -65,6 +65,9 @@ def load_evidence_from_local_search(
     return evidence
 
 
+MIN_SAVED_RESULTS = 3
+
+
 def _cached_evidence_load(
     path: Path,
     *,
@@ -92,6 +95,13 @@ def _cached_evidence_load(
             f"saved evidence lost {evidence['dropped_by_filter']} results to the "
             f"current filter and has {len(results)}: {path}"
         )
+
+    # A search that found little is worth repeating: the filter may keep more
+    # now. The provider cache answers it, so it rarely costs a paid search.
+    # "what is the 4th dimension?" would have kept its two wrong pages for as
+    # long as the file was fresh (2026-12-29).
+    if len(results) < min(MIN_SAVED_RESULTS, limit):
+        raise EvidenceError(f"saved evidence has only {len(results)} results: {path}")
 
     return evidence
 
