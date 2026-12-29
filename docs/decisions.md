@@ -2081,3 +2081,22 @@ to take a shot to score a goal." got the rules of water polo.
   before them. "tell me about their cognitive functions." after the INTP was
   searched without a subject and answered with the INTJ's functions; now all
   four sources are about the INTP and the order is right.
+
+## 2026-12-29 - Shorter answers: tried, not used
+
+The 29 questions of the 2026-12-27 run on their saved sources. A note next to
+the question asked for less. First round: one answer per question and version;
+second: two.
+
+| | Facts | Forbidden | Uncited | Median |
+|---|---|---|---|---|
+| current | 49 of 62 | 2 | 1 | 9.4 s |
+| at most 120 words | 42 of 62 | 1 | 4 | 4.9 s |
+| no headings, no summary | 49 of 62 | 1 | 5 | 7.9 s |
+| current, second round | 99 of 124 | 4 | 4 | 10.6 s |
+| no headings, no summary, reworded, above the citation reminder | 96 of 124 | 5 | 5 | 8.7 s |
+
+A word limit halves the time and loses facts. The milder note wrote only 4%
+fewer words in the second round and found no more facts, so the prompt stays.
+Other questions were asked on the same graphics card during the second round:
+its times are rough.
