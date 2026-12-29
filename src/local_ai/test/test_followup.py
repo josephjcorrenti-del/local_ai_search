@@ -127,6 +127,10 @@ def test_code_and_headings_are_left_out_of_the_last_answer() -> None:
         ("was this year warmer?", None),
         ("tell me about their properties.", "tell me about their properties. (about: 4th dimension)"),
         ("how do lions raise their cubs?", None),
+        ("any with a time axis?", "any with a time axis? (about: 4th dimension)"),
+        ("what about the fifth?", "what about the fifth? (about: 4th dimension)"),
+        ("any good pie recipes?", None),
+        ("some people say cats are liquid, why?", None),
         ("which jaws had the 3d glasses?", None),
     ],
 )
@@ -135,3 +139,10 @@ def test_a_word_that_points_back_gets_its_subject(monkeypatch, question, expecte
     model(monkeypatch, question)
 
     assert followup.followup_resolve(question, now=NOW) == (expected or question)
+
+
+def test_the_added_topic_leaves_out_years_and_popular() -> None:
+    assert (
+        followup.subject_added("any with a baritone sax?", "anything after 2000 in popular ska bands?")
+        == "any with a baritone sax? (about: ska bands)"
+    )

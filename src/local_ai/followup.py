@@ -176,12 +176,24 @@ _POINTS_BACK = re.compile(
 )
 
 
+# "any with a baritone sax?", after ska bands, was searched as written and
+# answered with jazz players (2026-12-29). Not "any good pie recipes?", which
+# names its subject.
+_LEFT_OUT = re.compile(
+    r"^(?:(?:and|or|but|ok|okay|so)[, ]+)*(?:"
+    r"(?:any|anything|anyone|some|ones|the ones?|which ones?)"
+    r" (?:with|without|that|who|which|from|in|on|by|after|before|since|for|under|over|near|like|"
+    r"else|of (?:them|those|these)|newer|older|cheaper|similar|is|are|was|were|has|have|had)"
+    r"|which of (?:them|those|these)|(?:what|how) about)\b",
+    re.IGNORECASE,
+)
+_TOPIC_EXTRAS = frozenset({"popular", "famous", "top", "common", "known"})
 _POSSESSIVE = re.compile(r"\b(?:their|its|his|her)\b", re.IGNORECASE)
 
 
 def _points_back(question: str) -> bool:
     """True when a word of the question stands for something said before."""
-    if _POINTS_BACK.search(question):
+    if _POINTS_BACK.search(question) or _LEFT_OUT.search(question.strip()):
         return True
 
     # "tell me about their cognitive functions", but not "how do lions raise
@@ -200,7 +212,13 @@ def subject_added(question: str, earlier: str) -> str:
     if not _points_back(question):
         return question
 
-    topic = query_search_text(earlier)
+    # Not the year or the "popular" of the question before: a page must have
+    # the topic's words ("2000 popular ska bands" found nothing).
+    topic = " ".join(
+        word
+        for word in query_search_text(earlier).split()
+        if not word.isdigit() and word.lower() not in _TOPIC_EXTRAS
+    )
     return f"{question.rstrip()} (about: {topic})" if topic else question
 
 

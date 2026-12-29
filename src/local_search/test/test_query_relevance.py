@@ -483,3 +483,7 @@ def test_other_numbers_of_dimensions_do_not_match() -> None:
     assert not text_relevant("what is the 4th dimension?", "", title="Three-dimensional space")
     assert not text_relevant("best 3d printer", "", title="Best laser printer")
     assert text_words("vitamin D 3 dose") == ["vitamin", "d", "3", "dose"]
+
+
+def test_a_sax_is_a_saxophone() -> None:
+    assert text_relevant("ska bands with a baritone sax", "", title="Baritone saxophonists in ska bands")

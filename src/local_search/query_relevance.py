@@ -243,6 +243,11 @@ _NUMBER_WORDS = {
 }
 
 
+# Short forms that pages write out: "baritone sax" rejected every page on
+# "baritone saxophonists" (2026-12-29). "saxe" is what is left of "saxes".
+_SHORT_FORMS = {"sax": "saxophone", "saxe": "saxophone", "saxophonist": "saxophone"}
+
+
 def word_normalize(word: str) -> str:
     """Reduce simple English plurals so "trees" matches "tree".
 
@@ -261,9 +266,9 @@ def word_normalize(word: str) -> str:
         and word.endswith("s")
         and not word.endswith(("ss", "us", "is"))
     ):
-        return word[:-1]
+        word = word[:-1]
 
-    return word
+    return _SHORT_FORMS.get(word, word)
 
 
 def text_words(text: str) -> list[str]:

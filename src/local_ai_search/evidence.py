@@ -273,7 +273,11 @@ def resolve_evidence(
     """
     if decision.needs_retrieval:
         evidence = _web_evidence_resolve(
-            query, limit=limit, max_chars=max_chars, paid=paid
+            query,
+            limit=limit,
+            max_chars=max_chars,
+            paid=paid,
+            **({"typed": asked} if asked is not None else {}),
         )
 
         if SUB_QUESTIONS:
@@ -431,6 +435,7 @@ def _web_evidence_resolve(
     limit: int | None,
     max_chars: int | None,
     paid: bool = True,
+    typed: str | None = None,
 ) -> dict[str, Any]:
     """Return web evidence: exact cache, then related cache, then a search.
 
@@ -448,7 +453,8 @@ def _web_evidence_resolve(
     if evidence is not None:
         return evidence
 
-    search_query = spelling_correct(query) if SPELLING_FIX else query
+    typed_only = {"typed": typed} if typed is not None else {}
+    search_query = spelling_correct(query, **typed_only) if SPELLING_FIX else query
 
     if search_query != query:
         evidence = _exact_cached_evidence(

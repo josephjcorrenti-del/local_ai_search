@@ -2100,3 +2100,45 @@ A word limit halves the time and loses facts. The milder note wrote only 4%
 fewer words in the second round and found no more facts, so the prompt stays.
 Other questions were asked on the same graphics card during the second round:
 its times are rough.
+
+## 2026-12-29 - "any with a baritone sax?" is about the ska bands
+
+Asked after "anything after 2000?" about ska bands, it was searched as written
+and answered with jazz players: the model's completed question was refused
+(`new_words`).
+
+- A question that opens with "any with", "which of them", "the one in", "what
+  about" and the like gets the last topic added when no rewrite is used, as
+  "that" and "their" do; without years and "popular", which pages lack.
+- Only words the user typed are spelling-corrected. "ska", added from the
+  conversation, was searched as "skate".
+- "sax" and "saxophonist" match "saxophone". The 186 labeled results are judged
+  as before.
+
+33 of 33 made-up turns come out right. The replayed question names Tokyo Ska
+Paradise Orchestra and its baritone saxophonist, from their own site.
+
+## 2026-12-29 - Settings for speed: two rolled back, graphics layers measured
+
+Tried in `config.ini` and put back:
+
+- `sub_question_min_sources` 2 (3): saved 9 to 20 s on two questions, and lost
+  their best sources (the page on where the Charles V quote comes from; the
+  study of talking to horses).
+- `discovery_max_seconds` 8 (15): never reached in 15 questions, so no gain. In
+  the logs of 2026-12-24 a good part of the useful pages came after 10 s.
+
+Layers of qwen2.5:3b on the graphics card (GTX 980, 37 in all), same prompt of
+1,309 tokens, 110 tokens written:
+
+| Layers | Writing | Reading | Card memory left |
+|---|---|---|---|
+| Ollama decides (now) | 19 tokens/s | 3.3 s | 389 MiB |
+| 32 | 21 | 3.2 s | 292 MiB |
+| 34 | 23 | 3.1 s | 196 MiB |
+| 36 | 27 | 3.0 s | 94 MiB |
+| 37 | 31 | 3.0 s | 94 MiB |
+
+37 loaded three times in a row and read a full 4,096-token prompt. It is the
+same model, so answers should be as good. Not in use yet: it leaves the desktop
+little card memory, and needs a way back when loading fails.

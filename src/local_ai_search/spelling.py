@@ -125,8 +125,12 @@ def corrections_apply(
     return corrected
 
 
-def spelling_correct(question: str) -> str:
+def spelling_correct(question: str, *, typed: str | None = None) -> str:
     """Return ``question`` with misspelled words corrected.
+
+    ``typed`` is what the user wrote when ``question`` was completed from the
+    conversation: only its words are checked. The others were searched before,
+    and "ska", from the question before it, became "skate" (2026-12-29).
 
     Returns the question unchanged when there is no system dictionary,
     nothing to check, or the model is unavailable: a search with a typo
@@ -138,6 +142,10 @@ def spelling_correct(question: str) -> str:
         return question
 
     candidates = spelling_candidates(question, dictionary)
+
+    if typed is not None:
+        own = {word.rstrip(".:/-'").lower() for word in _TOKEN_PATTERN.findall(typed)}
+        candidates = [item for item in candidates if item[0].lower() in own]
 
     if not candidates:
         return question

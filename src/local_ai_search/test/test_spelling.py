@@ -128,3 +128,21 @@ def test_answer_uses_the_corrected_question(monkeypatch):
     prompt_builder.run_query("what frantise is", {"results": []})
 
     assert asked == ["what franchise is", "what frantise is"]
+
+
+def test_only_words_the_user_typed_are_corrected(monkeypatch):
+    """Regression: "ska", added from the conversation, was searched as "skate"."""
+    monkeypatch.setattr(
+        spelling, "dictionary_load", lambda: spelling.Dictionary(["skate", "sax", "with", "baritone"])
+    )
+    asked = []
+    monkeypatch.setattr(
+        spelling.local_ai, "spelling_choose",
+        lambda q, words: asked.append(words) or [found[0] for _, found in words],
+    )
+    question = "any with a baritne sax? (about: ska bands)"
+
+    corrected = spelling.spelling_correct(question, typed="any with a baritne sax?")
+
+    assert corrected == "any with a baritone sax? (about: ska bands)"
+    assert [word for word, _ in asked[0]] == ["baritne"]
