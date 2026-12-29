@@ -4,9 +4,14 @@
 
 The short list, reviewed 2026-12-28. Details are in the sections below.
 
-1. Web UI step 4: progress and cancel. Then step 5: sessions and workspaces.
-2. Before opening the API to the network: decide on authentication.
-3. About 2026-12-30: review the paid search rate, Exa and Tavily together (fast mode
+1. Conversations: a follow-up is searched as a new question. "how many cities
+   were burnt?" after "tell me about shermans march to the sea" found burnt
+   ends in Kansas City (2026-12-29). Tried: qwen2.5:3b rewrites a follow-up with
+   the earlier question in about 1.3 s; 12 of 13 examples were right, and
+   none of the 4 new topics was mixed with the old one.
+2. Web UI step 4: progress and cancel. Then step 5: sessions and workspaces.
+3. Before opening the API to the network: decide on authentication.
+4. About 2026-12-30: review the paid search rate, Exa and Tavily together (fast mode
    pays for nearly every new question).
 
 Tabled 2026-12-28: validation. That is confirming the six new evaluation

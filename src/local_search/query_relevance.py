@@ -139,6 +139,18 @@ def distances_joined(text: str) -> str:
     )
 
 
+# "Get started" is how the question is asked, not its topic. With "started" as
+# a topic word, "how do i get started modding in minecraft?" rejected all five
+# pages Exa found, the Forge, Fabric and NeoForge guides among them
+# (2026-12-28). "started" alone still counts ("who started the fire").
+_GET_STARTED = re.compile(r"\b(?:get|gets|getting|got)\s+started\b", re.IGNORECASE)
+
+
+def _asking_phrases_dropped(query: str) -> str:
+    # "get" is an ignored word, so the phrase still separates topics.
+    return _GET_STARTED.sub("get", query)
+
+
 _WORD_PATTERN = re.compile(r"[a-z0-9]+")
 _CASED_WORD_PATTERN = re.compile(r"[A-Za-z0-9]+")
 
@@ -270,6 +282,7 @@ def query_chunks(query: str) -> QueryChunks:
     words are used as the topic instead of returning nothing. Chunks that
     contain names are marked as required (see QueryChunks).
     """
+    query = _asking_phrases_dropped(query)
     words = text_words(query)
     breaks = IGNORED_WORDS | ASKING_WORDS
 
@@ -307,7 +320,10 @@ def query_search_text(query: str) -> str:
     "uss enterprise" returned the ships. Unlike ``query_chunks``, words
     keep their spelling and case ("Mars", not "mar"; "llama.cpp" whole).
     """
-    words = [word.rstrip(".'-") for word in _SEARCH_WORD_PATTERN.findall(query)]
+    words = [
+        word.rstrip(".'-")
+        for word in _SEARCH_WORD_PATTERN.findall(_asking_phrases_dropped(query))
+    ]
 
     def dropped(word: str, breaks: frozenset[str]) -> bool:
         lower = word.lower().removesuffix("'s")

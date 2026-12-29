@@ -8,6 +8,7 @@ from local_search.provider_contract import SearchProviderResult
 from local_search.query_relevance import (
     chunks_needed,
     query_chunks,
+    query_search_text,
     same_question,
     text_relevant,
     word_normalize,
@@ -452,3 +453,18 @@ def test_distances_match_in_any_spelling():
 
     for text in ("$8k", "10,000 km", "v2.8k", "8 kings", "4 minutes"):
         assert distances_joined(text) == text
+
+
+def test_get_started_is_not_a_topic() -> None:
+    question = "how do i get started modding in minecraft?"
+
+    assert query_chunks(question) == (("modding",), ("minecraft",))
+    assert query_chunks("Getting started with Python") == (("python",),)
+    assert query_search_text(question) == "modding minecraft"
+    assert text_relevant(
+        question, "To begin modding, install Java.", title="Minecraft Forge documentation"
+    )
+    assert not text_relevant(question, "The best seeds.", title="Minecraft seeds")
+    # Still a topic word by itself, and still a different question.
+    assert query_chunks("who started the chicago fire") == (("started",), ("chicago", "fire"))
+    assert not same_question("get started with python", "what is python")
