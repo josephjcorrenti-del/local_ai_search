@@ -32,6 +32,7 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 from typing import Any
 
 from local_ai.config import CONFIG
@@ -443,6 +444,79 @@ def model_timing(result: dict[str, Any], *, task: str, seeded: bool) -> dict[str
     }
 
 
+# How long Ollama decides the layers after the model did not load with
+# CONFIG.chat_gpu_layers. Each try costs a few seconds, and what fills the card
+# (another program) seldom goes away at once.
+GPU_PAUSE_SECONDS = 600
+
+
+def _gpu_pause_path() -> Path:
+    """Holds the time until which Ollama decides; shared by all processes."""
+    return CONFIG.data_root / "local_ai" / "gpu_layers_paused_until"
+
+
+def _gpu_paused() -> bool:
+    try:
+        until = float(_gpu_pause_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+
+    # Not further ahead than a pause lasts: the clock may have been changed.
+    return 0 < until - time.time() <= GPU_PAUSE_SECONDS
+
+
+def _gpu_pause(model: str | None, error: str) -> None:
+    log_event(
+        "ollama.gpu_layers.fallback",
+        level="WARNING",
+        model=model,
+        event_outcome="failure",
+        reason=f"model did not load with {CONFIG.chat_gpu_layers} layers on the graphics card",
+        error_message=error[-500:],
+    )
+
+    try:
+        path = _gpu_pause_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(str(time.time() + GPU_PAUSE_SECONDS), encoding="utf-8")
+    except OSError:
+        pass  # only saves the next request a failed try
+
+
+def _payloads_to_try(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """The request with the configured layers on the graphics card, then as it is.
+
+    Every chat request gets the same number, or Ollama would load the model
+    again between a follow-up check and its answer.
+    """
+    options = payload.get("options") or {}
+
+    if (
+        CONFIG.chat_gpu_layers is None
+        or payload.get("model") != CONFIG.chat_model_name
+        or "num_gpu" in options
+        or _gpu_paused()
+    ):
+        return [payload]
+
+    return [{**payload, "options": {**options, "num_gpu": CONFIG.chat_gpu_layers}}, payload]
+
+
+def _chat_post(payload: dict[str, Any]) -> dict[str, Any]:
+    first, *rest = _payloads_to_try(payload)
+
+    try:
+        return _ollama_post("/api/chat", first)
+    except RuntimeError as exc:
+        # 5xx: the model did not load, or crashed.
+        if not rest or not str(exc).startswith("Ollama HTTP error 5"):
+            raise
+
+        _gpu_pause(payload.get("model"), str(exc))
+
+    return _ollama_post("/api/chat", rest[0])
+
+
 def ollama_chat(payload: dict[str, Any], *, task: str = "other") -> dict[str, Any]:
     """Send a chat request to Ollama and return the response JSON.
 
@@ -462,7 +536,7 @@ def ollama_chat(payload: dict[str, Any], *, task: str = "other") -> dict[str, An
     if isinstance(model_name, str):
         ollama_model_ensure_available(model_name)
 
-    result = _ollama_post("/api/chat", payload)
+    result = _chat_post(payload)
 
     log_event(
         "ollama.chat.ready",
@@ -540,21 +614,28 @@ def ollama_chat_stream(payload: dict[str, Any]):
     if isinstance(model_name, str):
         ollama_model_ensure_available(model_name)
 
-    stream_payload = dict(payload)
-    stream_payload["stream"] = True
+    def request_open(attempt: dict[str, Any]):
+        request = urllib.request.Request(
+            f"{CONFIG.ollama_base_url}/api/chat",
+            data=json.dumps({**attempt, "stream": True}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        return urllib.request.urlopen(request, timeout=CONFIG.request_timeout_s)
 
-    url = f"{CONFIG.ollama_base_url}/api/chat"
-    data = json.dumps(stream_payload).encode("utf-8")
-
-    req = urllib.request.Request(
-        url,
-        data=data,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
+    first, *rest = _payloads_to_try(payload)
 
     try:
-        with urllib.request.urlopen(req, timeout=CONFIG.request_timeout_s) as resp:
+        try:
+            response = request_open(first)
+        except urllib.error.HTTPError as exc:
+            if not rest or exc.code < 500:
+                raise
+
+            _gpu_pause(model, exc.read().decode("utf-8", errors="replace"))
+            response = request_open(rest[0])
+
+        with response as resp:
             for raw_line in resp:
                 line = raw_line.decode("utf-8").strip()
                 if not line:

@@ -2140,5 +2140,34 @@ Layers of qwen2.5:3b on the graphics card (GTX 980, 37 in all), same prompt of
 | 37 | 31 | 3.0 s | 94 MiB |
 
 37 loaded three times in a row and read a full 4,096-token prompt. It is the
-same model, so answers should be as good. Not in use yet: it leaves the desktop
-little card memory, and needs a way back when loading fails.
+same model, so answers should be as good. In use since the same day (next
+entry).
+
+## 2026-12-29 - All of the chat model on the graphics card
+
+`[ai] chat_gpu_layers = 37` goes with every request to the chat model, so the
+follow-up check, the search plan and the answer share one loaded model.
+
+The 29 questions of the 2026-12-27 run on their saved sources, three answers
+each:
+
+| Layers | Facts | Forbidden | Uncited | Median | Slowest |
+|---|---|---|---|---|---|
+| 32 | 148 of 186 | 6 | 5 | 10.2 s | 45.2 s |
+| 37 | 147 of 186 | 6 | 5 | 6.3 s | 26.1 s |
+
+Part of the 32-layer run shared the card with other questions, so its times are
+somewhat high. Before, normal questions had fewer than 32 layers.
+
+- Beside the desktop and two browser windows (about 420 MiB together) some
+  50 MiB of the card stay free.
+- When Ollama answers with a server error (the model did not load, or
+  crashed), the request is sent again with Ollama deciding, and so are all
+  requests of the next 10 minutes (`runtime.GPU_PAUSE_SECONDS`; logged as
+  `ollama.gpu_layers.fallback`). A forced out-of-memory failure cost 3 s and
+  was answered.
+- `seeded_gpu_layers` is 37 too: another number would load the model again
+  between an evaluation and normal use. Compare evaluations with older ones
+  only with that in mind.
+- `OLLAMA_GPU_OVERHEAD` in the Ollama service stays: it protects other models,
+  and the way back relies on it.

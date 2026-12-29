@@ -41,7 +41,7 @@ answers better has not been measured.
 - [x] above 500: wikis, one paid search, then discovery only if sources are still too few; at 500 or fewer: today's order (done: 2026-12-28)
 - [x] make the 500 a setting, and show the mode in `local-ai-search trace` (done: 2026-12-28)
 - [x] compare both modes on the same questions: time, facts, and paid searches used (done: 2026-12-28)
-- [ ] the chat model does not fit on the graphics card: Ollama reports 2.1 of 2.6 GB there, the rest runs on the processor (2026-12-29); try a smaller context, or fewer programs using the card
+- [x] the chat model does not fit on the graphics card: Ollama reports 2.1 of 2.6 GB there, the rest runs on the processor (2026-12-29); try a smaller context, or fewer programs using the card (done: 2026-12-29, `chat_gpu_layers = 37`; it does fit, Ollama kept 1 GB free)
 - [ ] find why some answers take 18 s and others 5 s to write: length of the sources, length of the answer, or loading the model
 - [x] log the time of each part per question (search, model load, reading, writing), so this table can be repeated (done: 2026-12-29, `local-ai-search timings`)
 

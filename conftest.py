@@ -101,6 +101,15 @@ def sessions_in_a_temporary_folder(tmp_path_factory, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def gpu_pause_in_a_temporary_folder(tmp_path_factory, monkeypatch):
+    """Tests must neither pause nor read the real graphics card setting's pause."""
+    from local_ai import runtime
+
+    path = tmp_path_factory.mktemp("gpu") / "gpu_layers_paused_until"
+    monkeypatch.setattr(runtime, "_gpu_pause_path", lambda: path)
+
+
+@pytest.fixture(autouse=True)
 def no_followup_model(monkeypatch: pytest.MonkeyPatch) -> None:
     """Take every question as written unless a test asks for follow-ups.
 
