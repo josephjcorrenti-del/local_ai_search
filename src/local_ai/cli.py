@@ -29,7 +29,7 @@ import sys
 import time
 from typing import Callable
 
-from local_ai.chat import chat_answer_get, prompt_answer_get
+from local_ai.chat import chat_answer_get, prompt_answer_get, stop_until_saving
 from local_ai.config import CONFIG
 from local_ai.doctor import doctor_run
 from local_ai.fs import fs_content_window_get, fs_read
@@ -357,16 +357,17 @@ def tool_command_run(args: argparse.Namespace) -> None:
 
 
 def chat_command_run(args: argparse.Namespace) -> None:
-    chat_run(
-        args.text,
-        args.session,
-        orchestrator_context=args.orchestrator_context,
-        citation_ranks=args.citation_ranks,
-        history=getattr(args, "history", "include"),
-        model_name=getattr(args, "model", None),
-        seed=getattr(args, "seed", None),
-        saved_prompt=getattr(args, "saved_prompt", None),
-    )
+    with stop_until_saving():
+        chat_run(
+            args.text,
+            args.session,
+            orchestrator_context=args.orchestrator_context,
+            citation_ranks=args.citation_ranks,
+            history=getattr(args, "history", "include"),
+            model_name=getattr(args, "model", None),
+            seed=getattr(args, "seed", None),
+            saved_prompt=getattr(args, "saved_prompt", None),
+        )
 
 
 def clear_command_run(args: argparse.Namespace) -> None:

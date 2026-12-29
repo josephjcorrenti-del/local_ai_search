@@ -1,6 +1,7 @@
 import type {
   NavigationTree,
   QueryMode,
+  QueryProgress,
   QueryResponse,
   SessionHistory,
   WorkspaceNode,
@@ -41,6 +42,16 @@ function isApiErrorBody(value: unknown): value is ApiErrorBody {
   );
 }
 
+/** An error the server explained; ``type`` is for code, the message for people. */
+export class ApiError extends Error {
+  readonly type: string;
+
+  constructor(type: string, message: string) {
+    super(message);
+    this.type = type;
+  }
+}
+
 async function requestJson<T>(
   url: string,
   options?: RequestInit,
@@ -61,7 +72,7 @@ async function requestJson<T>(
 
   if (!response.ok) {
     if (isApiErrorBody(data)) {
-      throw new Error(data.error.message);
+      throw new ApiError(data.error.type, data.error.message);
     }
 
     throw new Error(`Request failed with status ${response.status}.`);
@@ -79,6 +90,7 @@ export function runQuery(
   mode: QueryMode,
   session: string | null,
   workspace: string | null,
+  queryId: string,
 ): Promise<QueryResponse> {
   return requestJson<QueryResponse>("/api/v1/query", {
     method: "POST",
@@ -90,8 +102,23 @@ export function runQuery(
       mode,
       session: session || null,
       workspace: workspace || null,
+      query_id: queryId,
     }),
   });
+}
+
+/** Answered as soon as the question is no longer at the stage ``after``. */
+export function loadProgress(
+  queryId: string,
+  after: string | null,
+): Promise<QueryProgress> {
+  return requestJson<QueryProgress>(
+    `/api/v1/queries/${queryId}${after ? `?after=${after}` : ""}`,
+  );
+}
+
+export function cancelQuery(queryId: string): Promise<{ stopping: boolean }> {
+  return requestJson(`/api/v1/queries/${queryId}/cancel`, { method: "POST" });
 }
 
 export function loadSession(

@@ -6,7 +6,7 @@ from collections.abc import Callable
 from fastapi import APIRouter, Query
 from fastapi.responses import HTMLResponse
 
-from local_ai_search import prompt_builder
+from local_ai_search import prompt_builder, question_run
 from local_ai_search.adapters import local_ai
 from local_ai_search.answer_record import fixed_answer_record
 from local_ai_search.pictures import pictures_evidence
@@ -172,8 +172,30 @@ def session_history(
     }
 
 
+@router.get("/queries/{query_id}")
+def query_progress(query_id: str, after: str | None = Query(None, max_length=20)) -> dict:
+    """What a question is doing: answered when that is no longer ``after``."""
+    return question_run.progress(query_id, after=after)
+
+
+@router.post("/queries/{query_id}/cancel")
+def query_cancel(query_id: str) -> dict:
+    return {"ok": True, "stopping": question_run.cancel(query_id)}
+
+
 @router.post("/query", response_model=QueryResponse)
 def query(request: QueryRequest) -> QueryResponse:
+    try:
+        with question_run.question_run(request.query_id):
+            return query_answer(request)
+    except question_run.QuestionCancelled:
+        log_event("api.query.cancelled", event_outcome="cancelled")
+        raise ApiException(
+            status_code=409, error_type="cancelled", message="The question was stopped."
+        ) from None
+
+
+def query_answer(request: QueryRequest) -> QueryResponse:
     started = time.perf_counter()
 
     if not request.query.strip():
@@ -201,6 +223,8 @@ def query(request: QueryRequest) -> QueryResponse:
     question = request.query
 
     if request.mode == "integrated":
+        question_run.stage("followup")
+
         with timing.part("followup"):
             question, decision = question_resolve(request.query, decision, session_name)
 
@@ -215,6 +239,7 @@ def query(request: QueryRequest) -> QueryResponse:
     retrieval = None
 
     if request.mode == "ai_only":
+        question_run.stage("answer")
         answer = model_answer_get(
             lambda: local_ai.chat(request.query, session_name=session_name)
         )
@@ -248,6 +273,9 @@ def query(request: QueryRequest) -> QueryResponse:
         }
 
     else:
+        if decision.needs_retrieval:
+            question_run.stage("search")
+
         with timing.part("search"):
             wanted = pictures_evidence(question) if request.mode == "integrated" else None
             evidence = wanted or resolve_evidence(
@@ -266,6 +294,8 @@ def query(request: QueryRequest) -> QueryResponse:
             retrieval["understood_as"] = question
 
         if request.mode == "integrated":
+            question_run.stage("answer", sources=len((evidence or {}).get("results") or []))
+
             with timing.part("answer"):
                 answer = model_answer_get(
                     lambda: prompt_builder.run_query(

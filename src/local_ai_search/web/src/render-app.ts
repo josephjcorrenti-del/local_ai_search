@@ -107,9 +107,13 @@ export function renderLoading(query: string): string {
     <p class="pending-question">${escapeHtml(query)}</p>
     <section class="loading">
       <div class="spinner"></div>
-      <p>Working... this can take half a minute.</p>
+      <p><span class="loading-stage">Working...</span> <span class="loading-time" aria-hidden="true"></span></p>
     </section>
   `;
+}
+
+export function renderStopped(): string {
+  return `<p class="stopped-note">Stopped. Your question is still in the box below.</p>`;
 }
 
 export function renderError(message: string): string {

@@ -1,7 +1,9 @@
-import { runQuery } from "./api";
+import { ApiError, cancelQuery, loadProgress, runQuery } from "./api";
+import { newQueryId, progressText } from "./progress";
 import {
   renderError,
   renderLoading,
+  renderStopped,
 } from "./render-app";
 import {
   renderChat,
@@ -27,6 +29,8 @@ export interface QueryControllerOptions {
 
 export interface QueryController {
   submit(event: SubmitEvent): Promise<void>;
+  /** False when the server could not be asked to stop. */
+  stop(): Promise<boolean>;
 }
 
 export function createQueryController(
@@ -44,6 +48,58 @@ export function createQueryController(
     refreshNavigation,
   } = options;
   let busy = false;
+  let runningId: string | null = null;
+
+  /** Keeps the stage and the seconds up to date until the answer is there. */
+  async function showProgress(queryId: string): Promise<void> {
+    const started = Date.now();
+    const show = (selector: string, text: string): void => {
+      const element = output.querySelector(selector);
+
+      if (element && element.textContent !== text) {
+        element.textContent = text;
+      }
+    };
+    const timer = window.setInterval(() => {
+      if (runningId !== queryId) {
+        window.clearInterval(timer);
+        return;
+      }
+
+      show(".loading-time", `${Math.round((Date.now() - started) / 1000)} s`);
+    }, 1000);
+
+    let stage: string | null = null;
+
+    while (runningId === queryId) {
+      try {
+        const progress = await loadProgress(queryId, stage);
+
+        if (runningId !== queryId || progress.stage === "done") {
+          return;
+        }
+
+        stage = progress.stage;
+        show(".loading-stage", progressText(progress));
+      } catch {
+        // Progress is an extra: the answer comes without it.
+        return;
+      }
+    }
+  }
+
+  async function stop(): Promise<boolean> {
+    if (!runningId) {
+      return false;
+    }
+
+    try {
+      // The question itself then ends, as stopped or just answered.
+      return (await cancelQuery(runningId)).stopping;
+    } catch {
+      return false;
+    }
+  }
 
   async function submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
@@ -69,9 +125,18 @@ export function createQueryController(
 
     // The person may open another session while this one is answered.
     const pending = output.lastElementChild;
+    const queryId = newQueryId();
+    runningId = queryId;
+    void showProgress(queryId);
 
     try {
-      const response = await runQuery(query, mode, session, workspace);
+      const response = await runQuery(
+        query,
+        mode,
+        session,
+        workspace,
+        queryId,
+      );
 
       if (!pending?.isConnected) {
         await refreshNavigation();
@@ -99,19 +164,29 @@ export function createQueryController(
       await refreshNavigation();
     } catch (error) {
       if (pending?.isConnected) {
+        const stopped = error instanceof ApiError && error.type === "cancelled";
+
         // The conversation and the typed question stay.
-        output.innerHTML = `${before}${renderError(
-          error instanceof Error ? error.message : "Unknown error",
-        )}`;
+        output.innerHTML = `${before}${
+          stopped
+            ? renderStopped()
+            : renderError(error instanceof Error ? error.message : "Unknown error")
+        }`;
         output.lastElementChild?.scrollIntoView({ block: "end" });
+
+        if (stopped) {
+          queryInput.focus();
+        }
       }
     } finally {
       busy = false;
+      runningId = null;
       setBusy(false);
     }
   }
 
   return {
     submit,
+    stop,
   };
 }

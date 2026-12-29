@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-import subprocess
-
+from local_ai_search import question_run
 from local_ai_search.adapters.subprocesses import run_external_command
 
 
@@ -37,12 +36,7 @@ def ask(
     if user_content is not None:
         command.extend(["--user-content", user_content])
 
-    result = subprocess.run(
-        command,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
+    result = question_run.model_call(command)
 
     if result.returncode != 0:
         raise RuntimeError(
@@ -98,12 +92,7 @@ def chat(
             ]
         )
 
-    result = subprocess.run(
-        command,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
+    result = question_run.model_call(command, saves=True)
 
     if result.returncode != 0:
         raise RuntimeError(
@@ -121,12 +110,7 @@ def spelling_choose(
     """Ask local-ai which spelling the writer meant for each word."""
     import json
 
-    result = subprocess.run(
-        ["local-ai", "spell", question, "--words", json.dumps(words)],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
+    result = question_run.model_call(["local-ai", "spell", question, "--words", json.dumps(words)])
 
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or "local-ai spell failed")
@@ -146,12 +130,7 @@ def search_plan(question: str) -> list[str]:
     """Ask local-ai for web searches that together answer ``question``."""
     import json
 
-    result = subprocess.run(
-        ["local-ai", "plan", question],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
+    result = question_run.model_call(["local-ai", "plan", question])
 
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or "local-ai plan failed")
@@ -176,7 +155,7 @@ def followup_resolve(question: str, session_name: str | None) -> str:
     if session_name is not None:
         command.extend(["--session", session_name])
 
-    result = subprocess.run(command, check=False, capture_output=True, text=True)
+    result = question_run.model_call(command)
 
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or "local-ai followup failed")
@@ -196,12 +175,7 @@ def about() -> dict[str, str]:
     """The chat model and runtime local-ai answers with (``local-ai about``)."""
     import json
 
-    result = subprocess.run(
-        ["local-ai", "about"],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
+    result = question_run.model_call(["local-ai", "about"])
 
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or "local-ai about failed")

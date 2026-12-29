@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from local_ai.memory import session_answer_update, session_display_append
+from local_ai_search import question_run
 from local_ai_search.logging import log_event
 
 # Enough to recognize a source; whole excerpts would be 8000 characters an answer.
@@ -87,6 +88,7 @@ def fixed_answer_record(
     route: str | None = None,
 ) -> None:
     """Save a reply that the app gave itself; the model does not see it later."""
+    question_run.check()
     _saved(
         lambda: session_display_append(
             query, answer, session_name, details=answer_details(evidence, route=route)

@@ -192,6 +192,27 @@ button {
   animation: spin 0.8s linear infinite;
 }
 
+.loading-time {
+  color: #aeb8c9;
+  font-variant-numeric: tabular-nums;
+}
+
+.stop-button {
+  background: transparent;
+  border-color: #ff8f8f;
+  color: #ffb3b3;
+}
+
+.stop-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.stopped-note {
+  margin: 0;
+  padding: 0.4rem 1.25rem;
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);

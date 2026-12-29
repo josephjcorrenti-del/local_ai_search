@@ -2267,3 +2267,23 @@ From Joe's Odyssey and coffee conversation.
 
 Limits: the checks know burns, doses, poison and the like by their words, and
 "safe" by its word. Claims in other remarks are as good as the model.
+
+## 2026-12-29 - Progress and Stop (web UI step 4)
+
+While a question is answered, the page says what is happening ("Searching
+the web...", "Writing an answer from 5 sources...") and for how long, and Ask
+is replaced by Stop. The page makes up an id for the question, asks
+`GET /queries/{id}` for the stage, which is answered when it changes, and
+stops it with `POST /queries/{id}/cancel` (`question_run.py`).
+
+- **The model is ended at once.** Its caller, the `local-ai` process, is
+  terminated; Ollama then stops writing. In a real browser the page was free
+  again in under 0.1 s and the graphics card idle within a second.
+- **A search is not ended, only no longer waited for.** It may be paid
+  already: it is counted, and its pages are saved for the next time.
+- **A stopped question leaves nothing in the session**, and stays in the box.
+  Once an answer is being saved, a stop is too late and the answer is shown:
+  otherwise a question could stay behind without its answer.
+- **Not chosen:** showing the answer word by word. Code still corrects the
+  answer after the model has written it (safety, repeats, citations), so the
+  reader would see text that is then taken back.

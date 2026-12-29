@@ -107,6 +107,12 @@ export type QueryResponse = {
   error: { type: string; message: string } | null;
 };
 
+export type QueryProgress = {
+  // followup, search, answer or done; null before the first one.
+  stage: string | null;
+  sources: number;
+};
+
 export type SessionMessage = {
   role: "user" | "assistant" | "system";
   content: string;

@@ -7,6 +7,7 @@ import {
   renderPictures,
   webUrl,
 } from "../src/render-utils.ts";
+import { newQueryId, progressText } from "../src/progress.ts";
 import {
   ageText,
   answerText,
@@ -27,6 +28,14 @@ const response = (more = {}): any => ({
   intent: { route: "retrieve", reason: "" }, elapsed_ms: 1, error: null,
   retrieval: { status: "used", reason: null, web_status: "cached", fetched_at: "2026-12-28T10:00:00+00:00", warnings: [] },
   ...more,
+});
+
+test("progress in words", () => {
+  assert.equal(progressText(null), "Working...");
+  assert.equal(progressText({ stage: "search", sources: 0 }), "Searching the web...");
+  assert.equal(progressText({ stage: "answer", sources: 1 }), "Writing an answer from 1 source...");
+  assert.equal(progressText({ stage: "answer", sources: 0 }), "Writing an answer...");
+  assert.match(newQueryId(), /^[0-9a-f]{32}$/);
 });
 
 test("lists, nested lists and paragraphs", () => {

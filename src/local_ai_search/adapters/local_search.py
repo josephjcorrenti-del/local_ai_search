@@ -4,6 +4,7 @@ import json
 import subprocess
 from typing import Any
 
+from local_ai_search import question_run
 from local_ai_search.adapters.subprocesses import run_external_command
 
 
@@ -30,7 +31,7 @@ def get_evidence(
     max_chars: int = 4000,
 ) -> dict[str, Any]:
     try:
-        result = subprocess.run(
+        result = question_run.search_call(
             [
                 "local-search",
                 "evidence",
@@ -39,10 +40,7 @@ def get_evidence(
                 str(limit),
                 "--max-chars",
                 str(max_chars),
-            ],
-            check=False,
-            capture_output=True,
-            text=True,
+            ]
         )
     except FileNotFoundError as exc:
         raise LocalSearchAdapterError(
@@ -61,12 +59,7 @@ def get_evidence(
 def trace(query: str) -> str:
     """Return local_search's plain-text explanation of its last search for query."""
     try:
-        result = subprocess.run(
-            ["local-search", "trace", query],
-            check=False,
-            capture_output=True,
-            text=True,
-        )
+        result = question_run.search_call(["local-search", "trace", query])
     except FileNotFoundError as exc:
         raise LocalSearchAdapterError("local-search command not found") from exc
 
@@ -82,7 +75,7 @@ def search_results(
     limit: int = 10,
 ) -> list[dict[str, Any]]:
     try:
-        result = subprocess.run(
+        result = question_run.search_call(
             [
                 "local-search",
                 "search",
@@ -91,10 +84,7 @@ def search_results(
                 str(limit),
                 "--json",
                 "--local-only",
-            ],
-            check=False,
-            capture_output=True,
-            text=True,
+            ]
         )
     except FileNotFoundError as exc:
         raise LocalSearchAdapterError(
@@ -160,12 +150,7 @@ def web_retrieve(
         command.append("--no-paid")
 
     try:
-        result = subprocess.run(
-            command,
-            check=False,
-            capture_output=True,
-            text=True,
-        )
+        result = question_run.search_call(command)
     except FileNotFoundError as exc:
         raise LocalSearchAdapterError(
             "local-search command not found; install local_search or "
@@ -197,12 +182,7 @@ def ambiguity(query: str) -> dict[str, Any]:
     the question is answered as written.
     """
     try:
-        result = subprocess.run(
-            ["local-search", "ambiguity", query],
-            check=False,
-            capture_output=True,
-            text=True,
-        )
+        result = question_run.search_call(["local-search", "ambiguity", query])
     except FileNotFoundError:
         return {"status": "unavailable", "names": [], "error": "local-search command not found"}
 

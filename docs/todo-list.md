@@ -11,7 +11,7 @@ The short list, reviewed 2026-12-28. Details are in the sections below.
    names no inventor (2026-12-29).
    After "found no pages", a nudge ("just guess") should get the model's own
    answer to the question before it.
-2. Web UI step 4: progress and cancel. Then step 5: sessions and workspaces.
+2. Web UI step 5: sessions and workspaces (step 4, progress and cancel, done 2026-12-29).
 3. Before opening the API to the network: decide on authentication.
 4. About 2026-12-30: review the paid search rate, Exa and Tavily together (fast mode
    pays for nearly every new question).
@@ -801,7 +801,7 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [x] conflicting and undated sources: opinions, differing counts, trends, weather for a day (done 2026-12-28)
 - [x] "best X": read numbered lists, drop other-language Wikipedias (done 2026-12-28)
 - [x] (done 2026-12-28) web UI step 3: save the corrected answer with its sources in the session, show the full history (only recent turns are returned)
-- [ ] web UI step 4: show progress (searching, reading, writing) and let a question be cancelled; the server now finishes an abandoned one
+- [x] web UI step 4: show progress (searching, writing) and let a question be cancelled (done 2026-12-29); a question whose page was closed is still finished
 - [x] (done 2026-12-29) pictures beside answers and on request, from Wikipedia
 - [x] "are there known issues with either phone?", after Pixel 8 and Pixel 10, was searched as written and answered about iPhones: "either", "both" and "the other one" point back too (2026-12-29) (done 2026-12-29)
 - [x] "thoughts on upgrades?" for a Pixel 8 suggested a Nokia Lumia 1020 of 2013, whose Wikipedia page the search had returned: keep old products out of buying advice (2026-12-29) (done 2026-12-29)

@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+import signal
+import threading
 from typing import Callable
 
 from local_ai.citations import (
@@ -25,6 +29,30 @@ HISTORY_MODES = ("include", "exclude", "auto", "followup")
 # them out.
 SOURCED_TURNS = 4
 SOURCED_TURN_CHARS = 600
+
+
+_SAVING = threading.Event()
+
+
+@contextmanager
+def stop_until_saving() -> Iterator[None]:
+    """Let SIGTERM end the program until the answer is being saved.
+
+    A question stopped in between would stay in the session without its
+    answer. Main thread only, as Python's signals are.
+    """
+    def stop(signum: int, frame: object) -> None:
+        if not _SAVING.is_set():
+            raise SystemExit(128 + signum)
+
+    _SAVING.clear()
+    before = signal.signal(signal.SIGTERM, stop)
+
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGTERM, before)
+        _SAVING.clear()
 
 
 def turns_shortened(turns: list[dict[str, str]]) -> list[dict[str, str]]:
@@ -187,6 +215,8 @@ def chat_answer_get(
 
             answer = citations_clean(answer, citation_ranks)
 
+    # From here a stop is ignored (stop_until_saving).
+    _SAVING.set()
     session_append("user", saved_prompt or user_prompt, session_name)
     session_append("assistant", answer, session_name)
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 QueryMode = Literal["integrated", "ai_only", "web_only"]
@@ -17,6 +17,9 @@ class QueryRequest(BaseModel):
 
     limit: int | None = None
     max_chars: int | None = None
+
+    # Made up by the page, to ask for progress and to stop (question_run.py).
+    query_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
 
 
 class WorkspaceCreateRequest(BaseModel):

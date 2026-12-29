@@ -52,7 +52,8 @@ app.innerHTML = `
           <option value="ai_only">AI only</option>
           <option value="web_only">Web results only</option>
         </select>
-        <button type="submit">Ask</button>
+        <button id="ask" type="submit">Ask</button>
+        <button id="stop" type="button" class="stop-button" hidden>Stop</button>
       </form>
 
       <p class="privacy-note">Answers are written on this computer. Web searches are sent to search services.</p>
@@ -146,12 +147,17 @@ const workspaceController = createWorkspaceController({
   refreshNavigation: navigationController.refresh,
 });
 
-const submitButton = form.querySelector<HTMLButtonElement>("button");
+const askButton = form.querySelector<HTMLButtonElement>("#ask");
+const stopButton = form.querySelector<HTMLButtonElement>("#stop");
 
 const queryController = createQueryController({
   setBusy: (busy) => {
-    if (submitButton) {
-      submitButton.disabled = busy;
+    // In one place, so that Stop is there whatever session is open.
+    if (askButton && stopButton) {
+      askButton.hidden = busy;
+      askButton.disabled = busy;
+      stopButton.hidden = !busy;
+      stopButton.disabled = false;
     }
   },
   output,
@@ -191,6 +197,14 @@ newSessionButton.addEventListener("click", () => {
 
 modeSelect.addEventListener("change", () => {
   state.mode = modeSelect.value as QueryMode;
+});
+
+stopButton?.addEventListener("click", async () => {
+  stopButton.disabled = true;
+
+  if (!(await queryController.stop())) {
+    stopButton.disabled = false;
+  }
 });
 
 form.addEventListener("submit", async (event) => {
