@@ -293,6 +293,11 @@ def resolve_evidence(
         evidence_log(query, decision, evidence, asked=asked)
         return evidence
 
+    if decision.route == "conversation":
+        evidence = {"artifact_type": "conversation", "results": []}
+        evidence_log(query, decision, evidence, asked=asked)
+        return evidence
+
     if filesystem_root and filesystem_files:
         return build_filesystem_evidence(
             filesystem_root,

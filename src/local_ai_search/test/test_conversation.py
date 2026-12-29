@@ -89,3 +89,89 @@ def test_timings_report_real_answers_only(test_run_logs) -> None:
     assert "counts them: 1" in text
     assert "30.0 tok/s" in text
     assert "no answers" not in timing_lines(search_log=test_run_logs / "none", ai_log=ai_log)[0]
+
+
+OTHELLO = (
+    "I preferred Othello.  I thought his interactions with Iago were very interesting, "
+    "but Desdamona and Emaila stole the show."
+)
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        OTHELLO,
+        "you have to take a shot to score a goal.",
+        "I saw the latest Dune movie today",
+        "that was funny",
+        "thanks, good to know!",
+        "My favorite is still Hamlet.",
+        "well, he was a complicated man",
+    ],
+)
+def test_a_remark_is_answered_from_the_conversation(said) -> None:
+    assert decide_intent(said).route == "conversation"
+
+
+@pytest.mark.parametrize(
+    "asked",
+    [
+        "I preferred Othello. who wrote it",
+        "I like pie, what is the best kind",
+        "I want a recipe for apple pie",
+        "I'm looking for a good linux laptop",
+        "I need help with my resume",
+        "i'm trying to install python",
+        "I meant during the march",
+        "no, I meant the movie",
+        "no, in Alabama",
+        "I wonder how far the moon is",
+        "you should tell me about whales",
+        "it support salaries?",
+        "linux mint vs ubuntu",
+        "tell me about their cognitive functions.",
+        "this week in history",
+        "my laptop won't turn on",
+        "the one in Alabama",
+        "now in rust",
+        "good pie recipes",
+        "cool math games",
+    ],
+)
+def test_a_request_is_not_a_remark(asked) -> None:
+    assert decide_intent(asked).route != "conversation"
+
+
+def test_remarks_do_not_change_the_other_modes() -> None:
+    assert decide_intent(OTHELLO, mode="web_only").route == "retrieve"
+    assert decide_intent(OTHELLO, mode="ai_only").route == "model_only"
+
+
+def test_a_remark_is_neither_searched_nor_rewritten(monkeypatch) -> None:
+    from local_ai_search import evidence
+
+    monkeypatch.setattr(evidence, "_web_evidence_resolve", lambda *a, **k: pytest.fail("searched"))
+    monkeypatch.setattr(local_ai, "followup_resolve", lambda q, s: pytest.fail("asked the model"))
+    sent = []
+    monkeypatch.setattr(
+        prompt_builder.local_ai, "chat", lambda q, **options: sent.append((q, options)) or "Iago is."
+    )
+    monkeypatch.setattr(prompt_builder, "answer_record", lambda s, **fields: None)
+
+    question, decision = conversation.question_resolve(OTHELLO, decide_intent(OTHELLO), "s")
+    found = evidence.resolve_evidence(question, decision=decision, session_name="s")
+    assert prompt_builder.run_query(question, found, session_name="s") == "Iago is."
+
+    said, options = sent[0]
+    assert said == OTHELLO
+    assert options["history"] == "followup"
+    assert options["orchestrator_context"] == conversation.REMARK_PROMPT
+    assert options["citation_ranks"] == ()
+
+
+def test_a_remark_with_an_opinion_word_gets_no_opinion_line(monkeypatch) -> None:
+    monkeypatch.setattr(prompt_builder.local_ai, "chat", lambda q, **options: "Iago is sly.")
+    monkeypatch.setattr(prompt_builder, "answer_record", lambda s, **fields: None)
+    evidence = {"artifact_type": "conversation", "results": []}
+
+    assert prompt_builder.run_query("Othello is the best play.", evidence) == "Iago is sly."

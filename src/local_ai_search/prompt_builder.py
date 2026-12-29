@@ -10,7 +10,7 @@ from local_ai_search.adapters import local_ai
 from local_ai_search.answer_record import answer_record, fixed_answer_record
 from local_ai_search.answer_tidy import answer_tidy
 from local_ai_search.config import EVIDENCE_LIMIT, EVIDENCE_MAX_CHARS
-from local_ai_search.conversation import follow_up_notes
+from local_ai_search.conversation import REMARK_PROMPT, follow_up_notes
 from local_ai_search.evidence import load_evidence_from_local_search
 from local_ai_search.source_conflicts import conflict_notes
 from local_ai_search.source_dates import (
@@ -258,6 +258,10 @@ def build_prompt(
     day its evidence was gathered.
     """
     del session_name
+
+    if evidence.get("artifact_type") == "conversation":
+        return REMARK_PROMPT
+
     today = today or date.today()
     results = evidence.get("results", [])
     freshness_notes = evidence_freshness_notes(evidence)
@@ -381,6 +385,10 @@ def run_query(
         evidence = {**evidence, "understood_as": query}
         history = "followup"
 
+    if evidence.get("artifact_type") == "conversation":
+        # A remark is about what was just said, whatever words it uses.
+        history = "followup"
+
     if nothing_found(evidence):
         fixed_answer_record(session_name, asked or query, NO_SOURCES_ANSWER, evidence=evidence)
         return NO_SOURCES_ANSWER
@@ -427,7 +435,9 @@ def run_query(
         **({"saved_prompt": asked} if asked is not None else {}),
         citation_ranks=citation_ranks,
     )
-    answer = answer_tidy(query, evidence.get("results", []), written) if web else written
+    # Not a remark: "I preferred Othello" got "there is no single right answer".
+    tidy = web and evidence.get("artifact_type") != "conversation"
+    answer = answer_tidy(query, evidence.get("results", []), written) if tidy else written
     answer_record(session_name, written=written, answer=answer, evidence=evidence)
     return answer
 

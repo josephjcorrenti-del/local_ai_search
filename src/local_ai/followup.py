@@ -54,6 +54,8 @@ _EXAMPLES = (
     ("what is dark matter?", "Dark matter is matter that gives off no light.",
      "how would that feel to a person standing in a room?",
      "how would dark matter feel to a person standing in a room?"),
+    ("tell me about border collies", "Border collies are herding dogs from Scotland.",
+     "what are their bad habits?", "what are the bad habits of border collies?"),
     ("show me a loop in python", "for i in range(3): print(i)",
      "now in C", "show me a loop in C"),
     ("tell me about Mercury", "Mercury is the closest planet to the Sun.",
@@ -174,6 +176,20 @@ _POINTS_BACK = re.compile(
 )
 
 
+_POSSESSIVE = re.compile(r"\b(?:their|its|his|her)\b", re.IGNORECASE)
+
+
+def _points_back(question: str) -> bool:
+    """True when a word of the question stands for something said before."""
+    if _POINTS_BACK.search(question):
+        return True
+
+    # "tell me about their cognitive functions", but not "how do lions raise
+    # their cubs": there the question names the owner first.
+    possessive = _POSSESSIVE.search(question)
+    return possessive is not None and not _topic_words(question[: possessive.start()])
+
+
 def subject_added(question: str, earlier: str) -> str:
     """The question with the last topic behind it, when it points back to one.
 
@@ -181,7 +197,7 @@ def subject_added(question: str, earlier: str) -> str:
     someone who lives in a 3d world?", after "what is the 4th dimension?", was
     searched as written and answered about depth perception (2026-12-29).
     """
-    if not _POINTS_BACK.search(question):
+    if not _points_back(question):
         return question
 
     topic = query_search_text(earlier)

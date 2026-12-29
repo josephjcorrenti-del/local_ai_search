@@ -118,12 +118,77 @@ def is_date_question(query: str) -> bool:
     )
 
 
+# Remarks: "I preferred Othello. I thought his interactions with Iago were
+# very interesting" was searched whole and answered "found no pages", and "you
+# have to take a shot to score a goal." with the rules of water polo
+# (2026-12-29). A sentence that starts with a pronoun and asks nothing is said
+# to someone; it is not a search.
+_REMARK_START = re.compile(
+    r"^(?:(?:well|yeah|yes|yep|no|nah|ok|okay|hmm+|haha|lol|wow|oh|ah|true|sure|honestly|"
+    r"actually|personally|but|and|so|to me|for me)[,.! ]+)*"
+    r"(?:(?:i|you|we|he|she|they)(?:'\w+)?\b"
+    # Not "this week in history", nor "my laptop won't turn on" (wants help).
+    r"|(?:it|that|this|those|these)(?:'\w+| (?:is|are|was|were|will|would|has|had|does|did|"
+    r"makes?|made|sounds?|looks?|seems?|reminds?|really|just|must|might|could)\b)"
+    r"|my (?:favou?rites?|guess|opinion|pick|choice|preference|bad)\b)",
+    re.IGNORECASE,
+)
+_SMALL_TALK = re.compile(
+    r"^(?:(?:ok|okay|yes|no|yeah|wow|haha|lol|cool|nice|great|awesome|interesting|good|"
+    r"thanks|thank you|thx|hello|hi|hey|good (?:morning|afternoon|evening|night)|bye|"
+    r"goodbye|very|so much|a lot|that|to know|one|point|job|answer|there)[,.! ]*)+$",
+    re.IGNORECASE,
+)
+# "I want a recipe", "I'm looking for ...", "I need help with ...", "I meant the
+# movie", "I get an error": these ask for something.
+_REMARK_REQUEST = re.compile(
+    r"\b(?:i|we)(?:'d| would|'m| am|'re| are|'ve| have)?(?: \w+ly| just| also| still| really)?"
+    r" (?:want|need|meant|mean|wonder|wondering|like to|love to|looking|trying|curious|"
+    r"interested|planning|thinking (?:of|about)|stuck|unsure|not sure|having|get|got|getting|"
+    r"have to|have an?|can't|cannot|can not|don't (?:know|understand|get)|do not (?:know|understand)|"
+    r"forgot|asked|was asking|was wondering|keep getting)\b"
+    r"|\b(?:you|it|that|this) (?:should|could|can) (?:tell|show|give|explain|find|search|look|help|write)\b",
+    re.IGNORECASE,
+)
+_ASKS = re.compile(
+    r"^(?:(?:and|but|so|also|now|then|please|ok|okay)[, ]+)*"
+    r"(?:who|what|when|where|which|why|how|whose|whom|is|are|was|were|am|do|does|did|can|could|"
+    r"will|would|should|shall|may|might|has|have|had|tell|show|give|explain|describe|compare|"
+    r"list|find|search|look up|look for|help|write|make|create|define|summarize|name|recommend|"
+    r"suggest|convert|calculate|translate|let me know|please)(?:'s|'re)?\b",
+    re.IGNORECASE,
+)
+
+
+def is_remark(query: str) -> bool:
+    """True for something said rather than asked ("I preferred Othello.").
+
+    Any doubt means a question: a remark that is searched gets a poor
+    answer, a question that is not searched gets a guess.
+    """
+    text = " ".join(query.replace("\u2019", "'").split())
+
+    if not text or "?" in text:
+        return False
+
+    if _SMALL_TALK.match(text):
+        return True
+
+    if not _REMARK_START.match(text) or _REMARK_REQUEST.search(text):
+        return False
+
+    return len(text.split()) >= 3 and not any(
+        _ASKS.match(part.strip()) for part in re.split(r"[.!;,\n]+", text) if part.strip()
+    )
+
+
 IntentRoute = Literal[
     "model_only",
     "model_knowledge",
     "retrieve",
     "insufficient_context",
     "about_app",
+    "conversation",
 ]
 
 
@@ -174,6 +239,13 @@ def decide_intent(
         return IntentDecision(
             "model_knowledge",
             "question about the user's own life; the web cannot answer it",
+        )
+
+    if is_remark(query) and not _CODE_PATTERN.search(normalized):
+        # Before the freshness words: "I saw the new Dune movie today."
+        return IntentDecision(
+            "conversation",
+            "a remark, not a question; answered from the conversation",
         )
 
     if any(pattern in normalized for pattern in _CURRENT_PATTERNS):

@@ -29,6 +29,31 @@ FOLLOW_UP_SOURCES_NOTE = (
 )
 
 
+# The whole prompt for a remark (intent_gate.is_remark): the rules for answers
+# would have the model explain the remark as if it had been a question. Asked
+# for "one thought of your own", the 3B model praised every play in turn; asked
+# to pick one thing and given an example, it answers what was said. It does not
+# understand sayings, with or without a rule for them (2026-12-29).
+REMARK_PROMPT = "\n".join(
+    [
+        "You are chatting with a friend who just made a remark. Reply in two or "
+        "three sentences.",
+        "",
+        "- Pick one particular thing they said, name it, and say what you think "
+        "about it and why.",
+        "- Then ask one short question about it.",
+        "- If they say you were wrong, do not defend the answer and do not make up "
+        "a new one: say which part may be wrong.",
+        "- State only facts you are sure of. No lists, no headings, no numbers in "
+        "brackets.",
+        "",
+        "Example. Friend: I liked the lighthouse best, the hotel was dull. You: The "
+        "lighthouse sounds like the better memory, since a view like that is hard to "
+        "forget and a dull hotel is not. Did you climb to the top?",
+    ]
+)
+
+
 def follow_up_notes(*, sources: bool) -> list[str]:
     return [FOLLOW_UP_NOTE, *([FOLLOW_UP_SOURCES_NOTE] if sources else [])]
 

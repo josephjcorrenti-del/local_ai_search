@@ -2062,3 +2062,22 @@ world?" was searched as written and answered about depth perception.
 - A saved search with fewer than 3 results is repeated
   (`MIN_SAVED_RESULTS`), so a better filter reaches it. The provider cache
   usually answers, without a paid search.
+
+## 2026-12-29 - A remark is answered, not searched
+
+"I preferred Othello. I thought his interactions with Iago were very
+interesting ..." was searched whole and answered "found no pages". "you have
+to take a shot to score a goal." got the rules of water polo.
+
+- `intent_gate.is_remark`: a sentence that starts with a pronoun, asks nothing
+  and requests nothing goes the new route `conversation`: no search, no
+  rewriting, the last four messages and a short prompt of its own
+  (`conversation.REMARK_PROMPT`). About 5 s instead of 11 to 22.
+- Any doubt means a question ("I want ...", "I'm looking for ...", "my laptop
+  won't turn on"). Of 121 past questions, 3 are remarks, all rightly.
+- Known limits of qwen2.5:3b here: it takes sayings literally, and when told
+  that it was wrong it agrees too easily.
+- "their", "its", "his" and "her" point back when the question names no owner
+  before them. "tell me about their cognitive functions." after the INTP was
+  searched without a subject and answered with the INTJ's functions; now all
+  four sources are about the INTP and the order is right.

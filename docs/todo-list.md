@@ -9,6 +9,8 @@ The short list, reviewed 2026-12-28. Details are in the sections below.
    turns still missed ("the one in Alabama", "what about other presidents?").
    "who invented the telescope?" stops at one Wikipedia page, whose opening
    names no inventor (2026-12-29).
+   After "found no pages", a nudge ("just guess") should get the model's own
+   answer to the question before it.
 2. Web UI step 4: progress and cancel. Then step 5: sessions and workspaces.
 3. Before opening the API to the network: decide on authentication.
 4. About 2026-12-30: review the paid search rate, Exa and Tavily together (fast mode

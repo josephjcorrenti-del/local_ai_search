@@ -125,6 +125,8 @@ def test_code_and_headings_are_left_out_of_the_last_answer() -> None:
         ("is it safe to eat raw eggs?", None),
         ("why did they build the pyramids?", None),
         ("was this year warmer?", None),
+        ("tell me about their properties.", "tell me about their properties. (about: 4th dimension)"),
+        ("how do lions raise their cubs?", None),
         ("which jaws had the 3d glasses?", None),
     ],
 )
