@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   formatText,
   formatTextWithEvidenceReferences,
+  renderPictures,
   webUrl,
 } from "../src/render-utils.ts";
 import {
@@ -41,6 +42,21 @@ test("page text cannot add markup", () => {
   assert.equal(webUrl("javascript:alert(1)"), null);
   const html = formatTextWithEvidenceReferences("[1]", [source(1, { url: "javascript:alert(1)" })]);
   assert.equal(html, "<p>[1]</p>");
+});
+
+test("pictures come from Wikimedia only, with maker and license", () => {
+  const picture = {
+    title: "Abacus", file: 'An "abacus"', maker: "A <b>", license: "CC0", width: 400, height: 282,
+    image: "https://thumb.wikimedia.org/a.png", page: "https://commons.wikimedia.org/wiki/File:A.png",
+  };
+  const html = renderPictures([picture, { ...picture, image: "https://evil.test/a.png" }, { ...picture, page: "javascript:alert(1)" }]);
+  assert.equal(html.match(/<img /g)?.length, 1);
+  assert.match(html, /alt="An &quot;abacus&quot;" width="400" height="282"/);
+  assert.match(html, /A &lt;b&gt;, CC0/);
+  assert.equal(renderPictures([]), "");
+  const saved = savedResponse({ role: "assistant", content: "x", details: { sources: [], pictures: [picture] } }, "s");
+  assert.equal(saved?.evidence?.pictures?.length, 1);
+  assert.equal(trustSummary(saved!, new Date()), "Free pictures from Wikipedia");
 });
 
 test("source numbers are links, except in code", () => {

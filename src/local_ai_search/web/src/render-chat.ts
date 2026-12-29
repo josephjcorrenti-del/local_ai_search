@@ -6,6 +6,7 @@ import {
 import {
   escapeHtml,
   formatText,
+  renderPictures,
   formatTextWithEvidenceReferences,
 } from "./render-utils";
 import { answerText, savedResponse, sourcesByUse } from "./trust";
@@ -50,6 +51,7 @@ function renderAnswer(response: QueryResponse): string {
       answerText(response),
       response.evidence?.results ?? [],
     )}</div>
+    ${renderPictures(response.evidence?.pictures ?? [])}
     ${renderTrust(response)}
     ${
       cited.length > 0

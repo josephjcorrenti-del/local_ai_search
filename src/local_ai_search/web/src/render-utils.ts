@@ -1,4 +1,4 @@
-import type { EvidenceResult } from "./types";
+import type { EvidenceResult, Picture } from "./types";
 
 export function escapeHtml(value: string): string {
   return value
@@ -16,6 +16,41 @@ export function escapeAttr(value: string): string {
 /** The address when it is a web page; result pages choose their own text. */
 export function webUrl(url: string | undefined): string | null {
   return url && /^https?:\/\//i.test(url) ? url : null;
+}
+
+function wikimediaUrl(url: string): string | null {
+  return /^https:\/\/[a-z]+\.(wikimedia|wikipedia)\.org\//.test(url) ? url : null;
+}
+
+/** Pictures with their maker and license; each opens its page on Wikimedia. */
+export function renderPictures(pictures: Picture[]): string {
+  const figures = pictures.flatMap((picture) => {
+    const image = wikimediaUrl(picture.image);
+    const page = wikimediaUrl(picture.page);
+
+    if (!image || !page) {
+      return [];
+    }
+
+    const size =
+      Number(picture.width) > 0 && Number(picture.height) > 0
+        ? ` width="${Number(picture.width)}" height="${Number(picture.height)}"`
+        : "";
+    const credit = [picture.maker, picture.license].filter(Boolean).join(", ");
+
+    return `
+      <figure class="picture">
+        <a href="${escapeAttr(page)}" target="_blank" rel="noopener noreferrer">
+          <img src="${escapeAttr(image)}" alt="${escapeAttr(picture.file || picture.title)}"${size} loading="lazy" referrerpolicy="no-referrer">
+        </a>
+        <figcaption>${escapeHtml(picture.title)}<small>${escapeHtml(credit)}</small></figcaption>
+      </figure>
+    `;
+  });
+
+  return figures.length > 0
+    ? `<div class="pictures">${figures.join("")}</div>`
+    : "";
 }
 
 type Inline = (escaped: string) => string;

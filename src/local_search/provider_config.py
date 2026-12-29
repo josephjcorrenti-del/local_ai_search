@@ -194,6 +194,7 @@ def wikipedia_settings_load(config_path: Path | None = None) -> WikipediaSetting
         extract_chars=section.getint("extract_chars", defaults.extract_chars),
         contact=section.get("contact", defaults.contact).strip(),
         ask_ambiguous=section.getboolean("ask_ambiguous", defaults.ask_ambiguous),
+        pictures=section.getboolean("pictures", defaults.pictures),
     )
 
 

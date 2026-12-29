@@ -24,6 +24,7 @@ from local_ai_search.intent_gate import decide_intent
 from local_ai_search.logging import elapsed_ms_get, log_event
 from local_ai_search.output import fail_print, info_print, pass_print, warn_print
 from local_ai_search.paths import ensure_runtime_dirs
+from local_ai_search.pictures import pictures_evidence, pictures_lines
 from local_ai_search.session_evidence import build_session_evidence
 
 
@@ -438,7 +439,7 @@ def cmd_query(args: argparse.Namespace) -> int:
         return 0
 
     with timing.part("search"):
-        evidence = resolve_evidence(
+        evidence = pictures_evidence(question) or resolve_evidence(
             question,
             decision=decision,
             session_name=args.session,
@@ -459,17 +460,17 @@ def cmd_query(args: argparse.Namespace) -> int:
             question,
             evidence,
             session_name=args.session,
+            pictures=True,
             **asked,
         )
 
     timing.log(route=decision.route, evidence=evidence, follow_up=bool(asked))
     print(answer)
 
-    sources = sources_lines(answer, evidence)
-
-    if sources:
-        print()
-        print("\n".join(sources))
+    for lines in (pictures_lines(evidence), sources_lines(answer, evidence)):
+        if lines:
+            print()
+            print("\n".join(lines))
 
     return 0
 

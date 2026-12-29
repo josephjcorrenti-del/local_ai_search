@@ -178,6 +178,14 @@ def build_parser() -> argparse.ArgumentParser:
     ambiguity_parser.add_argument("query")
     ambiguity_parser.set_defaults(handler=lambda args: ambiguity_command(args.query))
 
+    pictures_parser = subparsers.add_parser(
+        "pictures",
+        help="Find free pictures in Wikipedia articles (JSON).",
+    )
+    pictures_parser.add_argument("titles", nargs="*", help="Articles: the main picture of each.")
+    pictures_parser.add_argument("--subject", help="Several pictures of one subject instead.")
+    pictures_parser.set_defaults(handler=lambda args: pictures_command(args.titles, args.subject))
+
     eval_parser = subparsers.add_parser(
         "eval-retrieval",
         help="Run the evaluation questions through web retrieval only.",
@@ -632,6 +640,18 @@ def ambiguity_command(query: str) -> int:
     return 0
 
 
+def pictures_command(titles: list[str], subject: str | None) -> int:
+    """Print free pictures as JSON; exits 0 even when Wikipedia is down."""
+    from local_search.pictures import pictures_find
+
+    if not titles and not (subject or "").strip():
+        fail_print("give article titles or --subject")
+        return 2
+
+    print(json.dumps(pictures_find(titles, subject=subject), indent=2))
+    return 0
+
+
 def web_search_command(
     query: str,
     *,
@@ -798,6 +818,7 @@ def main() -> int:
         "eval-retrieval",
         "trace",
         "ambiguity",
+        "pictures",
     }
 
     argv = sys.argv[1:]

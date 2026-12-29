@@ -159,6 +159,12 @@ a time (4-6 s); later checks take about a second. If some views are still
 missing after 10 s, the meanings are listed with none suggested.
 `[wikipedia] ask_ambiguous = false` turns it off.
 
+## Pictures
+
+`local-search pictures TITLE ...` prints the free main picture of Wikipedia
+articles as JSON, `--subject X` several of one subject. Answers show those of
+the articles they cite. Switch: `[wikipedia] pictures`.
+
 ## Commands
 
 ```bash

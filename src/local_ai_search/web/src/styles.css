@@ -489,6 +489,40 @@ button:disabled {
   color: #f4f7fb;
 }
 
+.pictures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+
+.picture {
+  width: 15rem;
+  max-width: 100%;
+  margin: 0;
+}
+
+.picture img {
+  display: block;
+  width: 100%;
+  height: 11rem;
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.06);
+  object-fit: contain;
+}
+
+.picture figcaption {
+  margin-top: 0.3rem;
+  color: #c4ccda;
+  font-size: 0.86rem;
+}
+
+.picture small {
+  display: block;
+  color: #aeb8c9;
+  overflow-wrap: anywhere;
+}
+
 /* How far to trust the answer */
 .message .trust-summary,
 .trust-summary {

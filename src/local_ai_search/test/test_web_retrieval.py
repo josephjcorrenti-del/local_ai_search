@@ -290,7 +290,7 @@ def test_cli_warns_on_stderr_and_still_answers_without_web(monkeypatch, capsys):
     )
     monkeypatch.setattr(cli, "resolve_evidence", lambda *a, **k: empty)
 
-    def fake_run_query(query, loaded, session_name=None):
+    def fake_run_query(query, loaded, session_name=None, pictures=False):
         seen["evidence"] = loaded
         return "Python keeps improving."
 

@@ -2171,3 +2171,28 @@ somewhat high. Before, normal questions had fewer than 32 layers.
   only with that in mind.
 - `OLLAMA_GPU_OVERHEAD` in the Ollama service stays: it protects other models,
   and the way back relies on it.
+
+## 2026-12-29 - Pictures
+
+Asked "pictures please", the chat model wrote two picture links; one address
+does not exist, and the page showed neither. Pictures now come from code:
+
+- **Beside an answer:** the main picture of up to three Wikipedia articles
+  that the answer cites and that its question or text names. The lookup (two
+  requests, about 0.5 s) runs while the model writes.
+- **When asked for** ("pictures of X", "pictures please"): up to six from the
+  article on X, without the model and without a web search (about 1 s). When
+  Wikipedia has none, the reply says so and lists pages found by a search.
+  "Pictures of it" means the last answer's picture, or else the last
+  question's topic; the model had picked an older one.
+- **Only freely licensed pictures** (Wikimedia Commons), with maker, license
+  and a link to the file page. Pepe the Frog therefore has none: Wikipedia
+  shows him under fair use. SVG files are left out (logos, icons, flags).
+- An article's other pictures are used only when their file name has the
+  subject: Pepe's article has two of demonstrations. A short list of words
+  (mating, skull, dead, ...) leaves out some unpleasant ones, by name only.
+- The browser loads them from Wikimedia, which sees the reader's address, as
+  when opening the page there. Off: `[wikipedia] pictures = false`.
+- Picture links written by the model are removed from every answer.
+- Not used: searching Wikimedia Commons, which answered "too busy" and then
+  refused; pictures from other sites, whose licenses are not known.

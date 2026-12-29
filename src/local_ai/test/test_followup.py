@@ -146,3 +146,28 @@ def test_the_added_topic_leaves_out_years_and_popular() -> None:
         followup.subject_added("any with a baritone sax?", "anything after 2000 in popular ska bands?")
         == "any with a baritone sax? (about: ska bands)"
     )
+
+
+@pytest.mark.parametrize(
+    ("question", "earlier", "completed"),
+    [
+        ("can i see some pictures of it?", "how do i use an abacus?", "pictures of abacus"),
+        ("pictures please", "who is pepe the frog", "pictures of pepe the frog"),
+        ("more photos", "pictures of pepe the frog", "pictures of pepe the frog"),
+        ("pics?", "any with a sax? (about: ska bands)", "pictures of ska bands"),
+        ("pictures of cats", "how do i use an abacus?", None),
+        ("which picture won?", "who won the 2020 oscars?", None),
+    ],
+)
+def test_pictures_of_it_are_of_the_last_topic(question, earlier, completed) -> None:
+    assert followup.pictures_completed(question, earlier) == completed
+
+
+def test_pictures_please_after_a_picture_is_about_that_picture() -> None:
+    memory.session_append("user", "why do cats meow", "s")
+    memory.session_append("assistant", "They want food [1].", "s")
+    memory.session_answer_update(
+        "s", written="They want food [1].", answer="They want food [1].",
+        details={"sources": [], "pictures": [{"title": "Meow"}]},
+    )
+    assert followup.followup_resolve("pictures please", "s") == "pictures of Meow"

@@ -79,6 +79,18 @@ def no_ambiguity_check(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
+def no_pictures(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Find no pictures unless a test asks for them.
+
+    An answer with a Wikipedia source would otherwise start a local-search
+    subprocess that asks Wikipedia.
+    """
+    from local_ai_search.adapters import local_search
+
+    monkeypatch.setattr(local_search, "pictures", lambda titles, subject=None: [])
+
+
+@pytest.fixture(autouse=True)
 def no_evaluation_warm_up(monkeypatch: pytest.MonkeyPatch) -> None:
     """Skip the answer evaluation's warm-up request unless a test asks for it.
 

@@ -42,6 +42,18 @@ export type EvidenceResult = {
   session?: string;
 };
 
+/** A free picture from Wikimedia, with what its license asks to be shown. */
+export type Picture = {
+  title: string;
+  image: string;
+  page: string;
+  file: string;
+  maker?: string;
+  license?: string;
+  width?: number;
+  height?: number;
+};
+
 export type Evidence = {
   retrieval_version?: number;
   artifact_type?: string;
@@ -52,6 +64,7 @@ export type Evidence = {
   workspace?: string;
   root?: string;
   results?: EvidenceResult[];
+  pictures?: Picture[];
 };
 
 export type EvidenceAccounting = {
@@ -101,6 +114,7 @@ export type SessionMessage = {
   // Saved since 2026-12-28; older answers have none.
   details?: {
     sources: EvidenceResult[];
+    pictures?: Picture[];
     route?: string;
     understood_as?: string;
     web?: {

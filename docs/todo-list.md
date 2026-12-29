@@ -802,6 +802,11 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [x] "best X": read numbered lists, drop other-language Wikipedias (done 2026-12-28)
 - [x] (done 2026-12-28) web UI step 3: save the corrected answer with its sources in the session, show the full history (only recent turns are returned)
 - [ ] web UI step 4: show progress (searching, reading, writing) and let a question be cancelled; the server now finishes an abandoned one
+- [x] (done 2026-12-29) pictures beside answers and on request, from Wikipedia
+- [ ] "are there known issues with either phone?", after Pixel 8 and Pixel 10, was searched as written and answered about iPhones: "either", "both" and "the other one" point back too (2026-12-29)
+- [ ] "thoughts on upgrades?" for a Pixel 8 suggested a Nokia Lumia 1020 of 2013, whose Wikipedia page the search had returned: keep old products out of buying advice (2026-12-29)
+- [ ] answers add to claims about real people: "arrested for DUI multiple times", where every source has one arrest (2026-12-29)
+- [ ] a follow-up that carries its topic behind it ("... is that base 16? (about: row base abacus)") found pages on number bases, none on the abacus (2026-12-29)
 - [ ] web UI step 5: no pop-up prompts, name sessions from the first question, rename, delete, move to a workspace
 - [ ] opinion answers still leave out a source's view at times (pie: only Uproxx's list, not Grub Street's case for pecan, 2026-12-28)
 - [ ] save "Web results only" searches in the session

@@ -63,6 +63,8 @@ class WikipediaSettings:
     # Look up names in the question that mean several things, so the
     # orchestrator can ask which one was meant (ambiguity.py).
     ask_ambiguous: bool = True
+    # Free pictures from the articles an answer cites (pictures.py).
+    pictures: bool = True
 
     def __post_init__(self) -> None:
         if not re.fullmatch(r"[a-z]{2,3}(-[a-z]+)?", self.language):

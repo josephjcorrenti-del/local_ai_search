@@ -294,7 +294,7 @@ def test_top_level_query_uses_fresh_cache_then_prompt_builder(monkeypatch, capsy
         calls.append(("load", str(path), limit, max_chars))
         return evidence
 
-    def fake_run_query(query, loaded_evidence, session_name=None):
+    def fake_run_query(query, loaded_evidence, session_name=None, pictures=False):
         calls.append(
             ("run_query", query, loaded_evidence, session_name)
         )
@@ -404,7 +404,7 @@ def test_top_level_session_followup_skips_retrieval(monkeypatch, capsys):
         calls.append(("search", query))
         return 0
 
-    def fake_run_query(query, evidence, session_name=None):
+    def fake_run_query(query, evidence, session_name=None, pictures=False):
         calls.append(("run_query", query, evidence, session_name))
         return "SQLite"
 
@@ -482,7 +482,7 @@ def test_top_level_conversation_followup_without_context_returns_message(monkeyp
     monkeypatch.setattr(
         cli.prompt_builder,
         "run_query",
-        lambda query, evidence, session_name=None: calls.append(("run_query", query)) or "answer",
+        lambda query, evidence, session_name=None, pictures=False: calls.append(("run_query", query)) or "answer",
     )
     monkeypatch.setattr(
         "sys.argv",

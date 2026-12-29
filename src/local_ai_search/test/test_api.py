@@ -201,7 +201,7 @@ def test_api_query_integrated_returns_answer_and_evidence(monkeypatch):
         calls.append(("resolve_evidence", query))
         return evidence
 
-    def fake_run_query(query, loaded_evidence, session_name=None):
+    def fake_run_query(query, loaded_evidence, session_name=None, pictures=False):
         calls.append(("run_query", query, loaded_evidence))
         return "SQLite answer"
 
@@ -348,7 +348,7 @@ def test_api_query_passes_workspace_to_evidence_resolution(monkeypatch):
     monkeypatch.setattr(
         routes.prompt_builder,
         "run_query",
-        lambda query, evidence, session_name=None: "workspace answer",
+        lambda query, evidence, session_name=None, pictures=False: "workspace answer",
     )
 
     monkeypatch.setattr(
@@ -511,7 +511,7 @@ def test_api_integrated_query_adds_session_to_workspace(monkeypatch):
     monkeypatch.setattr(
         routes.prompt_builder,
         "run_query",
-        lambda query, evidence, session_name=None: calls.append(
+        lambda query, evidence, session_name=None, pictures=False: calls.append(
             ("run_query", query, session_name)
         ) or "workspace answer",
     )
@@ -582,7 +582,7 @@ def test_api_workspace_query_associates_default_session(monkeypatch):
     monkeypatch.setattr(
         routes.prompt_builder,
         "run_query",
-        lambda query, evidence, session_name=None: "answer",
+        lambda query, evidence, session_name=None, pictures=False: "answer",
     )
     monkeypatch.setattr(
         routes,
@@ -664,7 +664,7 @@ def test_api_query_resolves_default_session(monkeypatch):
     monkeypatch.setattr(
         routes.prompt_builder,
         "run_query",
-        lambda query, evidence, session_name=None: calls.append(
+        lambda query, evidence, session_name=None, pictures=False: calls.append(
             ("run_query", session_name)
         )
         or "answer",
@@ -793,7 +793,7 @@ def test_api_query_resolves_default_mode_without_client_help(monkeypatch):
         )
         return evidence
 
-    def fake_run_query(query, loaded_evidence, session_name=None):
+    def fake_run_query(query, loaded_evidence, session_name=None, pictures=False):
         calls.append(
             (
                 "run_query",
@@ -924,7 +924,7 @@ def test_api_query_model_only_uses_session_context_without_web_retrieval(monkeyp
     monkeypatch.setattr(
         routes.prompt_builder,
         "run_query",
-        lambda query, evidence, session_name=None: calls.append(
+        lambda query, evidence, session_name=None, pictures=False: calls.append(
             (
                 "run_query",
                 query,

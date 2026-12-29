@@ -222,6 +222,58 @@ def subject_added(question: str, earlier: str) -> str:
     return f"{question.rstrip()} (about: {topic})" if topic else question
 
 
+# "can i see some pictures of it?" after a question on the abacus: the model
+# completed it with the frog asked about before (2026-12-29).
+_PICTURES_OF_IT = re.compile(
+    r"^(?:(?:please|ok|okay|and|now|can|could|would|you|i|want|like|need|to|see|show|find|get|"
+    r"give|me|us|some|any|a|the|few|more|have|do|are|there)[, ]+)*"
+    r"(?:pictures?|photos?|photographs?|images?|pics?)"
+    r"(?: (?:of|for) (?:it|that|this|them|those|these|him|her|one|some))?(?:[, ]+please)?\s*[?.!]*$",
+    re.IGNORECASE,
+)
+_PICTURE_WORDS = frozenset(
+    {"picture", "pictures", "photo", "photos", "photograph", "photographs", "image", "images", "pic", "pics"}
+)
+
+
+def _last_pictured(session_name: str | None) -> str | None:
+    """The article whose picture was shown with the last answer."""
+    for item in reversed(session_load(session_name)["messages"][-2:]):
+        if item.get("role") == "assistant":
+            shown = (item.get("details") or {}).get("pictures") or [{}]
+            return shown[0].get("title")
+
+    return None
+
+
+def pictures_completed(question: str, earlier: str, pictured: str | None = None) -> str | None:
+    """A request for pictures that names nothing, about what was last asked.
+
+    ``pictured`` is a better name for it, when the last answer had a picture:
+    "Meow", not "cats meow".
+    """
+    if not _PICTURES_OF_IT.match(question.strip()):
+        return None
+
+    if pictured:
+        return f"pictures of {pictured}"
+
+    about = re.search(r"\(about: ([^)]+)\)$", earlier)
+    earlier = about[1] if about else earlier
+    # From the first topic word to the last, with the words between them:
+    # the article is "Pepe the Frog", not "Pepe Frog".
+    topic = [
+        word for word in query_search_text(earlier).split() if word.lower() not in _PICTURE_WORDS
+    ]
+    start = earlier.find(topic[0]) if topic else -1
+    end = earlier.rfind(topic[-1]) if topic else -1
+
+    if start < 0 or end < start:
+        return f"pictures of {' '.join(topic)}" if topic else None
+
+    return f"pictures of {earlier[start:end + len(topic[-1])]}"
+
+
 def _prompt(questions: list[str], answer: str, question: str) -> str:
     return f"Earlier: {' / '.join(questions)}\nAnswer: {answer}\nNew: {question}"
 
@@ -238,6 +290,11 @@ def followup_resolve(
 
     if not questions:
         return question
+
+    pictures = pictures_completed(question, questions[-1], _last_pictured(session_name))
+
+    if pictures:
+        return pictures
 
     ollama_ensure_running()
     messages: list[dict[str, Any]] = [{"role": "system", "content": _SYSTEM}]

@@ -12,6 +12,12 @@ from local_ai_search.answer_tidy import answer_tidy
 from local_ai_search.config import EVIDENCE_LIMIT, EVIDENCE_MAX_CHARS
 from local_ai_search.conversation import REMARK_PROMPT, follow_up_notes
 from local_ai_search.evidence import load_evidence_from_local_search
+from local_ai_search.pictures import (
+    PictureLookup,
+    model_pictures_removed,
+    picture_subject,
+    pictures_answer,
+)
 from local_ai_search.source_conflicts import conflict_notes
 from local_ai_search.source_dates import (
     OUTDATED_AFTER,
@@ -361,6 +367,7 @@ def run_query(
     seed: int | None = None,
     today: date | None = None,
     asked: str | None = None,
+    pictures: bool = False,
 ) -> str:
     """Answer a query from an evidence package through local_ai.
 
@@ -372,6 +379,9 @@ def run_query(
     evaluation passes ``history="exclude"``, a model to compare, and a
     fixed ``seed`` per round.
 
+    ``pictures`` adds free pictures of what the answer is about, as
+    ``evidence["pictures"]``. The evaluation leaves it off.
+
     When the web search corrected the question's spelling, the model
     answers the corrected question: given "frantise", it said it knew no
     such term even though "franchise" had been searched.
@@ -380,6 +390,7 @@ def run_query(
     """
     follow_up = asked is not None and asked != query
     asked = asked if follow_up else None
+    shown = evidence
 
     if follow_up:
         evidence = {**evidence, "understood_as": query}
@@ -388,6 +399,16 @@ def run_query(
     if evidence.get("artifact_type") == "conversation":
         # A remark is about what was just said, whatever words it uses.
         history = "followup"
+
+    from_web = evidence.get("artifact_type") not in _USER_EVIDENCE_TYPES | {"conversation"}
+    subject = picture_subject(query) if pictures and from_web else None
+
+    if subject:
+        answer, found = pictures_answer(subject, evidence)
+        evidence = {**evidence, "pictures": found}
+        shown["pictures"] = found
+        fixed_answer_record(session_name, asked or query, answer, evidence=evidence)
+        return answer
 
     if nothing_found(evidence):
         fixed_answer_record(session_name, asked or query, NO_SOURCES_ANSWER, evidence=evidence)
@@ -422,6 +443,8 @@ def run_query(
         for result in evidence.get("results", [])
     )
 
+    lookup = PictureLookup(evidence) if pictures and from_web else None
+
     # Integrated answers show session history only when the question looks
     # related: with weak or missing evidence, an unrelated history can be
     # answered instead of the question.
@@ -438,6 +461,13 @@ def run_query(
     # Not a remark: "I preferred Othello" got "there is no single right answer".
     tidy = web and evidence.get("artifact_type") != "conversation"
     answer = answer_tidy(query, evidence.get("results", []), written) if tidy else written
+    answer = model_pictures_removed(answer)
+
+    if lookup is not None:
+        found = lookup.chosen(query, answer)
+        evidence = {**evidence, "pictures": found}
+        shown["pictures"] = found
+
     answer_record(session_name, written=written, answer=answer, evidence=evidence)
     return answer
 

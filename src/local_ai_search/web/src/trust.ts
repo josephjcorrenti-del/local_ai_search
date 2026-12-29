@@ -69,6 +69,10 @@ export function trustSummary(response: QueryResponse, now: Date): string {
   const web = response.retrieval;
 
   if (results.length === 0) {
+    if (response.evidence?.pictures?.length) {
+      return "Free pictures from Wikipedia";
+    }
+
     if (web?.web_status) {
       return "No web sources found";
     }
@@ -146,7 +150,7 @@ export function savedResponse(
     session,
     workspace: null,
     answer: message.content,
-    evidence: { results: details.sources },
+    evidence: { results: details.sources, pictures: details.pictures },
     accounting: null,
     intent: { route: route ?? "", reason: "" },
     retrieval: {

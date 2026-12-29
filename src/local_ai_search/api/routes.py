@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse
 from local_ai_search import prompt_builder
 from local_ai_search.adapters import local_ai
 from local_ai_search.answer_record import fixed_answer_record
+from local_ai_search.pictures import pictures_evidence
 from local_ai_search.api.errors import ApiException
 from local_ai_search.api.schemas import (
     QueryRequest,
@@ -248,7 +249,8 @@ def query(request: QueryRequest) -> QueryResponse:
 
     else:
         with timing.part("search"):
-            evidence = resolve_evidence(
+            wanted = pictures_evidence(question) if request.mode == "integrated" else None
+            evidence = wanted or resolve_evidence(
                 question,
                 decision=decision,
                 session_name=session_name,
@@ -270,6 +272,7 @@ def query(request: QueryRequest) -> QueryResponse:
                         question,
                         evidence or {"results": []},
                         session_name=session_name,
+                        pictures=True,
                         **asked,
                     )
                 )

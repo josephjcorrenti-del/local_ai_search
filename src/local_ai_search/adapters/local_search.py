@@ -7,6 +7,10 @@ from typing import Any
 from local_ai_search.adapters.subprocesses import run_external_command
 
 
+# Two or three requests; an answer waits for its pictures only this long.
+PICTURES_TIMEOUT_SECONDS = 12
+
+
 class LocalSearchAdapterError(Exception):
     pass
 
@@ -212,3 +216,23 @@ def ambiguity(query: str) -> dict[str, Any]:
         return {"status": "unavailable", "names": [], "error": error}
 
     return info
+
+
+def pictures(titles: list[str], *, subject: str | None = None) -> list[dict[str, Any]]:
+    """Free pictures from Wikipedia (``local-search pictures``); none when it fails."""
+    options = ["--subject", subject] if subject else []
+
+    try:
+        result = subprocess.run(
+            ["local-search", "pictures", *options, "--", *titles],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=PICTURES_TIMEOUT_SECONDS,
+        )
+        info = json.loads(result.stdout) if result.returncode == 0 else None
+    except (FileNotFoundError, subprocess.TimeoutExpired, json.JSONDecodeError):
+        return []
+
+    found = info.get("pictures") if isinstance(info, dict) else None
+    return found if isinstance(found, list) else []
