@@ -160,6 +160,32 @@ _ASKS = re.compile(
 )
 
 
+# "That's all i can think of" was asked about "risk management" (2026-12-29).
+_GREETING = re.compile(r"\b(?:hello|hi|hey|good (?:morning|afternoon|evening))\b", re.IGNORECASE)
+_CLOSING = re.compile(
+    r"^(?:(?:ok|okay|well|no|nope|nah|yeah|yes|lol|haha|thanks|thank you|alright|great|cool|"
+    r"good to know)[,.! ]+)*"
+    r"(?:(?:that's|that is|that'll be|that will be) (?:all|it|everything)"
+    r"(?: (?:for (?:now|today|tonight|me)|thanks|(?:that )?i(?:'ve got| can| have| had| need| needed| wanted)\b[^,;]{0,30}))?"
+    r"|(?:thanks|thank you|thx)(?: so much| very much| a lot)? for [^,;]{1,40}"
+    r"|(?:i'm|i am) (?:done|good|all set)(?: (?:for )?(?:now|today|tonight|thanks))?"
+    r"|(?:no more|no other|no further) questions[^,;]{0,20}|nothing else[^;]{0,20}"
+    r"|(?:i )?(?:gotta|got to|have to|need to) (?:go|run)(?: now)?"
+    r"|(?:talk|see) (?:to )?(?:you|ya)(?: later| soon| tomorrow)?)[.! ]*$",
+    re.IGNORECASE,
+)
+
+
+def is_closing(query: str) -> bool:
+    """True for small talk that ends an exchange: "lol", "thanks", "that's all"."""
+    text = " ".join(query.replace("\u2019", "'").split())
+
+    if not text or "?" in text or _GREETING.search(text):
+        return False
+
+    return bool(_CLOSING.match(text) or _SMALL_TALK.match(text))
+
+
 def is_remark(query: str) -> bool:
     """True for something said rather than asked ("I preferred Othello.").
 
@@ -171,7 +197,7 @@ def is_remark(query: str) -> bool:
     if not text or "?" in text:
         return False
 
-    if _SMALL_TALK.match(text):
+    if _SMALL_TALK.match(text) or is_closing(text):
         return True
 
     if not _REMARK_START.match(text) or _REMARK_REQUEST.search(text):

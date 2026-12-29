@@ -2232,3 +2232,38 @@ to spot such claims in code, on 1,898 saved answers with their sources:
 Only the first is precise enough to use, and it covers few claims. Asked
 eight more times on the same sources, the model never repeated the claim. Not
 built.
+
+## 2026-12-29 - Misspelled names, remarks about facts, and burns
+
+From Joe's Odyssey and coffee conversation.
+
+- **"what is the oddesey about?" found no pages.** The search engine had
+  found five on the Odyssey; all were dropped, since none has "oddesey". When
+  every result of a provider is dropped, a word that is in no dictionary and
+  on none of the pages takes the close spelling that the titles of two sites
+  share (`local_search/title_spelling.py`). No extra search. On 6,760 pairs
+  of a saved question with another question's pages, nothing was corrected.
+- **"So i don't need genetic modifications to protect me" was answered
+  "That's correct ... generally safe".** A source gave 30 seconds at 55 C and
+  5 seconds at 60 C for a third-degree burn. In three tries each, the model
+  still agreed with the sources in the prompt, and told to say "Not quite"
+  when the remark did not fit, said so to everything, thanks included. So
+  code decides (`safety.py`): when no source calls it safe, it says so and
+  gives the closest figures.
+- **Other conclusions** ("So they were invited by Penelope.") are asked as a
+  question against the last answer's sources, which are kept whole in
+  `data/local_ai_search/evidence/last_answer_*.json`. As a remark the model
+  agreed with this one every time; as a question it did not.
+- **Figures closest to the question's** (`source_figures.py`, temperatures
+  and weights) stand next to the question, table rows with their column
+  names. For a question about harm they also open the answer, since the model
+  left them out, and once quoted a table row it had made up. When a source
+  has a burn time at or below the temperature, code gives the whole answer.
+- **"will that burn my skin?"** became "will the optimal temperature for
+  coffee burn my skin?" in a replay, and the answer was that it would not.
+  Code now puts the last answer's temperature in place of "that".
+- **"lol" and "that's all i can think of"** get one short sentence. Any
+  question in it is removed.
+
+Limits: the checks know burns, doses, poison and the like by their words, and
+"safe" by its word. Claims in other remarks are as good as the model.

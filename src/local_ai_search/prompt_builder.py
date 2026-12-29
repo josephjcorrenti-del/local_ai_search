@@ -18,7 +18,27 @@ from local_ai_search.pictures import (
     picture_subject,
     pictures_answer,
 )
+from local_ai_search.intent_gate import is_closing
+from local_ai_search.remarks import (
+    CLOSING_PROMPT,
+    conclusion_question,
+    is_conclusion,
+    last_sources_get,
+    last_sources_save,
+    questions_removed,
+)
+from local_ai_search.safety import (
+    SAFETY_NOTE,
+    burn_answer,
+    calls_safe,
+    careful_reply,
+    hazard_answer,
+    is_hazard,
+    is_reassured,
+    sources_say_safe,
+)
 from local_ai_search.source_conflicts import conflict_notes
+from local_ai_search.source_figures import figure_notes
 from local_ai_search.source_dates import (
     OUTDATED_AFTER,
     asks_about_now,
@@ -341,6 +361,10 @@ def build_prompt(
 
     if web:
         parts.extend(conflict_notes(query, results))
+        parts.extend(figure_notes(query, results))
+
+        if is_hazard(query) and not sources_say_safe(results):
+            parts.append(SAFETY_NOTE)
 
     if works:
         parts.append(
@@ -355,6 +379,88 @@ def build_prompt(
     parts.append(f"Question: {query}")
 
     return "\n".join(parts)
+
+
+def _remark_answer(
+    remark: str,
+    session_name: str | None,
+    shown: dict[str, Any],
+    **options: Any,
+) -> str:
+    """The reply to a remark (remarks.py), saved in its session.
+
+    When the last answer's sources are used, ``shown`` gets them, so they are
+    listed with the reply.
+    """
+    if is_closing(remark):
+        written = local_ai.chat(
+            remark,
+            session_name=session_name,
+            orchestrator_context=CLOSING_PROMPT,
+            history="exclude",
+            citation_ranks=(),
+            **options,
+        )
+        answer = questions_removed(written)
+        answer_record(session_name, written=written, answer=answer, evidence=shown)
+        return answer
+
+    last = last_sources_get(session_name)
+    question = str(last["question"]) if last else ""
+    results = last["results"] if last else []
+    unsafe = bool(results) and is_hazard(question) and not sources_say_safe(results)
+
+    def sources_shown() -> None:
+        shown["results"] = results
+
+        if last and last.get("web_retrieval"):
+            shown["web_retrieval"] = last["web_retrieval"]
+
+    if unsafe and is_reassured(remark):
+        sources_shown()
+        answer = careful_reply(question, results)
+        fixed_answer_record(session_name, remark, answer, evidence=shown)
+        last_sources_save(session_name, question, answer, shown)
+        return answer
+
+    if results and is_conclusion(remark):
+        sources_shown()
+        asked = conclusion_question(question, remark)
+        written = local_ai.chat(
+            asked,
+            session_name=session_name,
+            orchestrator_context=build_prompt(
+                asked, {"artifact_type": "web_search_results", "results": results}
+            ),
+            history="exclude",
+            saved_prompt=remark,
+            citation_ranks=tuple(int(result["rank"]) for result in results),
+            **options,
+        )
+    else:
+        written = local_ai.chat(
+            remark,
+            session_name=session_name,
+            orchestrator_context=REMARK_PROMPT,
+            # A remark is about what was just said, whatever words it uses.
+            history="followup",
+            citation_ranks=(),
+            **options,
+        )
+
+    answer = model_pictures_removed(written)
+
+    if unsafe and calls_safe(answer):
+        sources_shown()
+        answer = careful_reply(question, results)
+
+    answer_record(session_name, written=written, answer=answer, evidence=shown)
+
+    if shown.get("results"):
+        # The next remark is about the same sources.
+        last_sources_save(session_name, question, answer, shown)
+
+    return answer
 
 
 def run_query(
@@ -397,10 +503,15 @@ def run_query(
         history = "followup"
 
     if evidence.get("artifact_type") == "conversation":
-        # A remark is about what was just said, whatever words it uses.
-        history = "followup"
+        return _remark_answer(
+            query,
+            session_name,
+            shown,
+            **({"model": model} if model is not None else {}),
+            **({"seed": seed} if seed is not None else {}),
+        )
 
-    from_web = evidence.get("artifact_type") not in _USER_EVIDENCE_TYPES | {"conversation"}
+    from_web = evidence.get("artifact_type") not in _USER_EVIDENCE_TYPES
     subject = picture_subject(query) if pictures and from_web else None
 
     if subject:
@@ -427,6 +538,16 @@ def run_query(
             return answer
 
         evidence = {**evidence, "results": dated}
+
+    settled = burn_answer(query, evidence.get("results") or []) if web else None
+
+    if settled is not None:
+        fixed_answer_record(session_name, asked or query, settled, evidence=evidence)
+
+        if history != "exclude":
+            last_sources_save(session_name, query, settled, evidence)
+
+        return settled
 
     orchestrator_context = build_prompt(
         query,
@@ -458,9 +579,11 @@ def run_query(
         **({"saved_prompt": asked} if asked is not None else {}),
         citation_ranks=citation_ranks,
     )
-    # Not a remark: "I preferred Othello" got "there is no single right answer".
-    tidy = web and evidence.get("artifact_type") != "conversation"
-    answer = answer_tidy(query, evidence.get("results", []), written) if tidy else written
+    answer = answer_tidy(query, evidence.get("results", []), written) if web else written
+
+    if web:
+        answer = hazard_answer(query, evidence.get("results", []), answer)
+
     answer = model_pictures_removed(answer)
 
     if lookup is not None:
@@ -469,6 +592,11 @@ def run_query(
         shown["pictures"] = found
 
     answer_record(session_name, written=written, answer=answer, evidence=evidence)
+
+    # The evaluation has no conversation to go on with.
+    if web and history != "exclude" and evidence.get("results"):
+        last_sources_save(session_name, query, answer, evidence)
+
     return answer
 
 

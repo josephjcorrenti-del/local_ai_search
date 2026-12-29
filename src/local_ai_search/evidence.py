@@ -229,6 +229,11 @@ def _web_evidence_retrieve(
     # New paid (Tavily) searches local_search made for this question.
     info["paid_searches"] = int(payload.get("paid_searches") or 0)
     artifact_path = payload.get("artifact_path")
+    searched = str(payload.get("query") or query)
+
+    if searched.split() != query.split():
+        # A misspelled name, corrected from the titles of the pages found.
+        info["searched_for"] = searched
 
     if payload["status"] not in WEB_EVIDENCE_STATUSES or not artifact_path:
         return _no_web_evidence(query, info)
@@ -472,7 +477,7 @@ def _web_evidence_resolve(
         )
 
     if search_query != query:
-        evidence["web_retrieval"]["searched_for"] = search_query
+        evidence["web_retrieval"].setdefault("searched_for", search_query)
 
     return evidence
 

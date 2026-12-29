@@ -17,6 +17,8 @@ from __future__ import annotations
 from local_ai_search.adapters import local_ai
 from local_ai_search.intent_gate import IntentDecision, decide_intent
 from local_ai_search.logging import log_event
+from local_ai_search.remarks import last_sources_get
+from local_ai_search.safety import temperature_named
 
 FOLLOW_UP_NOTE = (
     "This question continues the conversation above, which shows what it is "
@@ -71,6 +73,12 @@ def question_resolve(
     """
     if decision.route != "retrieve":
         return query, decision
+
+    last = last_sources_get(session_name)
+    named = temperature_named(query, str(last["answer"])) if last else None
+
+    if named is not None:
+        return named, decide_intent(named, session_name=session_name)
 
     try:
         resolved = local_ai.followup_resolve(query, session_name)

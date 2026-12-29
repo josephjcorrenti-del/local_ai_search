@@ -23,6 +23,9 @@ def test_run_logs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     # An environment variable, so local_ai CLI subprocesses inherit it.
     monkeypatch.setenv("LOCAL_AI_LOG_DIR", str(log_dir / "local_ai"))
 
+    # The sources of the last answer (remarks.py) go to the same folder.
+    from local_ai_search import remarks
+
     real_dirs = local_ai_search_log.ensure_runtime_dirs
 
     def dirs_for_tests():
@@ -31,7 +34,13 @@ def test_run_logs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
             real_dirs(), log_dir=log_dir, run_log=log_dir / "local_ai_search.log"
         )
 
+    def evidence_dir_for_tests():
+        evidence_dir = tmp_path / "evidence"
+        evidence_dir.mkdir(parents=True, exist_ok=True)
+        return replace(real_dirs(), evidence_dir=evidence_dir)
+
     monkeypatch.setattr(local_ai_search_log, "ensure_runtime_dirs", dirs_for_tests)
+    monkeypatch.setattr(remarks, "ensure_runtime_dirs", evidence_dir_for_tests)
     return log_dir
 
 

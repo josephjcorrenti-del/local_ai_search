@@ -807,6 +807,11 @@ Notes from the model comparison; small models follow short, single prompts best.
 - [x] "thoughts on upgrades?" for a Pixel 8 suggested a Nokia Lumia 1020 of 2013, whose Wikipedia page the search had returned: keep old products out of buying advice (2026-12-29) (done 2026-12-29)
 - [ ] answers add to claims about real people: "arrested for DUI multiple times", where every source has one arrest (2026-12-29); tested: only a check for "multiple times" and the like is precise enough (decisions.md)
 - [x] a follow-up that carries its topic behind it ("... is that base 16? (about: row base abacus)") found pages on number bases, none on the abacus (2026-12-29) (done 2026-12-29)
+- [x] a misspelled name ("oddesey") rejected every page: take the spelling from the pages' titles (done 2026-12-29)
+- [x] a wrong conclusion about safety was agreed with ("so I don't need protection" at 136 F): answer from the sources' figures (done 2026-12-29)
+- [x] goodbyes and "lol" were answered with another question (done 2026-12-29)
+- [ ] "what is the optimal temperature for coffee?" gives drinking temperatures only; say that brewing is another (2026-12-29)
+- [ ] the Odyssey answer adds wrong details ("only six surviving crew members", Poseidon blinded) that differ each time (2026-12-29)
 - [ ] web UI step 5: no pop-up prompts, name sessions from the first question, rename, delete, move to a workspace
 - [ ] opinion answers still leave out a source's view at times (pie: only Uproxx's list, not Grub Street's case for pecan, 2026-12-28)
 - [ ] save "Web results only" searches in the session

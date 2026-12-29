@@ -63,6 +63,7 @@ from local_search.search_artifacts import (
     search_artifact_save,
 )
 from local_search.search_provider import SearchProvider
+from local_search.title_spelling import query_corrected
 from local_search.wikis import WikiRules
 
 
@@ -589,6 +590,10 @@ def retrieve(
     apply to cached outcomes; saved artifacts hold only kept results.
     ``balance_paid`` shares paid searches between providers (paid_order).
 
+    When every result of a provider is dropped over a misspelled name, the
+    spelling in their titles is used instead (title_spelling.py): the
+    result's ``query`` is then the corrected question.
+
     ``wiki_rules`` ends the search at a wiki page that answers the question
     by itself, whatever ``min_results`` says, and puts wiki pages about the
     question's subject above web pages. Neither applies to
@@ -673,10 +678,25 @@ def retrieve(
     def results_filtered(
         results: tuple[SearchProviderResult, ...],
     ) -> tuple[tuple[SearchProviderResult, ...], tuple[tuple[str, int], ...]]:
+        nonlocal query
+
         if result_filter is None:
             return results, ()
 
         outcome = result_filter(query, results)
+
+        if results and not outcome.kept:
+            corrected = query_corrected(query, results)
+            again = result_filter(corrected, results) if corrected is not None else None
+
+            if again is not None and again.kept:
+                log_event(
+                    "retrieval.spelling",
+                    query=query,
+                    event_outcome="corrected",
+                    details={"corrected": corrected},
+                )
+                query, outcome = corrected, again
 
         if outcome.dropped_urls:
             log_event(
@@ -890,7 +910,8 @@ def retrieve(
             continue
 
         artifact_path, index_status, warnings = _results_persist(
-            replace(response, results=kept),
+            # Saved under the question as corrected, which it answers.
+            replace(response, query=query, results=kept),
             fetched_at=checked_at,
             artifact_dir=artifact_dir,
             indexer=indexer,
