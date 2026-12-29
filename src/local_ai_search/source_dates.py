@@ -127,13 +127,62 @@ def names_day(result: dict[str, Any], day: date) -> bool:
     )
 
 
+# Advice on what to buy. Asked what to get after a Pixel 8, the model offered
+# a Nokia Lumia 1020 of 2013, whose Wikipedia page was a source (2026-12-29).
+_BUYING = re.compile(
+    r"\b(buy|buying|purchase|upgrad\w*|replace my|shopping for|recommend\w*|worth (?:it|getting)|"
+    r"(?:which|what)\b.{0,40}\bshould i (?:get|choose|pick)|need a new|best\b.{0,40}\bfor (?:the money|under))\b",
+    re.IGNORECASE,
+)
+_OLD_WANTED = re.compile(
+    r"\b(used|second[- ]?hand|refurbished|vintage|retro|classic|antique|old|older|collect\w*|(?:19|20)\d\d)\b",
+    re.IGNORECASE,
+)
+_ON_SALE = re.compile(
+    r"\b(released|unveiled|announced|introduced|launched|discontinued|went on sale)\b", re.IGNORECASE
+)
+_YEAR = re.compile(r"\b(?:19|20)\d\d\b")
+OLD_PRODUCT_YEARS = 4
+
+
+def asks_what_to_buy(query: str) -> bool:
+    return bool(_BUYING.search(query)) and not _OLD_WANTED.search(query)
+
+
+def old_product(query: str, result: dict[str, Any], today: date) -> bool:
+    """True for a page on a product that was new years ago.
+
+    Its text says when it went on sale and names no recent year; a line
+    that is still sold ("introduced in 2008 ... the 2025 model") does. A
+    product the question names stays: it is what the user has.
+    """
+    text = f"{result.get('title') or ''}\n{result.get('snippet') or ''}"
+    published = str(result.get("published") or "")[:4]
+    years = [int(year) for year in _YEAR.findall(text)] + ([int(published)] if published.isdigit() else [])
+
+    if not years or not _ON_SALE.search(text) or max(years) > today.year - OLD_PRODUCT_YEARS:
+        return False
+
+    name = re.findall(r"\w+", re.split(r" [-|–(]", str(result.get("title") or ""))[0].lower())
+    return not set(name) <= set(re.findall(r"\w+", query.lower()))
+
+
 def outdated_dropped(query: str, evidence: dict[str, Any], today: date) -> dict[str, Any]:
     """The evidence without outdated sources, for a question about now.
 
-    Sources with no known date stay. Ranks keep their numbers.
+    Sources with no known date stay. Ranks keep their numbers. For advice on
+    what to buy, pages on old products go, unless nothing else is left.
     The dropped addresses are listed in ``outdated``, for `trace`.
     """
     results = evidence.get("results") or []
+
+    if asks_what_to_buy(query):
+        sold = [result for result in results if not old_product(query, result, today)]
+
+        if sold and len(sold) < len(results):
+            old = [result.get("url") for result in results if result not in sold]
+            return {**evidence, "results": sold, "outdated": old}
+
     newest = newest_source(results, today) if asks_about_now(query) else None
 
     if newest is None:

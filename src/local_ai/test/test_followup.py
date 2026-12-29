@@ -171,3 +171,18 @@ def test_pictures_please_after_a_picture_is_about_that_picture() -> None:
         details={"sources": [], "pictures": [{"title": "Meow"}]},
     )
     assert followup.followup_resolve("pictures please", "s") == "pictures of Meow"
+
+
+def test_the_names_may_replace_the_noun_of_either_phone() -> None:
+    known = "Upgrades for a Pixel 8? Consider the Pixel 10 or the Nokia Lumia 1020."
+    question = "are there known issue with either phone?"
+    rewrite = "are there known issues with either the Pixel 10 or the Nokia Lumia 1020?"
+    assert followup.rewrite_check(question, rewrite, known) == (rewrite, "completed")
+    # Only that noun: "issue" is what was asked.
+    lost = "are there either the Pixel 10 or the Nokia Lumia 1020?"
+    assert followup.rewrite_check(question, lost, known)[1] == "lost_words"
+
+
+def test_a_topic_is_passed_on_without_the_words_of_the_question_before() -> None:
+    earlier = "mine has 2 and 5 on a row. is that base ? (about: abacus)"
+    assert followup.subject_added("is that base 16?", earlier) == "is that base 16? (about: abacus)"

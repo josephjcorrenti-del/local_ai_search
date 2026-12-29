@@ -487,3 +487,20 @@ def test_other_numbers_of_dimensions_do_not_match() -> None:
 
 def test_a_sax_is_a_saxophone() -> None:
     assert text_relevant("ska bands with a baritone sax", "", title="Baritone saxophonists in ska bands")
+
+
+def test_a_follow_up_with_its_topic_needs_the_topic_and_one_other_part() -> None:
+    from local_search.query_relevance import best_passage_score, query_chunks, score_relevant
+
+    def relevant(query, title, text):
+        chunks = query_chunks(query)
+        return score_relevant(chunks, best_passage_score(chunks, text, title=title), title=title)
+
+    query = "mine has 2 and 5 on a row. is that base 16? (about: abacus)"
+    assert relevant(query, "Suanpan", "The Chinese abacus was also used for counting in base-16.")
+    assert not relevant(query, "Hexadecimal", "Base 16 uses the digits 0 to 9 and A to F.")
+    assert not relevant(query, "Abacus", "A calculating tool.")
+    # Its one other part is still needed.
+    assert not relevant("any with a baritone sax? (about: ska bands)", "Ska bands", "Madness and The Specials.")
+    # Written by a user, not a topic: nothing changes.
+    assert not getattr(query_chunks("what is a sonnet about"), "with_topic")

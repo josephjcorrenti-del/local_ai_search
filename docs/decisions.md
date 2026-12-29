@@ -2196,3 +2196,39 @@ does not exist, and the page showed neither. Pictures now come from code:
 - Picture links written by the model are removed from every answer.
 - Not used: searching Wikimedia Commons, which answered "too busy" and then
   refused; pictures from other sites, whose licenses are not known.
+
+## 2026-12-29 - "Either phone", topics behind a question, old products
+
+From a conversation about phones and one about an abacus:
+
+- **"are there known issue with either phone?"** The model completed it with
+  both names; the check refused it because "phone" was gone. The noun after
+  either, both, neither, each, these, those, "the other" and "the two" may
+  now be replaced by names.
+- **"is that base 16? (about: abacus)"** found no page on abacuses: a page
+  had to have "row", "base" and "abacus". With a topic behind the question,
+  it needs the topic and any one other part. A title alone is not enough
+  ("Ska bands" for "any with a baritone sax?"). The topic is passed on as it
+  is; "row base abacus" was made from the whole question before.
+- **A Nokia Lumia 1020 (2013) as an upgrade for a Pixel 8.** For advice on
+  what to buy, a page goes when it says that a product was released and names
+  no year of the last four, unless the question names the product or wants
+  something old, or nothing else is left (`source_dates.old_product`).
+
+Checked: 37 of 37 made-up follow-ups; of 2,311 saved results only those of
+the abacus question changed; no evaluation question counts as buying.
+
+### Claims that no source has: a test
+
+"Arrested for DUI multiple times", with one arrest in the sources. Three ways
+to spot such claims in code, on 1,898 saved answers with their sources:
+
+| Looks for | Flagged | |
+|---|---|---|
+| "multiple times", "several arrests", "repeatedly" not in any source | 2 | that claim, and one harmless "repeatedly" |
+| numbers in no source | 727 | mostly list numbers, sums, rounding |
+| names in no source | 508 | often headings and joined words |
+
+Only the first is precise enough to use, and it covers few claims. Asked
+eight more times on the same sources, the model never repeated the claim. Not
+built.

@@ -135,6 +135,14 @@ def _has(word: str, words: set[str]) -> bool:
     )
 
 
+# "either phone" became "either the Pixel 10 or the ...": the names replace
+# the noun, so it may go (2026-12-29).
+_STANDS_FOR = re.compile(
+    r"\b(?:either|both|neither|each|these|those|the (?:other|two))\s+(?:of (?:the|these|those)\s+)?(\w+)",
+    re.IGNORECASE,
+)
+
+
 def rewrite_check(question: str, rewrite: str, conversation: str) -> tuple[str, str]:
     """Return the question to use, and why.
 
@@ -152,7 +160,9 @@ def rewrite_check(question: str, rewrite: str, conversation: str) -> tuple[str, 
     if len(rewrite.split()) > MAX_WORDS:
         return question, "too_long"
 
-    if not all(_has(word, written) for word in asked):
+    replaced = {word_normalize(noun) for noun in _STANDS_FOR.findall(question)}
+
+    if not all(_has(word, written) for word in asked - replaced):
         return question, "lost_words"
 
     if not (_QUESTION_WORDS & set(text_words(question))) <= set(text_words(rewrite)):
@@ -188,6 +198,7 @@ _LEFT_OUT = re.compile(
     re.IGNORECASE,
 )
 _TOPIC_EXTRAS = frozenset({"popular", "famous", "top", "common", "known"})
+_ABOUT = re.compile(r"\(about: ([^)]+)\)$")
 _POSSESSIVE = re.compile(r"\b(?:their|its|his|her)\b", re.IGNORECASE)
 
 
@@ -211,6 +222,13 @@ def subject_added(question: str, earlier: str) -> str:
     """
     if not _points_back(question):
         return question
+
+    # That question may carry its own topic: "row base abacus" was made from
+    # "mine has 2 and 5 on a row. is that base ? (about: abacus)".
+    about = _ABOUT.search(earlier)
+
+    if about:
+        return f"{question.rstrip()} (about: {about[1]})"
 
     # Not the year or the "popular" of the question before: a page must have
     # the topic's words ("2000 popular ska bands" found nothing).
@@ -258,7 +276,7 @@ def pictures_completed(question: str, earlier: str, pictured: str | None = None)
     if pictured:
         return f"pictures of {pictured}"
 
-    about = re.search(r"\(about: ([^)]+)\)$", earlier)
+    about = _ABOUT.search(earlier)
     earlier = about[1] if about else earlier
     # From the first topic word to the last, with the words between them:
     # the article is "Pepe the Frog", not "Pepe Frog".

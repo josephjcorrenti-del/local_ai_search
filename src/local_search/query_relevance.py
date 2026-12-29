@@ -186,16 +186,20 @@ class QueryChunks(tuple):
     A tuple of chunks (tuples of normalized words), so it can be used
     wherever chunks are expected. ``key_words`` maps the index of each
     chunk that contains a name to the name words a passage must contain.
+    ``with_topic``: a follow-up whose topic was put behind it (see below).
     """
 
     key_words: dict[int, frozenset[str]]
+    with_topic: bool
 
     def __new__(
         cls,
         chunks: tuple[tuple[str, ...], ...] = (),
         key_words: dict[int, frozenset[str]] | None = None,
+        with_topic: bool = False,
     ) -> "QueryChunks":
         instance = super().__new__(cls, chunks)
+        instance.with_topic = with_topic
         instance.key_words = dict(key_words or {})
         return instance
 
@@ -305,6 +309,27 @@ def _chunks_split(words: list[str], breaks: frozenset[str]) -> list[tuple[str, .
     return unique
 
 
+# How a follow-up names its topic (local_ai/followup.py, subject_added).
+_ABOUT = re.compile(r"\s*\(about: ([^)]+)\)$")
+
+
+def _topic_chunks(question: str, topic: str) -> QueryChunks:
+    """A page must have the topic, and any one other part of the question.
+
+    "mine has 2 and 5 on a row. is that base 16? (about: abacus)": the pages
+    on the Chinese abacus lacked "row", and were dropped (2026-12-29).
+    """
+    about = tuple(dict.fromkeys(word for chunk in query_chunks(topic) for word in chunk))
+    asked = query_chunks(question)
+    others = [chunk for chunk in asked if not set(chunk) <= set(about)]
+    keys = {
+        index: asked.key_words[asked.index(chunk)]
+        for index, chunk in enumerate(others)
+        if asked.index(chunk) in asked.key_words
+    }
+    return QueryChunks((*others, about), {**keys, len(others): frozenset(about)}, with_topic=True)
+
+
 def query_chunks(query: str) -> QueryChunks:
     """Split a question into topic chunks of normalized words.
 
@@ -312,6 +337,11 @@ def query_chunks(query: str) -> QueryChunks:
     words are used as the topic instead of returning nothing. Chunks that
     contain names are marked as required (see QueryChunks).
     """
+    about = _ABOUT.search(query)
+
+    if about and query_chunks(about[1]):
+        return _topic_chunks(query[: about.start()], about[1])
+
     query = _asking_phrases_dropped(query)
     words = text_words(query)
     breaks = IGNORED_WORDS | ASKING_WORDS
@@ -595,6 +625,10 @@ def score_relevant(
     """
     if not chunks or score.keys < len(chunk_key_words(chunks)):
         return False
+
+    if getattr(chunks, "with_topic", False):
+        # Not the title exception below: any page on the topic would pass.
+        return score.covered >= min(len(chunks), 2)
 
     if score.covered >= chunks_needed(len(chunks)):
         return True

@@ -96,3 +96,31 @@ def test_weather_day():
 )
 def test_names_day(text, named):
     assert names_day({"snippet": text}, date(2026, 12, 28)) is named
+
+
+def test_old_products_are_no_buying_advice() -> None:
+    from datetime import date
+
+    from local_ai_search.source_dates import outdated_dropped
+
+    def page(title, snippet, **more):
+        return {"title": title, "url": f"https://x.test/{title}", "snippet": snippet, **more}
+
+    lumia = page("Nokia Lumia 1020", "A smartphone first unveiled on 11 July 2013. It runs Windows Phone 8.")
+    advice = page("Pixel 10 vs Pixel 8", "Google released the Pixel 10 in August.", published="2025-08-21")
+    line = page("MacBook Air", "A line of laptops introduced in 2008. The 2025 model has an M4 chip.")
+    guide = page("How to choose a guitar", "The Stratocaster of 1954 is a classic.")
+    owned = page("Pixel 4", "The Pixel 4 was released in October 2019.")
+    today = date(2026, 12, 29)
+
+    def kept(query, *results):
+        return [item["title"] for item in outdated_dropped(query, {"results": list(results)}, today)["results"]]
+
+    assert kept("I need a new phone. thoughts on upgrades?", advice, lumia, line, guide) == [
+        "Pixel 10 vs Pixel 8", "MacBook Air", "How to choose a guitar",
+    ]
+    assert "Pixel 4" in kept("should I replace my pixel 4?", advice, owned)
+    # Nothing else to go by, a question that is not about buying, or old is wanted.
+    assert kept("which phone should I buy?", lumia) == ["Nokia Lumia 1020"]
+    assert len(kept("who made the lumia 1020 camera?", advice, lumia)) == 2
+    assert len(kept("which vintage phone should I buy?", advice, lumia)) == 2
