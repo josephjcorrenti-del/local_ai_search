@@ -2514,3 +2514,29 @@ nine sentences, and so got no notice.
 - Counting citations instead marked good answers on TCP and Python: they
   paraphrase, and cite once per heading. By words, 1 of 1,092 saved answers is
   marked wrongly, and both hands answers are caught.
+
+## 2026-12-30 - A figure is quoted, not retold
+
+Right numbers were said of the wrong thing: a median for engineers that "includes
+all occupations", "all 46 presidents". Code finds a number in a source, but not
+what the model says about it.
+
+- **For a question about a figure the model writes one sentence, and code quotes the
+  sources below it**, as for "before or after". A figure or name that the quote
+  lacks drops the sentence.
+- **The model sees one quote.** Given all of them it joined two that count
+  different things ("33 of 45 presidents had pets", said of dogs).
+- **When no two quotes share a figure, the answer says that the sources differ**
+  or do not all count the same.
+- **Any doubt means the old way**: the sentence must name what was asked about and
+  say what the figure is ("tall", "population").
+
+Compared on 20 saved questions, two tries each, with the same sources: 1.8 s instead of
+8 s on average for the first try, longest 2.7 s instead of 13.6 s. On the five with checks, expected
+facts 12 of 14 instead of 10, forbidden claims none instead of 3. The old answers also
+had a rock band's members needing more sleep. Of eight new questions, searched for
+this, seven got such an answer; "how many teeth" went the old way.
+
+Cost: less around the answer (why, by age) unless a source has it in the quoted
+sentence or table, and a page about something else with the same name is quoted
+faithfully (wrought-iron crosses).

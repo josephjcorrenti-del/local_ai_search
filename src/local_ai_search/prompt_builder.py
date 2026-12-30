@@ -14,7 +14,7 @@ from local_ai_search.checkpoints import MODEL_STEP, Checkpoints
 from local_ai_search.config import EVIDENCE_LIMIT, EVIDENCE_MAX_CHARS
 from local_ai_search.conversation import REMARK_PROMPT, follow_up_notes
 from local_ai_search.evidence import load_evidence_from_local_search
-from local_ai_search.last_sources import passage_notes
+from local_ai_search.figure_answer import evidence_quotes, figure_answered, figure_prompt
 from local_ai_search.pictures import (
     PictureLookup,
     model_pictures_removed,
@@ -365,7 +365,7 @@ def build_prompt(
     parts.extend(_time_notes(query, results, today))
 
     if web:
-        parts.extend(passage_notes(evidence) or conflict_notes(query, results))
+        parts.extend(conflict_notes(query, results))
         parts.extend(figure_notes(query, results))
 
         if is_hazard(query) and not sources_say_safe(results):
@@ -566,12 +566,17 @@ def run_query(
 
         return settled
 
-    orchestrator_context = build_prompt(
-        query,
-        evidence,
-        session_name=session_name,
-        **({"today": today} if today is not None else {}),
-        **({"follow_up": True} if follow_up else {}),
+    quotes = evidence_quotes(query, evidence) if web else []
+    orchestrator_context = (
+        figure_prompt(query, quotes)
+        if quotes
+        else build_prompt(
+            query,
+            evidence,
+            session_name=session_name,
+            **({"today": today} if today is not None else {}),
+            **({"follow_up": True} if follow_up else {}),
+        )
     )
 
     # Always sent: with no results the tuple is empty, and local_ai then
@@ -590,7 +595,8 @@ def run_query(
         query,
         session_name=session_name,
         orchestrator_context=orchestrator_context,
-        history=history,
+        # The question is complete in itself, and earlier turns have other figures.
+        history="exclude" if quotes else history,
         **({"model": model} if model is not None else {}),
         **({"seed": seed} if seed is not None else {}),
         **({"saved_prompt": asked} if asked is not None else {}),
@@ -599,7 +605,9 @@ def run_query(
     steps = Checkpoints(typed, query, session_name)
     answer = steps.step(MODEL_STEP, written)
 
-    if web:
+    if quotes:
+        answer = steps.step("figure", figure_answered(query, quotes, written))
+    elif web:
         answer = steps.step("tidying", answer_tidy(query, evidence.get("results", []), answer))
         answer = steps.step(
             "sources",

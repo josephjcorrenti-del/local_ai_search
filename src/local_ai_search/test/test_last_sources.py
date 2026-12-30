@@ -1,7 +1,7 @@
 import pytest
 
 from local_ai_search import evidence as evidence_module
-from local_ai_search import prompt_builder
+from local_ai_search.figure_answer import evidence_quotes, figure_prompt
 from local_ai_search.intent_gate import IntentDecision
 from local_ai_search.last_sources import answering_passages, kind_added, last_answer_evidence
 
@@ -65,9 +65,11 @@ def test_only_a_follow_up_uses_the_last_sources(monkeypatch):
     assert found["web_retrieval"]["source"] == "last_answer"
 
 
-def test_the_sentences_are_beside_the_question():
-    prompt = prompt_builder.build_prompt(ASKED, last_answer_evidence(ASKED, LAST))
-    assert '- [4] says: "Approximately 5 million Iron Crosses' in prompt.split("Sources:")[1]
+def test_the_model_answers_from_the_sentence_found():
+    evidence = last_answer_evidence(ASKED, LAST)
+    prompt = figure_prompt(ASKED, evidence_quotes(ASKED, evidence))
+    assert "Approximately 5 million Iron Crosses of the lower grade were issued" in prompt
+    assert "Prussia" not in prompt
 
 
 @pytest.mark.parametrize(

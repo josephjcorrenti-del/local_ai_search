@@ -19,7 +19,9 @@ The short list, reviewed 2026-12-28. Details are in the sections below.
 Accuracy, started 2026-12-30: checkpoints for every answer, the lists on pages
 for questions that ask for one, whole recipes, amounts in the check, and direct
 answers to a choice, corrected source numbers, made-up figures removed, and a
-notice on answers that cite nothing (all done). Next: a list written inside a
+notice on answers that cite nothing, and one sentence with quotes for a question
+about a figure (all done). Next: such quotes for records and dates ("the fastest 8k");
+"Engineers : $108,620" in a run of names and figures is not read as a table; a list written inside a
 page's text (seven running shoes, one named); names in lists that no source has;
 a statement without a number said of the wrong thing ("the Military Merit Cross
 was awarded without regard to rank", said of the Iron Cross).

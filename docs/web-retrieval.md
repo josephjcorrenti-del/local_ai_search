@@ -123,6 +123,11 @@ says it next to the question:
   the sentences of up to three sources that answer it, quoted by code.
 * **Follow-ups** (`local_ai_search/last_sources.py`): the last answer's sources
   come first when a sentence there gives the figure or date asked for.
+* **A figure** (`local_ai_search/figure_answer.py`): "how many", "how much sleep",
+  "how tall", pay, prices, populations. Code picks each source's most direct
+  sentence with such a figure, or its table. The model gets the first one only and
+  writes one sentence, dropped when it has a figure or name that the quote lacks;
+  the quotes follow. Without a fitting sentence the question is answered as others are.
 * **Weather for one day**: only sources giving that day's date are used;
   without one, the app says so and points to a weather service.
 * **Questions about now** ("latest", "current", "price", "today"): sources

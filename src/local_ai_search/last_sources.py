@@ -32,12 +32,15 @@ _DURATION = (
     r"\b(?:\d[\d,]*(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)\s+"
     r"(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?|decades?|centur(?:y|ies))\b"
 )
+# What lasted: "for exactly 46 days", "lasted a mere 46 days". Not "ran the mile
+# in under four minutes".
+_LASTED = rf"\b(?:for|last\w*|stood|took|takes?|within|after)\b(?:\W+\w+){{0,3}}?\W+{_DURATION}"
 _LENGTH = r"\d[\d,]*(?:\.\d+)?[\s-]*(?:mm|cm|m|km|metres?|meters?|kilomet\w+|feet|foot|ft|inch(?:es)?|miles?)\b"
 _DATE = r"\b(?:1\d{3}|20\d{2})\b"
 
 # How the question starts, and what its answer looks like.
 _KINDS = (
-    (re.compile(r"\bhow long (?:did|does|do|was|were|is|are|has|have|will|can)\b", re.IGNORECASE), _DURATION),
+    (re.compile(r"\bhow long (?:did|does|do|was|were|is|are|has|have|will|can)\b", re.IGNORECASE), _LASTED),
     (re.compile(r"\bhow (?:tall|high|far|deep|wide)\b", re.IGNORECASE), _LENGTH),
     (re.compile(r"\b(?:when (?:did|was|were)|what year|what date)\b", re.IGNORECASE), _DATE),
 )
@@ -145,21 +148,6 @@ def last_answer_evidence(question: str, last: dict[str, Any] | None) -> dict[str
             "warnings": [],
         },
     }
-
-
-def passage_notes(evidence: dict[str, Any]) -> list[str]:
-    """What the model must use, beside the question."""
-    passages = evidence.get("passages") or []
-
-    if not passages:
-        return []
-
-    return [
-        "These sentences of the sources answer the question:",
-        *(f'- [{rank}] says: "{sentence}"' for rank, sentence in passages),
-        "Give each of these figures, with what it counts or measures as the sentence says it and its "
-        "source number. Then say what they leave open. Do not add figures up.",
-    ]
 
 
 _PICTURES = re.compile(r"\b(?:pictures?|photos?|images?|pics?)\b", re.IGNORECASE)
