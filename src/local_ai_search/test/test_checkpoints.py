@@ -91,6 +91,17 @@ def test_trace_and_checks_show_it(data, monkeypatch):
     assert "  1  who wrote it" in summary
 
 
+def test_an_answer_that_cites_nothing_and_a_gap_in_a_recipe_are_shown(data, monkeypatch):
+    ask(monkeypatch, "### Ingredients\n- 1 egg\n### Steps\n1. Beat the butter.")
+    monkeypatch.setattr(trace.local_search, "trace", lambda query: "the search")
+    text = trace.trace_text("who wrote it")
+    assert "cites none of its sources" in text
+    assert "not in the ingredients: butter" in text
+    summary = "\n".join(checkpoints.summary_lines())
+    assert "Answers that cite none of their sources: 1\n  who wrote it" in summary
+    assert "Recipes with ingredients missing from their list: 1" in summary
+
+
 def test_trace_does_not_show_an_older_answer_s_checkpoints(data):
     assert checkpoints.checkpoint_get("who wrote it", not_before="9999-01-01T00:00:00Z") is None
 

@@ -2374,3 +2374,16 @@ ingredients. Two of its sources had a complete recipe.
 Limits: sites that refuse programs (allrecipes.com, seriouseats.com) cannot be
 read. "Note 1" in a recipe points to its page. A wish the recipe's name does
 not mention ("without eggs") goes to the model.
+
+## 2026-12-30 - The check learns amounts and gaps
+
+It called the mixed cookie recipe clean. "2 1/4 cups" was skipped as a "2" and a
+fraction, and nothing looked for what was not there. Now also reported:
+
+- **amounts with their unit**, however written ("2½ cups", "2 and 1/2 cups"),
+  against the cited source
+- **ingredients that the steps use and the list lacks**, for common foods
+- **answers that cite none of their sources**: "what if i would like to run on
+  my hands?" found a rock band and a slang word, and was answered from memory
+
+An amount cited to two sources passes when one of them has it.

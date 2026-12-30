@@ -122,6 +122,8 @@ class Checkpoints:
                 "unsupported": len(final["unsupported"]),
                 "wrong_source": len(final["wrong_source"]),
                 "uncited": final["uncited"],
+                "cites_nothing": final["cites_nothing"],
+                "missing": len(final["missing"]),
                 "likely_step": record["likely_step"],
             },
         )
@@ -163,9 +165,16 @@ def checkpoint_lines(record: dict[str, Any]) -> list[str]:
         ),
         "  changed after the model wrote it: "
         + (", ".join(step["step"] for step in record["steps"][1:]) or "nothing"),
-        f"  names, quotes and numbers: {check['claims']}, {check['uncited']} without a citation",
+        f"  names, quotes, amounts and numbers: {check['claims']}, {check['uncited']} without a citation",
         "  in no source: " + ("; ".join(check["unsupported"]) or "none"),
     ]
+
+    # Not in records from before 2026-12-30, 9 am.
+    if check.get("cites_nothing"):
+        lines.append("  cites none of its sources: probably from the model's own memory")
+
+    if check.get("missing"):
+        lines.append(f"  used in the steps, not in the ingredients: {', '.join(check['missing'])}")
 
     for item in check["wrong_source"]:
         lines.append(
@@ -200,11 +209,22 @@ def summary_lines(*, days: float = 7, now: datetime | None = None) -> list[str]:
 
     lines.extend(
         [
-            f"  names, quotes and numbers in no source: {share('unsupported')}",
+            f"  names, quotes, amounts and numbers in no source: {share('unsupported')}",
             f"  cited to the wrong source: {share('wrong_source')}",
             f"  without a citation: {share('uncited')}",
         ]
     )
+
+    for key, text in (
+        ("cites_nothing", "Answers that cite none of their sources"),
+        ("missing", "Recipes with ingredients missing from their list"),
+    ):
+        queries = [str(item["query"]) for item in found if item.get(key)]
+
+        if queries:
+            lines.append(f"{text}: {len(queries)}")
+            lines.extend(f"  {query}" for query in queries[-5:])
+
     bad = sorted((item for item in found if item["unsupported"]), key=lambda item: -item["unsupported"])
 
     if bad:

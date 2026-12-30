@@ -708,7 +708,7 @@ def summary_lines(record: dict[str, Any]) -> list[str]:
         # Not in records from before 2026-12-30.
         if totals.get("claims_checked"):
             lines.append(
-                f"  names, quotes and numbers {totals['claims_checked']}:"
+                f"  names, quotes, amounts and numbers {totals['claims_checked']}:"
                 f" in no source {totals['claims_in_no_source']},"
                 f" cited to the wrong source {totals['claims_wrong_source']},"
                 f" uncited {totals['claims_uncited']}"

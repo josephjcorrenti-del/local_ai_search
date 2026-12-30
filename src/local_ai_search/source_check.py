@@ -24,6 +24,24 @@ _SENTENCE_END = re.compile(
     r"(?<=[.!?])(?<!\b[A-Z]\.)(?<!\b\d\.)(?<!\b\d\d\.)(?<!\b(?:St|Dr|Mr|Ms|Jr|Sr|vs|No)\.)(?<!\bMrs\.)\s+"
 )
 _NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?")
+# "2 1/4 cups", "2 and 1/4 cups", "2¼ cups", "11 to 13 minutes".
+_FRACTIONS = {
+    "\u00bc": "1/4", "\u00bd": "1/2", "\u00be": "3/4", "\u2153": "1/3", "\u2154": "2/3",
+    "\u215b": "1/8", "\u215c": "3/8", "\u215d": "5/8", "\u215e": "7/8",
+}
+_UNITS = {
+    "cup": "cup", "tablespoon": "tbsp", "tbsp": "tbsp", "teaspoon": "tsp", "tsp": "tsp",
+    "ounce": "oz", "oz": "oz", "pound": "lb", "lb": "lb", "gram": "g", "g": "g", "kilogram": "kg",
+    "kg": "kg", "ml": "ml", "milliliter": "ml", "millilitre": "ml", "liter": "l", "litre": "l",
+    "stick": "stick", "clove": "clove", "egg": "egg", "minute": "min", "min": "min", "hour": "hour",
+    "hr": "hour", "day": "day", "week": "week",
+}
+_VALUE = r"\d+(?:\s+(?:and\s+)?\d/\d|/\d+|\.\d+)?"
+_AMOUNT = re.compile(
+    rf"(?<![\w./])({_VALUE})(?:\s*(?:-|\u2013|to|or)\s*({_VALUE}))?[\s-]*(?:large\s+|medium\s+|small\s+|scant\s+|heaping\s+)?"
+    rf"({'|'.join(sorted(_UNITS, key=len, reverse=True))})s?\b",
+    re.IGNORECASE,
+)
 _QUOTED = re.compile(r'"([^"]{3,300})"')
 _NAME_WORD = r"(?:(?:St|Dr|Mr|Mrs|Ms)\.|(?:[A-Z]\.)+[A-Z]?\b|(?:[A-Z]\.)+|[A-Z][\w'-]+)"
 _NAME = re.compile(rf"\b{_NAME_WORD}(?:\s+(?:(?:of|the|and|de|la|van|von|in)\s+){{0,2}}{_NAME_WORD})+")
@@ -49,8 +67,28 @@ def _numbers(text: str) -> set[str]:
     return {match.replace(",", "") for match in _NUMBER.findall(text)}
 
 
+def _value(text: str) -> float:
+    whole, _, part = re.sub(r"\band\b", " ", text).strip().rpartition(" ")
+    top, _, bottom = part.partition("/")
+    return round(float(whole or 0) + float(top) / float(bottom or 1), 3) if bottom != "0" else 0.0
+
+
+def _amounts(text: str) -> dict[str, set[tuple[float, str]]]:
+    """Each amount as written, with its values: {"11 to 13 minutes": {(11, "min"), (13, "min")}}."""
+    for sign, fraction in _FRACTIONS.items():
+        text = text.replace(sign, f" {fraction}")
+
+    text = re.sub(r"(?<=\d),(?=\d{3})", "", text.replace("\u2044", "/"))
+    return {
+        " ".join(match.group(0).split()): {
+            (_value(value), _UNITS[match.group(3).lower()]) for value in match.group(1, 2) if value
+        }
+        for match in _AMOUNT.finditer(text)
+    }
+
+
 def _claims(sentence: str) -> list[tuple[str, str]]:
-    """(kind, text) of each quote, name and number, without the citations."""
+    """(kind, text) of each quote, name, amount and number, without the citations."""
     found: list[tuple[str, str]] = []
 
     def quote_take(match: re.Match[str]) -> str:
@@ -73,6 +111,13 @@ def _claims(sentence: str) -> list[tuple[str, str]]:
             found.append(("name", " ".join(words).removesuffix("'s")))
 
     rest = _NAME.sub(" ; ", rest)
+    # Before the numbers: "2 1/4 cups" says more than "2", which any text has.
+    found.extend(("amount", amount) for amount in _amounts(rest))
+
+    for sign, fraction in _FRACTIONS.items():
+        rest = rest.replace(sign, f" {fraction}")
+
+    rest = _AMOUNT.sub(" ; ", rest)
     # A single digit is found in nearly any text, and says little.
     found.extend(
         ("number", number) for number in sorted(_numbers(rest)) if len(number.replace(".", "")) > 1
@@ -87,10 +132,15 @@ class _Text:
         self.plain = f" {_plain(text)} "
         self.words = set(self.plain.split())
         self.numbers = _numbers(text)
+        self.amounts = {value for values in _amounts(text).values() for value in values}
 
     def has(self, kind: str, claim: str) -> bool:
         if kind == "number":
             return claim in self.numbers
+
+        if kind == "amount":
+            (values,) = _amounts(claim).values()
+            return values <= self.amounts
 
         plain = _plain(claim)
 
@@ -142,6 +192,39 @@ def _sentences(answer: str) -> list[str]:
     return [sentence for sentence in found if sentence.strip()]
 
 
+_INGREDIENTS_HEAD = re.compile(r"^\W*(?:the\s+)?ingredients\b|\byou(?:'ll| will) need\b.*:$", re.IGNORECASE)
+_STEPS_HEAD = re.compile(r"^\W*(?:the\s+)?(?:instructions|directions|steps|method|preparation)\b", re.IGNORECASE)
+# What recipes are mostly made of, and what the model left out of one.
+_FOODS = re.compile(
+    r"\b(butter|sugar|salt|flour|eggs?|milk|cream|oil|vanilla|yeast|baking (?:soda|powder)|honey|cheese|"
+    r"garlic|onions?|broth|stock|wine|vinegar|cornstarch|cinnamon|chocolate|rice|pasta|tomato(?:es)?|"
+    r"chicken|beef|pork|fish|lemon)\b",
+    re.IGNORECASE,
+)
+
+
+def missing_ingredients(answer: str) -> list[str]:
+    """Foods in the steps of a recipe that its list of ingredients lacks."""
+    listed: list[str] = []
+    steps: list[str] = []
+    part: list[str] | None = None
+
+    for line in answer.split("\n"):
+        if _INGREDIENTS_HEAD.search(line.strip()):
+            part = listed
+        elif part is not None and _STEPS_HEAD.search(line):
+            part = steps
+        elif part is not None:
+            part.append(line)
+
+    def foods(lines: list[str]) -> list[str]:
+        names = (match.lower() for match in _FOODS.findall("\n".join(lines)))
+        return list(dict.fromkeys(re.sub(r"(?<=egg|ion)s$|(?<=tomato)es$", "", name) for name in names))
+
+    have = set(foods(listed))
+    return [food for food in foods(steps) if food not in have] if have else []
+
+
 def source_check(
     question: str, results: list[dict[str, Any]], answer: str, *, today: date | None = None
 ) -> dict[str, Any]:
@@ -150,7 +233,9 @@ def source_check(
     ``claims`` counts the names, quotes and numbers that the question did not
     bring up. Of those, ``unsupported`` are in no source, ``wrong_source``
     are only in a source other than the cited one, ``uncited`` have no
-    source number in their sentence.
+    source number in their sentence. ``cites_nothing`` is true for an answer
+    that was given sources and names none, ``missing`` lists what a recipe's
+    steps use and its ingredients lack.
     """
     today = today or date.today()
     # The prompt gives the model the date.
@@ -181,4 +266,6 @@ def source_check(
         "unsupported": list(dict.fromkeys(unsupported)),
         "wrong_source": wrong_source,
         "uncited": uncited,
+        "cites_nothing": bool(results) and not _CITED.search(answer),
+        "missing": missing_ingredients(answer),
     }
