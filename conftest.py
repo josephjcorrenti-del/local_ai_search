@@ -24,7 +24,7 @@ def test_run_logs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("LOCAL_AI_LOG_DIR", str(log_dir / "local_ai"))
 
     # The sources of the last answer (remarks.py) go to the same folder.
-    from local_ai_search import remarks
+    from local_ai_search import checkpoints, remarks
 
     real_dirs = local_ai_search_log.ensure_runtime_dirs
 
@@ -40,6 +40,7 @@ def test_run_logs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         return replace(real_dirs(), evidence_dir=evidence_dir)
 
     monkeypatch.setattr(local_ai_search_log, "ensure_runtime_dirs", dirs_for_tests)
+    monkeypatch.setattr(checkpoints, "checkpoints_dir", lambda: tmp_path / "checkpoints")
     monkeypatch.setattr(remarks, "ensure_runtime_dirs", evidence_dir_for_tests)
     return log_dir
 

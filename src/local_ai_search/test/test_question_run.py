@@ -111,6 +111,9 @@ def test_the_api_stops_a_question(monkeypatch) -> None:
         routes.local_ai, "chat", lambda q, session_name: question_run.model_call(SLOW, saves=True)
     )
     client = TestClient(create_app())
+    # The app finishes setting up at its first request; two at once failed
+    # on a busy computer.
+    client.get("/api/v1/nothing")
     answers = []
     thread = in_background(
         lambda: answers.append(

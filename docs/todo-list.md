@@ -16,6 +16,11 @@ The short list, reviewed 2026-12-28. Details are in the sections below.
 4. About 2026-12-30: review the paid search rate, Exa and Tavily together (fast mode
    pays for nearly every new question).
 
+Accuracy, started 2026-12-30: checkpoints for every answer (done), then the
+lists on pages for questions that ask for one, then acting on the check:
+move a citation to the source that has the claim, drop list items found in no
+source.
+
 Tabled 2026-12-28: validation. That is confirming the six new evaluation
 questions, and checking answers against the sources they cite. Example to
 start from: "who was kit Carson?" said he resigned in 1864 over the Long

@@ -27,7 +27,7 @@ Implemented:
 * clarifying questions for ambiguous names (`Which "Pittsburg" do you
   mean?`), asked before any search
 * questions about the assistant answered from its settings
-* answer evaluation (`eval-answers`) and evidence tracing (`trace`)
+* answer evaluation (`eval-answers`), evidence tracing (`trace`), and a check of answers against their sources (`checks`)
 * local API and browser GUI (`local-ai-search serve`)
 * web retrieval: wikis, one paid search (Tavily or Exa) and free page discovery, with caching and
   monthly budgets (see [docs/web-retrieval.md](docs/web-retrieval.md))

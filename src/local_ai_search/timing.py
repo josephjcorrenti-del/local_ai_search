@@ -47,7 +47,7 @@ class AnswerTiming:
         )
 
 
-def _events(path: Path, name: str, since: datetime) -> list[dict[str, Any]]:
+def events_get(path: Path, name: str, since: datetime) -> list[dict[str, Any]]:
     found = []
 
     try:
@@ -91,10 +91,10 @@ def timing_lines(
         ai_log = paths_get().run_log_path
 
     since = (now or datetime.now(timezone.utc)) - timedelta(days=days)
-    answers = _events(search_log or run_log_path(), "answer.timing", since)
+    answers = events_get(search_log or run_log_path(), "answer.timing", since)
     calls = [
         event["details"]
-        for event in _events(ai_log, "ollama.chat.ready", since)
+        for event in events_get(ai_log, "ollama.chat.ready", since)
         # Evaluation runs are seeded and do not count as use.
         if event["details"].get("task") == "answer" and not event["details"].get("seeded")
     ]

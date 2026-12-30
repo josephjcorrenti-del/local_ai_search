@@ -41,6 +41,7 @@ from typing import Any
 
 from local_ai_search.answer_tidy import repeated_items_merged
 from local_ai_search.paths import get_paths, get_repo_root
+from local_ai_search.source_check import source_check
 from local_ai_search.source_dates import outdated_dropped
 
 QUESTIONS_PATH = get_repo_root() / "evaluation" / "questions.json"
@@ -168,8 +169,14 @@ def answer_check(
     question: AnswerQuestion,
     answer: str,
     evidence_ranks: Sequence[int],
+    *,
+    results: list[dict[str, Any]] | None = None,
+    today: date | None = None,
 ) -> dict[str, Any]:
-    """Score one answer with the automatic checks."""
+    """Score one answer with the automatic checks.
+
+    With ``results``, its names and numbers are also looked up in them.
+    """
     cited = [int(number) for number in _CITATION_PATTERN.findall(answer)]
     allowed = set(evidence_ranks)
     facts = {check.text: check.matches(answer) for check in question.must}
@@ -187,6 +194,11 @@ def answer_check(
         "repeats_list_item": repeated_items_merged(answer) != answer,
         "refusal": is_refusal(answer),
         "chars": len(answer),
+        **(
+            {"sources": source_check(question.question, results, answer, today=today)}
+            if results
+            else {}
+        ),
     }
 
 
@@ -471,7 +483,13 @@ def answer_evaluation_run(
                     }
 
                     if error is None:
-                        entry["checks"] = answer_check(question, answer, ranks)
+                        entry["checks"] = answer_check(
+                            question,
+                            answer,
+                            ranks,
+                            results=(evidence or {}).get("results"),
+                            today=today,
+                        )
 
                     answers.append(entry)
 
@@ -532,6 +550,19 @@ def run_summary(
             "answers_repeating_list_items": sum(
                 1 for entry in checked if entry["checks"]["repeats_list_item"]
             ),
+            **{
+                f"claims_{key}": sum(
+                    count if isinstance(count := entry["checks"]["sources"][name], int) else len(count)
+                    for entry in checked
+                    if "sources" in entry["checks"]
+                )
+                for key, name in (
+                    ("checked", "claims"),
+                    ("in_no_source", "unsupported"),
+                    ("wrong_source", "wrong_source"),
+                    ("uncited", "uncited"),
+                )
+            },
             "refusals": sum(1 for entry in checked if entry["checks"].get("refusal")),
             "inconsistent_questions": sorted(
                 question_id
@@ -673,6 +704,15 @@ def summary_lines(record: dict[str, Any]) -> list[str]:
             f" errors {totals['errors']},"
             f" median {totals['median_seconds']} s"
         )
+
+        # Not in records from before 2026-12-30.
+        if totals.get("claims_checked"):
+            lines.append(
+                f"  names, quotes and numbers {totals['claims_checked']}:"
+                f" in no source {totals['claims_in_no_source']},"
+                f" cited to the wrong source {totals['claims_wrong_source']},"
+                f" uncited {totals['claims_uncited']}"
+            )
 
         if totals["inconsistent_questions"]:
             lines.append(

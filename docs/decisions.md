@@ -2287,3 +2287,33 @@ stops it with `POST /queries/{id}/cancel` (`question_run.py`).
 - **Not chosen:** showing the answer word by word. Code still corrects the
   answer after the model has written it (safety, repeats, citations), so the
   reader would see text that is then taken back.
+
+## 2026-12-30 - Checkpoints: where an answer goes wrong
+
+"How about books written in the 21st century" was answered with seven titles
+that were in none of its sources, two with the wrong author, each with a
+source number. The logs told how the question was understood and what was
+searched, but not what the model had to go on, what it wrote itself, or
+whether its sources said so.
+
+- **Every answer the model writes from web sources is checked**
+  (`source_check.py`): are its names, quotes and numbers in the sources, and
+  in the source it cites? Code only, a few milliseconds, no model call.
+- **Each step is kept** (`checkpoints.py`): the exact source text, the
+  model's words, and the text after each correction, one file per answer in
+  `data/local_ai_search/checkpoints/`. `local-ai-search trace "<question>"`
+  shows one answer; `local-ai-search checks` adds up the last days and lists
+  the worst answers. A deleted file is no longer counted.
+- **A likely cause is named**: the page text (under half of the space for
+  sources was filled), the model, or our corrections. It is a guess.
+- **`eval-answers` counts the same**, next to the expected facts.
+- On 63 saved answers since 2026-12-26: 358 claims, 24 in no source (16 of
+  them in the books answer), 27 cited to the wrong source, 155 without a
+  citation.
+- **Nothing is changed in the answers yet.** What to do about a claim that
+  fails comes after better page text, so its effect can be measured.
+
+Limits: a real name used for the wrong thing passes. General knowledge
+missing from the sources ("Trojan War") is reported. Citation marks that
+`local_ai` removes as invalid are gone before the model's words are kept.
+Follow-up remarks and answers written by code are not checked.

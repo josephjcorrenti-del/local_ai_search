@@ -524,6 +524,11 @@ numbered sources the model was given. It then shows `local-search trace`
 for the search that saved that evidence, which can be an earlier search
 for a different question.
 
+It also shows the answer's checkpoints: how much text each source gave the
+model, which corrections changed its words, and the names, quotes and numbers
+that are in no source or are cited to the wrong one. `local-ai-search checks
+--days 7` adds these up over all answers and lists the worst.
+
 `local-search trace` shows the last web search for a question:
 
 * the words looked up in the local index and the question's topic groups

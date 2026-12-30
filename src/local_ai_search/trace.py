@@ -16,6 +16,7 @@ from typing import Any
 
 from local_ai_search.adapters import local_search
 from local_ai_search.adapters.local_search import LocalSearchAdapterError
+from local_ai_search.checkpoints import checkpoint_get, checkpoint_lines
 from local_ai_search import logging as run_log
 
 _SOURCE_TEXT = {
@@ -128,6 +129,11 @@ def trace_text(query: str) -> str:
     else:
         lines.extend(evidence_lines(event))
         search_query = (event.get("details") or {}).get("search_query") or query
+        # Not an older answer's: a stopped question has evidence but no answer.
+        record = checkpoint_get(query, not_before=event.get("ts"))
+
+        if record is not None:
+            lines.extend(["", *checkpoint_lines(record)])
 
     lines.append("")
 

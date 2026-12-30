@@ -482,6 +482,13 @@ def cmd_timings(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_checks(args: argparse.Namespace) -> int:
+    from local_ai_search.checkpoints import summary_lines
+
+    print("\n".join(summary_lines(days=args.days)))
+    return 0
+
+
 def cmd_eval_answers(args: argparse.Namespace) -> int:
     from local_ai_search import answer_evaluation as evaluation
 
@@ -642,6 +649,13 @@ def build_parser() -> argparse.ArgumentParser:
     timings_parser.add_argument("--days", type=float, default=7, help="Days to include (default: 7)")
     timings_parser.set_defaults(func=cmd_timings)
 
+    checks_parser = subparsers.add_parser(
+        "checks",
+        help="Show how well answers match their sources, and where they go wrong",
+    )
+    checks_parser.add_argument("--days", type=float, default=7, help="Days to include (default: 7)")
+    checks_parser.set_defaults(func=cmd_checks)
+
     trace_parser = subparsers.add_parser(
         "trace",
         help="Explain where the evidence for a question came from (reads the logs)",
@@ -689,6 +703,7 @@ def main() -> int:
         "eval-answers",
         "trace",
         "timings",
+        "checks",
         "local-ai",
         "local-search",
     }

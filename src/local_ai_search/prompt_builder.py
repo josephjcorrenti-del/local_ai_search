@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 from local_ai_search.adapters import local_ai
 from local_ai_search.answer_record import answer_record, fixed_answer_record
 from local_ai_search.answer_tidy import answer_tidy
+from local_ai_search.checkpoints import MODEL_STEP, Checkpoints
 from local_ai_search.config import EVIDENCE_LIMIT, EVIDENCE_MAX_CHARS
 from local_ai_search.conversation import REMARK_PROMPT, follow_up_notes
 from local_ai_search.evidence import load_evidence_from_local_search
@@ -525,6 +526,7 @@ def run_query(
         fixed_answer_record(session_name, asked or query, NO_SOURCES_ANSWER, evidence=evidence)
         return NO_SOURCES_ANSWER
 
+    typed = asked or query
     query = (evidence.get("web_retrieval") or {}).get("searched_for") or query
     web = evidence.get("artifact_type") not in _USER_EVIDENCE_TYPES
     day = weather_day(query, today or date.today()) if web else None
@@ -579,12 +581,14 @@ def run_query(
         **({"saved_prompt": asked} if asked is not None else {}),
         citation_ranks=citation_ranks,
     )
-    answer = answer_tidy(query, evidence.get("results", []), written) if web else written
+    steps = Checkpoints(typed, query, session_name)
+    answer = steps.step(MODEL_STEP, written)
 
     if web:
-        answer = hazard_answer(query, evidence.get("results", []), answer)
+        answer = steps.step("tidying", answer_tidy(query, evidence.get("results", []), answer))
+        answer = steps.step("safety", hazard_answer(query, evidence.get("results", []), answer))
 
-    answer = model_pictures_removed(answer)
+    answer = steps.step("made-up pictures", model_pictures_removed(answer))
 
     if lookup is not None:
         found = lookup.chosen(query, answer)
@@ -596,6 +600,7 @@ def run_query(
     # The evaluation has no conversation to go on with.
     if web and history != "exclude" and evidence.get("results"):
         last_sources_save(session_name, query, answer, evidence)
+        steps.save(evidence)
 
     return answer
 
