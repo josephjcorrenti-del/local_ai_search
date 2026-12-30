@@ -235,3 +235,22 @@ def test_burns_are_settled_by_a_time_at_or_below_the_temperature() -> None:
     assert burn_answer("will 136F burn paper?", BURNS) is None
     assert burn_answer("how do I treat a 136F burn on my hand?", BURNS) is None
     assert burn_answer("will that burn my skin?", BURNS) is None
+
+
+def test_another_unit_is_worked_out_by_code(model) -> None:
+    from local_ai_search.conversation import question_resolve
+
+    found = {**WEB, "results": [{**BURNS[0], "snippet": "Best at 136 degrees F."}]}
+    model.reply = "Best at 136 degrees F [1]."
+    prompt_builder.run_query("what temperature is coffee?", found, session_name="s")
+    model.reply = "Kelvin is used in science."
+
+    for asked in ("I use kelvin", "what is that in kelvin?"):
+        question, decision = question_resolve(asked, decide_intent(asked), "s")
+        assert (question, decision.route) == (asked, "conversation")
+
+    remark = {"artifact_type": "conversation", "results": []}
+    assert prompt_builder.run_query("I use kelvin", remark, session_name="s") == (
+        "The same with the temperatures in kelvin:\n\nBest at 136 degrees F (331 K) [1]."
+    )
+    assert remark["results"]

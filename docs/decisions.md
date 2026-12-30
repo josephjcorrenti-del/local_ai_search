@@ -2455,3 +2455,13 @@ the model wrote a training plan of its own, with nothing to tell the reader.
 With both corrections 432 saved answers keep 706 of 707 expected facts.
 
 Limit: one stray citation is enough to go without the notice.
+
+## 2026-12-30 - "I use kelvin" converts the last answer
+
+It was taken for a remark, and the model replied that kelvin is useful in
+science. A message that only names a unit of temperature ("I use kelvin",
+"what is that in celsius?") now gets the last answer again with that unit
+behind each temperature, worked out by code in 0.1 s (`temperatures.py`).
+
+Limits: temperatures only, since how many grams a cup is depends on what is in
+it; and the choice is not remembered for the next answer.

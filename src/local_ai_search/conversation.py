@@ -19,6 +19,7 @@ from local_ai_search.intent_gate import IntentDecision, decide_intent
 from local_ai_search.logging import log_event
 from local_ai_search.remarks import last_sources_get
 from local_ai_search.safety import temperature_named
+from local_ai_search.temperatures import temperatures_answer
 
 FOLLOW_UP_NOTE = (
     "This question continues the conversation above, which shows what it is "
@@ -71,10 +72,17 @@ def question_resolve(
     session or the user, and are answered as written. A failure here must not
     cost the user an answer.
     """
-    if decision.route != "retrieve":
+    if decision.route not in ("retrieve", "conversation"):
         return query, decision
 
     last = last_sources_get(session_name)
+
+    if last and temperatures_answer(query, str(last["answer"])):
+        return query, IntentDecision("conversation", "asks for another unit of temperature")
+
+    if decision.route != "retrieve":
+        return query, decision
+
     named = temperature_named(query, str(last["answer"])) if last else None
 
     if named is not None:

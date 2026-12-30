@@ -40,6 +40,7 @@ from local_ai_search.safety import (
     is_reassured,
     sources_say_safe,
 )
+from local_ai_search.temperatures import temperatures_answer
 from local_ai_search.source_conflicts import conflict_notes
 from local_ai_search.source_figures import figure_notes
 from local_ai_search.source_dates import (
@@ -418,6 +419,14 @@ def _remark_answer(
 
         if last and last.get("web_retrieval"):
             shown["web_retrieval"] = last["web_retrieval"]
+
+    converted = temperatures_answer(remark, str(last["answer"])) if last else None
+
+    if converted is not None:
+        sources_shown()
+        fixed_answer_record(session_name, remark, converted, evidence=shown)
+        last_sources_save(session_name, question, converted, shown)
+        return converted
 
     if unsafe and is_reassured(remark):
         sources_shown()
