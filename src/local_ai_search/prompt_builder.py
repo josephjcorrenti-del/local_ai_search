@@ -20,7 +20,7 @@ from local_ai_search.pictures import (
     pictures_answer,
 )
 from local_ai_search.intent_gate import is_closing
-from local_ai_search.recipe_answer import one_recipe, recipe_answer, recipe_notes
+from local_ai_search.recipe_answer import recipe_answer
 from local_ai_search.remarks import (
     CLOSING_PROMPT,
     conclusion_question,
@@ -364,7 +364,6 @@ def build_prompt(
     if web:
         parts.extend(conflict_notes(query, results))
         parts.extend(figure_notes(query, results))
-        parts.extend(recipe_notes(query, results))
 
         if is_hazard(query) and not sources_say_safe(results):
             parts.append(SAFETY_NOTE)
@@ -555,9 +554,6 @@ def run_query(
             last_sources_save(session_name, query, settled, evidence)
 
         return settled
-
-    if web:
-        evidence = {**evidence, "results": one_recipe(query, evidence.get("results") or [])}
 
     orchestrator_context = build_prompt(
         query,

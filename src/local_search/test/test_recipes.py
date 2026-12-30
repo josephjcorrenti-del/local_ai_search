@@ -3,7 +3,7 @@ import json
 import pytest
 
 from local_search.provider_contract import SearchProviderResult
-from local_search.recipes import dish_words, is_for_dish, recipe_add, recipe_get
+from local_search.recipes import dish_words, is_for_dish, recipe_add, recipe_get, recipe_query
 from local_search.web_page import FetchedResource, WebFetchError
 
 QUESTION = "how do i make chocolate chip cookies?"
@@ -69,10 +69,53 @@ def test_incomplete_long_or_other_recipes_are_not_used(change):
     assert recipe_add(QUESTION, results, fetcher=fetcher) == results
 
 
+def test_the_plainest_kind_goes_first():
+    pages = {
+        "https://a.test/": page({**DATA, "name": "Banana Bread"}),
+        "https://b.test/": page({**DATA, "name": "Soft White Bread Recipe"}),
+    }
+    results = [result(url, "Bread recipe") for url in pages]
+    added = recipe_add("how do i bake bread?", results, fetcher=fetcher_for(pages))
+    assert [item.url for item in added] == ["https://b.test/", "https://a.test/"]
+
+
+def test_without_a_recipe_one_more_search_is_made():
+    asked = []
+    results = [result(f"https://{name}.test/") for name in "abc"]
+
+    def search(words):
+        asked.append(words)
+        return [result("https://d.test/"), result("https://e.test/")]
+
+    added = recipe_add(QUESTION, results, search=search, fetcher=fetcher_for({"https://e.test/": page()}))
+    assert asked == ["chocolate chip cookies recipe"]
+    assert [item.url for item in added] == ["https://e.test/", "https://a.test/", "https://b.test/"]
+    assert recipe_add(QUESTION, results, search=search, fetcher=fetcher_for({})) == tuple(results)
+    # A page with one, or too little about food: no other search.
+    asked.clear()
+    recipe_add(QUESTION, results, search=search, fetcher=fetcher_for({"https://a.test/": page()}))
+    recipe_add(QUESTION, results[:1], search=search, fetcher=fetcher_for({}))
+    assert asked == []
+
+
+def test_the_other_search_has_other_words():
+    assert recipe_query("how do i bake bread?") == "bread recipe"
+    assert recipe_query("bread recipe") == "homemade bread recipe"
+
+
 def test_steps_written_as_one_text_are_split():
     recipe = recipe_get(page({**DATA, "recipeInstructions": "<ol><li>Mix.</li><li>Bake.</li></ol>"}))
     assert recipe.steps == ("Mix.", "Bake.")
     assert recipe_get('<script type="application/ld+json">{broken</script>') is None
+
+
+def test_different_methods_keep_their_names():
+    ways = [
+        {"@type": "HowToSection", "name": "STOVE:", "itemListElement": ["Simmer.", "Rest."]},
+        {"@type": "HowToSection", "name": "OVEN", "itemListElement": [{"text": "Bake."}]},
+    ]
+    recipe = recipe_get(page({**DATA, "recipeInstructions": ways}))
+    assert recipe.steps == ("STOVE: Simmer.", "Rest.", "OVEN: Bake.")
 
 
 def test_the_short_version_and_stray_marks_are_left_out():

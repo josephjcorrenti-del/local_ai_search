@@ -52,25 +52,30 @@ def web_search_run(
             for provider in providers
         ]
 
-    result = retrieve(
-        query,
-        providers,
-        limit=limit,
-        min_results=settings.min_results,
-        max_per_site=settings.max_results_per_site,
-        demoted_domains=settings.demoted_domains,
-        freshness_critical=freshness_critical,
-        result_filter=result_filter_build(config_path),
-        balance_paid=settings.balance_paid,
-        wiki_rules=wiki_rules_build(config_path),
-        budget=budget,
-        enough_after_paid=settings.enough_after_paid,
-    )
+    def search(words: str) -> RetrievalResult:
+        return retrieve(
+            words,
+            providers,
+            limit=limit,
+            min_results=settings.min_results,
+            max_per_site=settings.max_results_per_site,
+            demoted_domains=settings.demoted_domains,
+            freshness_critical=freshness_critical,
+            result_filter=result_filter_build(config_path),
+            balance_paid=settings.balance_paid,
+            wiki_rules=wiki_rules_build(config_path),
+            budget=budget,
+            enough_after_paid=settings.enough_after_paid,
+        )
+
+    result = search(query)
 
     if network_disabled():
         return result
 
-    results = recipe_add(query, ranked_lists_add(query, result.results))
+    results = recipe_add(
+        query, ranked_lists_add(query, result.results), search=lambda words: search(words).results
+    )
 
     if results == result.results:
         return result

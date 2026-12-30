@@ -117,7 +117,8 @@ says it next to the question:
   figures, each source's sentence is quoted next to the question.
 * **Recipes** (`local_search/recipes.py`, `local_ai_search/recipe_answer.py`):
   "how do i make X" is answered by code with one page's whole recipe, from the
-  data most recipe pages carry; else the model gets the fullest source only.
+  data most recipe pages carry. When none has one, "X recipe" is searched too
+  (paid); then the fullest source is quoted. The model writes no recipe.
 * **"Before or after", "should i ... X or Y"**: one sentence by the model, then
   the sentences of up to three sources that answer it, quoted by code.
 * **Weather for one day**: only sources giving that day's date are used;

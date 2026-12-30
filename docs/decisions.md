@@ -2404,3 +2404,19 @@ the cookie recipe, got a page on three kinds of cookies and no answer.
 
 Limits: when fewer than two sources answer the choice directly, the model
 answers as before ("should i use butter or oil?").
+
+## 2026-12-30 - No recipe is written by the model
+
+"How do i bake bread?" was blended from five pages of general advice, with no
+yeast. With one source only, the rule from this morning, the model added "1
+packet of active dry yeast [5]" to a page that has none. Changed:
+
+- **One more search when no page has a whole recipe**, for "bread recipe".
+  Bread: a complete recipe in 5 s. It is a paid search, only in this case.
+- **All five pages are read**, not four: rice had its recipe on the fifth.
+- **The plainest kind of the dish goes first**: white bread before banana bread.
+- **Still none: code quotes the fullest source** and says that parts may be
+  missing. This replaces "the model gets one source only".
+- **Names of sections are kept**: stove, oven and microwave were one method.
+
+The model still answers when no source tells how to make it.
