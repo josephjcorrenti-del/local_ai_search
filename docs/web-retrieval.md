@@ -115,6 +115,9 @@ says it next to the question:
   the question, as finished lines with source numbers. `answer_tidy.py` then merges repeated list items and
   removes claims of a consensus. For "how many" questions whose sites give different
   figures, each source's sentence is quoted next to the question.
+* **Recipes** (`local_search/recipes.py`, `local_ai_search/recipe_answer.py`):
+  "how do i make X" is answered by code with one page's whole recipe, from the
+  data most recipe pages carry; else the model gets the fullest source only.
 * **Weather for one day**: only sources giving that day's date are used;
   without one, the app says so and points to a weather service.
 * **Questions about now** ("latest", "current", "price", "today"): sources

@@ -2353,3 +2353,24 @@ headings on a page that announces no number are not read as a list. A table
 about something near the question can be taken (mountains of the solar
 system). A question answered from evidence saved in the last 24 hours gets
 the list only after that.
+
+## 2026-12-30 - One whole recipe, copied by code
+
+"How do i make chocolate chip cookies?" took 33 s and gave a recipe mixed from
+three sources, with butter and sugar in the steps but not among the
+ingredients. Two of its sources had a complete recipe.
+
+- **Most recipe pages carry the recipe as data** (schema.org Recipe): name,
+  ingredients with amounts, steps. For "how do i make/bake/cook X" and "X
+  recipe", up to four pages are read at once and the first one with a whole
+  recipe for that dish goes first (`local_search/recipes.py`). "Homemade Chili
+  Seasoning" is no recipe for chili.
+- **Code writes the answer** (`recipe_answer.py`), as the page has it, with the
+  site named and the other recipes listed. The model is not asked: nothing
+  can be mixed or left out, and the cookies took 2.8 s.
+- **Without such a page the model gets one source only**, the one with the most
+  amounts. Told not to mix recipes, it still made pancakes from three.
+
+Limits: sites that refuse programs (allrecipes.com, seriouseats.com) cannot be
+read. "Note 1" in a recipe points to its page. A wish the recipe's name does
+not mention ("without eggs") goes to the model.

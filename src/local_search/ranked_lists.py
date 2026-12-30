@@ -294,7 +294,7 @@ def page_list(html_text: str, query: str, title: str = "") -> str | None:
     return f"[{LIST_LABEL if ranked else UNRANKED_LABEL}: {'; '.join(rows)}]"
 
 
-def _page_read(url: str, fetcher: Fetcher) -> str | None:
+def page_read(url: str, fetcher: Fetcher) -> str | None:
     def fetch(address: str, media_types: frozenset[str]) -> str:
         return fetcher(
             address,
@@ -331,7 +331,7 @@ def ranked_lists_add(
         return tuple(results)
 
     with ThreadPoolExecutor(MAX_PAGES) as pool:
-        texts = list(pool.map(lambda item: _page_read(item.url, fetcher or web_resource_fetch), pages))
+        texts = list(pool.map(lambda item: page_read(item.url, fetcher or web_resource_fetch), pages))
 
     found: dict[str, str] = {}
 

@@ -14,6 +14,7 @@ from local_search.provider_config import (
 )
 from local_search.paths import WEB_ARTIFACTS_DIR
 from local_search.ranked_lists import ranked_lists_add
+from local_search.recipes import recipe_add
 from local_search.retrieval_chain import (
     RetrievalResult,
     combined_persist,
@@ -69,12 +70,13 @@ def web_search_run(
     if network_disabled():
         return result
 
-    results = ranked_lists_add(query, result.results)
+    results = recipe_add(query, ranked_lists_add(query, result.results))
 
     if results == result.results:
         return result
 
-    # Saved anew, so the evidence and its 24-hour cache have the lists.
+    # Saved anew, so the evidence and its 24-hour cache have the lists
+    # and the recipe.
     return combined_persist(
         replace(result, results=results, artifact_path=None), artifact_dir=WEB_ARTIFACTS_DIR
     )
