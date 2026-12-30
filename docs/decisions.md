@@ -2502,3 +2502,15 @@ is the source's figure for electrical and electronics engineers.
 
 Still not seen: a statement without a number said of the wrong thing ("the
 Military Merit Cross was awarded without regard to rank").
+
+## 2026-12-30 - One citation does not make an answer
+
+The second try at "what if i would like to run on my hands?" cited [1] once in
+nine sentences, and so got no notice.
+
+- **An answer with little of it in its sources opens with a notice**: four
+  statements or more, and under a quarter of them with a name, a number or 40%
+  of their words in any one source. Citations do not count.
+- Counting citations instead marked good answers on TCP and Python: they
+  paraphrase, and cite once per heading. By words, 1 of 1,092 saved answers is
+  marked wrongly, and both hands answers are caught.

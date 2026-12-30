@@ -120,3 +120,23 @@ def test_the_figure_of_another_row_is_removed(sentence, stays):
     )}]
     answer = f"Pay varies. {sentence}"
     assert answer_repaired("how much do they make?", table, answer, today=DAY) == (answer if stays else "Pay varies.")
+
+
+def test_one_stray_citation_does_not_hide_an_answer_from_memory():
+    from local_ai_search.answer_repair import MOSTLY_OWN_NOTE, uncited_answer_marked
+
+    hands = [{"rank": 1, "title": "run hands", "snippet": "Run hands is slang for a fist fight between two people."}]
+    own = (
+        "This needs strong shoulders, flexible wrists and patience.\n"
+        "- Begin with short periods near a padded wall.\n"
+        "- Increase the distance slowly every single week.\n"
+        "- Rest whenever your elbows or shoulders hurt badly.\n"
+        "It is described in [1]."
+    )
+    question = "what if i would like to run on my hands?"
+    assert uncited_answer_marked(question, hands, own, today=DAY) == f"{MOSTLY_OWN_NOTE}\n\n{own}"
+    # The same words with a source that has them, and an answer too short to judge.
+    backed = [{"rank": 1, "title": "Handstands", "snippet": own}]
+    assert uncited_answer_marked(question, backed, own, today=DAY) == own
+    short = "This needs strong shoulders, flexible wrists and patience [1]."
+    assert uncited_answer_marked(question, hands, short, today=DAY) == short

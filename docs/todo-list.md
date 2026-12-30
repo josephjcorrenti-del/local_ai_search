@@ -21,8 +21,8 @@ for questions that ask for one, whole recipes, amounts in the check, and direct
 answers to a choice, corrected source numbers, made-up figures removed, and a
 notice on answers that cite nothing (all done). Next: a list written inside a
 page's text (seven running shoes, one named); names in lists that no source has;
-a right number said of the wrong thing ("engineers in general" with the figure
-for electrical and electronics engineers).
+a statement without a number said of the wrong thing ("the Military Merit Cross
+was awarded without regard to rank", said of the Iron Cross).
 
 Tabled 2026-12-28: validation. That is confirming the six new evaluation
 questions, and checking answers against the sources they cite. Example to

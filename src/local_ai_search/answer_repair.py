@@ -320,12 +320,18 @@ def _without_empty_parts(lines: list[str | None]) -> str:
 UNCITED_NOTE = (
     "None of the pages I found backs this up directly, so take it as the model's own knowledge:"
 )
+MOSTLY_OWN_NOTE = "Little of this is in the pages I found, so take it as the model's own knowledge:"
 _SAYS_SO = re.compile(
     r"\b(?:sources?|pages?|results?|evidence)\b[^.]{0,60}\b(?:not|n't|no|none|unrelated|irrelevant)\b"
     r"|\b(?:not|none|no)\b[^.]{0,40}\b(?:sources?|pages?)\b",
     re.IGNORECASE,
 )
 _MIN_SHARED = 3
+# Measured on 149 saved answers of four statements or more: none of them falls
+# below a quarter, and an invented one had 1 of 15.
+_MIN_STATEMENTS = 4
+_BACKED_WORDS = 0.4
+_BACKED_SHARE = 0.25
 
 
 def _content(text: str) -> set[str]:
@@ -357,6 +363,42 @@ def _source_of(sentence: str, question: str, sources: _Sources, said: dict[int, 
     return None
 
 
+def mostly_own(question: str, results: list[dict[str, Any]], answer: str, today: date) -> bool:
+    """True when few of the answer's statements have their words in any one source.
+
+    Citations do not count: "running hands, as described in [1]" was the only
+    one in nine sentences on how to run on your hands.
+    """
+    sources = _Sources(question, results, today)
+    words_of = [_content(source_text(result)) for result in results]
+    asked = _content(question)
+    statements = backed = 0
+    code = False
+
+    for line in answer.split("\n"):
+        if line.lstrip().startswith("```"):
+            code = not code
+
+        if code or not line.strip() or line.lstrip().startswith(("|", "```")) or is_heading(line):
+            continue
+
+        if line.rstrip("* ").endswith(":"):
+            continue
+
+        for sentence in SENTENCE_END.split(line):
+            words = _content(CITED.sub(" ", sentence)) - asked
+
+            if len(words) < _MIN_STATEMENTS:
+                continue
+
+            statements += 1
+            backed += bool(sources.found_in(sentence)) or any(
+                len(words & said) >= _BACKED_WORDS * len(words) for said in words_of
+            )
+
+    return statements >= _MIN_STATEMENTS and backed < _BACKED_SHARE * statements
+
+
 def uncited_answer_marked(
     question: str, results: list[dict[str, Any]], answer: str, *, today: date | None = None
 ) -> str:
@@ -366,8 +408,12 @@ def uncited_answer_marked(
     word; the model wrote a training plan of its own, and nothing told the
     reader (2026-12-30).
     """
-    if not results or not answer.strip() or CITED.search(answer):
+    if not results or not answer.strip():
         return answer
+
+    if CITED.search(answer):
+        own = not _SAYS_SO.search(answer) and mostly_own(question, results, answer, today or date.today())
+        return f"{MOSTLY_OWN_NOTE}\n\n{answer}" if own else answer
 
     sources = _Sources(question, results, today or date.today())
     said = {
