@@ -16,8 +16,11 @@ The short list, reviewed 2026-12-28. Details are in the sections below.
 4. About 2026-12-30: review the paid search rate, Exa and Tavily together (fast mode
    pays for nearly every new question).
 
-Accuracy, started 2026-12-30: checkpoints for every answer (done), the lists
-on pages for questions that ask for one (done), then acting on the check:
+Accuracy, started 2026-12-30: checkpoints for every answer, the lists on pages
+for questions that ask for one, whole recipes, amounts in the check, and direct
+answers to a choice (all done). Next, an answer that cites none of its sources
+should say so ("what if i would like to run on my hands?"); a list written
+inside a page's text (seven running shoes, one named); then acting on the check:
 move a citation to the source that has the claim, drop list items found in no
 source.
 

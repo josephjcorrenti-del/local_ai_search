@@ -2387,3 +2387,20 @@ fraction, and nothing looked for what was not there. Now also reported:
   my hands?" found a rock band and a slang word, and was answered from memory
 
 An amount cited to two sources passes when one of them has it.
+
+## 2026-12-30 - A choice gets one sentence and the sources' words
+
+"Do i chill the dough before or after put in on the baking sheet?", asked after
+the cookie recipe, got a page on three kinds of cookies and no answer.
+
+- **The model writes one sentence, code adds the sources' own** (`choice_quotes`
+  and `choice_answered` in `source_conflicts.py`): for "before or after", and
+  for "should i ... X or Y", when two sources or more have a sentence with
+  nearly all that was asked. Told to choose first, the model did in every try,
+  but its explanation turned the advice around in one of four.
+- **"The dough" is known from the last answer** (`followup.py`): a question that
+  says "the X" and shares most of its words with the last answer gets that
+  answer's subject. Of 561 saved questions, only this one matches.
+
+Limits: when fewer than two sources answer the choice directly, the model
+answers as before ("should i use butter or oil?").

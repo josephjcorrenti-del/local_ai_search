@@ -16,7 +16,14 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from local_ai_search.source_conflicts import is_opinion, list_lines, list_names, opinion_said
+from local_ai_search.source_conflicts import (
+    choice_answered,
+    choice_quotes,
+    is_opinion,
+    list_lines,
+    list_names,
+    opinion_said,
+)
 
 _BULLET = re.compile(r"^(\s*)[-*\u2022]\s+(.*\S)\s*$")
 _CITATION = re.compile(r"\[\d+\]")
@@ -179,6 +186,8 @@ def answer_tidy(query: str, results: list[dict[str, Any]], answer: str) -> str:
 
         if missing and tidy.strip():
             tidy = "\n".join([tidy.rstrip(), "", "Also in the sources:", "", *missing])
+    elif choice_quotes(query, results):
+        return choice_answered(query, results, tidy)
     elif list_names(results):
         tidy = remark_after_list_removed(tidy)
 

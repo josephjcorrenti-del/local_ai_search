@@ -130,3 +130,35 @@ def test_a_list_question_gets_the_names_as_lines_of_an_answer():
     note, *names = conflict_notes("how about books written in 2000", results)
     assert "Answer with a list of all the names" in note
     assert names == ["- Book 1, Ann [1][3]", *(f"- Book {n}, Ann [1]" for n in range(2, 6)), "- Gilead [3]"]
+
+
+CHILL = "do i chill the dough before or after put in on the baking sheet? (about: cookies)"
+CHILLING = [
+    {"rank": 1, "url": "", "snippet": "Dough is mixed. Chilling gives flavor before anything else."},
+    {"rank": 2, "url": "", "snippet": "- For cookies: scoop the balls first. Place them on a baking sheet, then chill the dough."},
+    {"rank": 3, "url": "", "snippet": "You can chill the dough before scooping or after placing it on the baking sheet. Enjoy."},
+]
+
+
+def test_a_choice_is_answered_in_one_sentence_with_the_sources_own_words():
+    from local_ai_search.answer_tidy import answer_tidy
+    from local_ai_search.source_conflicts import choice_quotes, conflict_notes
+
+    assert choice_quotes(CHILL, CHILLING) == [
+        (3, "You can chill the dough before scooping or after placing it on the baking sheet."),
+        (2, "For cookies: scoop the balls first. Place them on a baking sheet, then chill the dough."),
+    ]
+    assert "Answer in one sentence" in conflict_notes(CHILL, CHILLING)[0]
+    assert answer_tidy(CHILL, CHILLING, "Either works [3]. But never chill it.") == (
+        "Either works [3].\n\nWhat the sources say:\n\n"
+        '- "You can chill the dough before scooping or after placing it on the baking sheet." [3]\n'
+        '- "For cookies: scoop the balls first. Place them on a baking sheet, then chill the dough." [2]'
+    )
+
+
+def test_other_questions_offer_no_choice():
+    from local_ai_search.source_conflicts import choice_quotes
+
+    assert choice_quotes(CHILL, CHILLING[:2]) == []
+    for question in ("how do i chill the dough on a baking sheet?", "can dogs eat dough or baking sheets?"):
+        assert choice_quotes(question, CHILLING) == []

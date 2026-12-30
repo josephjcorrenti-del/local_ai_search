@@ -213,14 +213,36 @@ def _points_back(question: str) -> bool:
     return possessive is not None and not _topic_words(question[: possessive.start()])
 
 
-def subject_added(question: str, earlier: str) -> str:
+_THE_NOUN = re.compile(r"\bthe ([a-z]+)", re.IGNORECASE)
+
+
+def _of_last_answer(question: str, earlier: str, answer: str) -> bool:
+    """True when the question is about something that the last answer named.
+
+    "do i chill the dough before or after put in on the baking sheet?", after
+    how to make chocolate chip cookies. "The dough" must be in that answer,
+    with most other words of the question. "How far is the moon?" is not.
+    """
+    said = set(_topic_words(answer))
+    asked = list(dict.fromkeys(_topic_words(question)))
+    known = [word for word in asked if _has(word, said)]
+    return (
+        any(word_normalize(noun.lower()) in said for noun in _THE_NOUN.findall(question))
+        and len(known) >= 3
+        and 3 * len(known) >= 2 * len(asked)
+        # It names the subject itself.
+        and not set(asked) & set(_topic_words(earlier))
+    )
+
+
+def subject_added(question: str, earlier: str, answer: str = "") -> str:
     """The question with the last topic behind it, when it points back to one.
 
     For questions the model left as they were: "how might that look to
     someone who lives in a 3d world?", after "what is the 4th dimension?", was
     searched as written and answered about depth perception (2026-12-29).
     """
-    if not _points_back(question):
+    if not _points_back(question) and not _of_last_answer(question, earlier, answer):
         return question
 
     # That question may carry its own topic: "row base abacus" was made from
@@ -252,6 +274,12 @@ _PICTURES_OF_IT = re.compile(
 _PICTURE_WORDS = frozenset(
     {"picture", "pictures", "photo", "photos", "photograph", "photographs", "image", "images", "pic", "pics"}
 )
+
+
+def _last_answer(session_name: str | None) -> str:
+    """The whole last answer; the model sees only its start."""
+    messages = session_load(session_name)["messages"][-1:]
+    return str(messages[0].get("content") or "") if messages and messages[0].get("role") == "assistant" else ""
 
 
 def _last_pictured(session_name: str | None) -> str | None:
@@ -336,7 +364,7 @@ def followup_resolve(
     )
 
     if resolved == question:
-        resolved = subject_added(question, questions[-1])
+        resolved = subject_added(question, questions[-1], _last_answer(session_name))
         reason = reason if resolved == question else f"subject_added_after_{reason}"
 
     log_event(

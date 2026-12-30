@@ -186,3 +186,22 @@ def test_the_names_may_replace_the_noun_of_either_phone() -> None:
 def test_a_topic_is_passed_on_without_the_words_of_the_question_before() -> None:
     earlier = "mine has 2 and 5 on a row. is that base ? (about: abacus)"
     assert followup.subject_added("is that base 16?", earlier) == "is that base 16? (about: abacus)"
+
+
+COOKIES = "Mix the dough. Chilling the dough for 2 hours helps. Drop balls onto a baking sheet and bake."
+
+
+@pytest.mark.parametrize(
+    ("question", "belongs"),
+    [
+        ("do i chill the dough before or after put in on the baking sheet?", True),
+        # Names its subject, or something the answer did not.
+        ("do i chill the chocolate dough on the baking sheet?", False),
+        ("how far is the moon?", False),
+        ("who baked the longest bread on a sheet?", False),
+        ("can dough go on a baking sheet if chilled?", False),
+    ],
+)
+def test_a_question_about_the_last_answer_gets_its_subject(question, belongs):
+    added = followup.subject_added(question, "how do i make chocolate chip cookies?", COOKIES)
+    assert added == (f"{question} (about: chocolate chip cookies)" if belongs else question)

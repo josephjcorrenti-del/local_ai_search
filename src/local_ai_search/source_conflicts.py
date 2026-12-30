@@ -70,11 +70,11 @@ _SENTENCE_END = r"(?<=[.!?])(?<!\b[A-Z]\.)\s+|\n+|\[\.\.\.\]"
 _QUOTE_CHARS = 220
 
 
-def _quote(sentence: str) -> str:
-    if len(sentence) <= _QUOTE_CHARS:
+def _quote(sentence: str, limit: int = _QUOTE_CHARS) -> str:
+    if len(sentence) <= limit:
         return sentence
 
-    return sentence[:_QUOTE_CHARS].rsplit(" ", 1)[0] + " ..."
+    return sentence[:limit].rsplit(" ", 1)[0] + " ..."
 
 
 def _site(result: dict[str, Any]) -> str:
@@ -277,6 +277,89 @@ def _text(result: dict[str, Any]) -> str:
     return f"{result.get('title') or ''}\n{result.get('snippet') or ''}"
 
 
+# "Do I chill the dough before or after ...", "should I use butter or oil". Not
+# "can dogs eat grapes or raisins", which offers no choice.
+_EITHER_OR = re.compile(
+    r"\b(before or after|after or before)\b"
+    r"|^\W*(?:(?:so|ok|okay|and|but)[, ]+)*(?:do|should|shall|must)\s+(?:i|we|you)\b"
+    r".*\b(\w+ or (?!not\b|so\b|more\b|less\b)\w+)\b",
+    re.IGNORECASE | re.DOTALL,
+)
+_CHOICE_CHARS = 350
+_CHOICE_QUOTES = 3
+
+
+def choice_quotes(query: str, results: list[dict[str, Any]]) -> list[tuple[int, str]]:
+    """(source number, its words) on the choice that a question offers.
+
+    One sentence of each source, with nearly all that was asked about; the
+    fullest first. Fewer than two say too little to go by.
+    """
+    match = _EITHER_OR.search(query)
+
+    if match is None:
+        return []
+
+    words = set((match.group(1) or match.group(2)).lower().split()) - {"or"}
+    # "(about: chocolate chip cookies)" was added to a follow-up.
+    topic = {
+        word
+        for word in _words(query.split("(about:")[0])
+        - {_stem(word) for word in _COMMON_WORDS | words | {"put", "should", "be"}}
+        if len(word) > 2
+    }
+    quotes: list[tuple[tuple[int, int], int, str]] = []
+
+    for result in results:
+        text = str(result.get("snippet") or "")
+        sentences = [
+            " ".join(item.split()).lstrip("-#* ") for item in re.split(_SENTENCE_END, text)
+        ]
+        scores = [
+            (
+                # "chilling" is there for "chill".
+                sum(any(word.startswith(own) for word in _words(item)) for own in topic),
+                len(words & set(re.findall(r"\w+", item.lower()))),
+            )
+            for item in sentences
+        ]
+        best = max(range(len(sentences)), key=scores.__getitem__)
+
+        # Others are about something near what was asked.
+        if scores[best][0] < max(2, len(topic) - 1) or sentences[best].endswith("?"):
+            continue
+
+        sentence = sentences[best]
+
+        # "Place them on a baking sheet ...": of what, the sentence before tells.
+        if best and re.match(r"(?:\w+ )?(?:them|it|these|this|they)\b", sentence, re.IGNORECASE):
+            sentence = f"{sentences[best - 1]} {sentence}"
+
+        quotes.append((scores[best], int(result["rank"]), _quote(sentence, _CHOICE_CHARS)))
+
+    quotes.sort(key=lambda item: item[0], reverse=True)
+    return [(rank, sentence) for _, rank, sentence in quotes[:_CHOICE_QUOTES]] if len(quotes) > 1 else []
+
+
+def choice_answered(query: str, results: list[dict[str, Any]], answer: str) -> str:
+    """The answer's first sentence, with the sources' own words below it.
+
+    "Do i chill the dough before or after put in on the baking sheet?" got a
+    page on three kinds of cookies and no answer. Told to choose first, the
+    model did, but then turned the advice around in one of four tries
+    (2026-12-30).
+    """
+    quotes = choice_quotes(query, results)
+    first = re.split(_SENTENCE_END, answer.strip())[0].strip()
+
+    if not quotes or not first:
+        return answer
+
+    return "\n".join(
+        [first, "", "What the sources say:", "", *(f'- "{sentence}" [{rank}]' for rank, sentence in quotes)]
+    )
+
+
 def conflict_notes(query: str, results: list[dict[str, Any]]) -> list[str]:
     """What the model must know about disagreement, placed next to the question."""
     if is_opinion(query, results):
@@ -290,6 +373,15 @@ def conflict_notes(query: str, results: list[dict[str, Any]]) -> list[str]:
                 if (lists := list_lines(results))
                 else []
             ),
+        ]
+
+    quotes = choice_quotes(query, results)
+
+    if quotes:
+        return [
+            "The question offers a choice. Answer in one sentence: choose, or say that both or neither "
+            "will do, and give the reason. Go by these sentences of the sources:",
+            *(f'- [{rank}] says: "{sentence}"' for rank, sentence in quotes),
         ]
 
     # "What are some popular Skyrim mods?": popularity is no matter of taste.
