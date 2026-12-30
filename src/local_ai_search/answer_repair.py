@@ -84,6 +84,7 @@ class _Sources:
         self.texts = {rank: SourceText(text) for rank, text in texts.items()}
         self.calculates = len(_FIGURE.findall(question)) > 1
         self.how_to = bool(_HOW_TO.search(question))
+        self.labels = [_labels(text) for text in texts.values()]
         self.figures = _figures("\n".join([given, *texts.values()]))
 
     def found_in(self, sentence: str) -> list[set[int]]:
@@ -92,10 +93,33 @@ class _Sources:
 
         for kind, claim in claims_get(CITED.sub(" ", sentence)):
             if not self.given.has(kind, claim):
-                ranks = {rank for rank, text in self.texts.items() if text.has(kind, claim)}
+                ranks = {rank for rank, text in self.texts.items() if text.has(kind, claim, whole=True)}
+                ranks = ranks or {rank for rank, text in self.texts.items() if text.has(kind, claim)}
                 found.extend([ranks] if ranks else [])
 
         return found
+
+    def swapped(self, sentence: str) -> bool:
+        """True when it gives one thing the figure of another in the same table.
+
+        "Engineers in general (excluding electrical or electronics) earn $125,040":
+        that is the row of electrical and electronics engineers, and the row
+        "Engineers" has $108,620.
+        """
+        text = CITED.sub(" ", sentence)
+        numbers = {float(number.replace(",", "")) for number, _ in _FIGURE.findall(text)}
+        about = _named(_LEFT_OUT.sub(" ", text))
+
+        for labels in self.labels:
+            for value in numbers:
+                own = [words for words, number in labels if number == value]
+                # The row of what the sentence is about, with another figure.
+                right = [words for words, number in labels if number not in numbers and words <= about]
+
+                if own and right and all(2 * len(words & about) < len(words) for words in own):
+                    return True
+
+        return False
 
     def made_up(self, sentence: str) -> bool:
         """True when the sentence has a number that is in no source."""
@@ -113,6 +137,36 @@ class _Sources:
             )
             for kind, claim in claims_get(text)
         )
+
+
+# "Electrical engineers : $120,630", also in one line with others, and "| Teen | 8 |".
+_LABELED = re.compile(
+    r"(?<![A-Za-z])([A-Z][A-Za-z][A-Za-z ,&'\u2019/-]{1,70}?)\s*(?:\([^()]*\)\s*)?[:|]\s*[$\u00a3\u20ac]?"
+    r"(\d[\d,]*(?:\.\d+)?)(?![\d%]|\s*(?:-|\u2013|to)\s*\d)"
+)
+_LEFT_OUT = re.compile(
+    r"\((?:excluding|except|not|other than)\b[^)]*\)|\b(?:excluding|except(?: for)?|other than)\b[^,.;]*",
+    re.IGNORECASE,
+)
+# What a figure is, not whose.
+_NO_NAME = frozenset(
+    word_normalize(word)
+    for word in "median average mean total number annual yearly monthly hourly pay wage wages salary salaries cost "
+    "price year month hour day rate amount published updated date time jobs rank page step note source".split()
+)
+
+
+def _named(text: str) -> set[str]:
+    return {word for word in _content(text) if word not in _NO_NAME and not word[0].isdigit()}
+
+
+def _labels(text: str) -> list[tuple[set[str], float]]:
+    """Whose figure each one of a table or list is."""
+    return [
+        (words, float(number.replace(",", "")))
+        for label, number in _LABELED.findall(text)
+        if (words := _named(label))
+    ]
 
 
 def _is_measured(text: str, number: str) -> bool:
@@ -155,6 +209,12 @@ def _recited(part: str, sources: _Sources) -> str:
 
     if not cited or not wrong:
         return part
+
+    all_of_it = set.intersection(*found)
+
+    # One source has the whole statement.
+    if len(all_of_it) == 1:
+        return _GROUPS.sub(f"[{all_of_it.pop()}]", part, count=1)
 
     kept = [rank for rank in cited if any(rank in ranks for ranks in found)]
     only = sorted({rank for ranks in wrong if len(ranks) == 1 for rank in ranks})
@@ -213,7 +273,7 @@ def answer_repaired(
             if item
             and (
                 part := item
-                if has_children or not sources.made_up(item)
+                if has_children or not (sources.made_up(item) or sources.swapped(item))
                 else _without_made_up_end(item, sources)
             )
         ]

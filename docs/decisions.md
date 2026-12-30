@@ -2483,3 +2483,22 @@ source of the answer before said 5 million were issued in the First World War.
 - **A name gets what it is**, when it must be searched: "who designed the Iron
   Cross? (about: military decoration)", from the encyclopedia page of the last
   answer. Not for people and pictures.
+
+## 2026-12-30 - Numbers belong to something
+
+"School-age (6-13 years): 9-11 hours [3]" passed the check: source [3] has "9-12
+hours" and "11-14 hours". "Engineers in general earn $125,040" passed too: that
+is the source's figure for electrical and electronics engineers.
+
+- **A range is found as a range**, and ages count as amounts. When one source
+  has the whole statement, it is the one cited: the sleep answer now cites [5].
+- **A figure from another row goes**: when a source's table or "name : figure"
+  list has the subject of the sentence with another figure, and this figure
+  under another name. In 1,092 saved answers it never fired, so it costs
+  nothing; it removes the salary sentence.
+- **Tried and dropped: comparing the words around every number.** Of about 30
+  numbers it flagged in 176 answers nearly all were right ("83 milliseconds"
+  against "time to first token").
+
+Still not seen: a statement without a number said of the wrong thing ("the
+Military Merit Cross was awarded without regard to rank").

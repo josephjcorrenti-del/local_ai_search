@@ -88,3 +88,35 @@ def test_an_uncited_answer_gets_its_source_or_a_note():
     assert marked("Many engineers are in the US.").startswith(UNCITED_NOTE)
     for same in ("Yes [1].", "The sources do not say how many."):
         assert marked(same) == same
+
+
+def test_a_range_must_be_one_range_of_the_source():
+    sleep = [
+        {"rank": 3, "title": "A", "snippet": "| Toddler | 1-2 years | 11-14 hours | | School | 6-12 years | 9-12 hours |"},
+        {"rank": 5, "title": "B", "snippet": "School-age children (6-13 years) need 9-11 hours."},
+    ]
+    written = "- School-age (6-13 years): 9-11 hours [3]"
+    assert answer_repaired("how much sleep?", sleep, written, today=DAY) == written.replace("[3]", "[5]")
+    right = "- School-age (6-12 years): 9-12 hours [3]"
+    assert answer_repaired("how much sleep?", sleep, right, today=DAY) == right
+
+
+@pytest.mark.parametrize(
+    ("sentence", "stays"),
+    [
+        ("Engineers in general (excluding electrical or electronics) earn $125,040.", False),
+        ("Electrical and electronics engineers earn $125,040.", True),
+        ("Electrical engineers earn $120,630.", True),
+        ("Engineers earn $108,620 on the median.", True),
+        ("Engineers earn between $108,620 and $125,040.", True),
+        # No row of its own to compare with.
+        ("Some specialists earn $125,040.", True),
+    ],
+)
+def test_the_figure_of_another_row_is_removed(sentence, stays):
+    table = [{"rank": 4, "title": "Pay", "snippet": (
+        "2025 Median Pay | $125,040 per year. Electrical and electronics engineers : $125,040 "
+        "Electrical engineers : $120,630 Engineers : $108,620 Total, all occupations : $50,980"
+    )}]
+    answer = f"Pay varies. {sentence}"
+    assert answer_repaired("how much do they make?", table, answer, today=DAY) == (answer if stays else "Pay varies.")

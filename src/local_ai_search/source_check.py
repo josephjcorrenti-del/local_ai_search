@@ -34,11 +34,11 @@ _UNITS = {
     "ounce": "oz", "oz": "oz", "pound": "lb", "lb": "lb", "gram": "g", "g": "g", "kilogram": "kg",
     "kg": "kg", "ml": "ml", "milliliter": "ml", "millilitre": "ml", "liter": "l", "litre": "l",
     "stick": "stick", "clove": "clove", "egg": "egg", "minute": "min", "min": "min", "hour": "hour",
-    "hr": "hour", "day": "day", "week": "week",
+    "hr": "hour", "day": "day", "week": "week", "month": "month", "year": "year",
 }
 _VALUE = r"\d+(?:\s+(?:and\s+)?\d/\d|/\d+|\.\d+)?"
 _AMOUNT = re.compile(
-    rf"(?<![\w./])({_VALUE})(?:\s*(?:-|\u2013|to|or)\s*({_VALUE}))?[\s-]*(?:large\s+|medium\s+|small\s+|scant\s+|heaping\s+)?"
+    rf"(?<![\w./])({_VALUE})(?:\s*(?:-|\u2013|to|or|and)\s*({_VALUE}))?[\s-]*(?:large\s+|medium\s+|small\s+|scant\s+|heaping\s+)?"
     rf"({'|'.join(sorted(_UNITS, key=len, reverse=True))})s?\b",
     re.IGNORECASE,
 )
@@ -132,14 +132,24 @@ class SourceText:
         self.plain = f" {_plain(text)} "
         self.words = set(self.plain.split())
         self.numbers = _numbers(text)
+        self.text = re.sub(r"(?<=\d),(?=\d{3})", "", text)
+        self.ranges = {frozenset(values) for values in _amounts(text).values() if len(values) == 2}
         self.amounts = {value for values in _amounts(text).values() for value in values}
 
-    def has(self, kind: str, claim: str) -> bool:
+    def has(self, kind: str, claim: str, *, whole: bool = False) -> bool:
+        """Whether it is there; ``whole``: "9-11 hours" not from "9-12" and "11-14"."""
         if kind == "number":
             return claim in self.numbers
 
         if kind == "amount":
             (values,) = _amounts(claim).values()
+
+            if whole and len(values) == 2:
+                low, high = (f"{value:g}" for value, _ in sorted(values))
+                # Without its unit: "| 13-18 | 8-10 |".
+                bare = rf"(?<![\d.]){re.escape(low)}\s*(?:-|\u2013|to|and|or)\s*{re.escape(high)}(?![\d.])"
+                return frozenset(values) in self.ranges or bool(re.search(bare, self.text))
+
             return values <= self.amounts
 
         plain = _plain(claim)
@@ -259,6 +269,9 @@ def source_check(
             claims += 1
             uncited += not cited
             found_in = [rank for rank, text in sources.items() if text.has(kind, claim)]
+
+            whole = [rank for rank in found_in if sources[rank].has(kind, claim, whole=True)]
+            found_in = whole or found_in
 
             if not found_in:
                 unsupported.append(claim)
