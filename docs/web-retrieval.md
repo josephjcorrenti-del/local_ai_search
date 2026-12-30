@@ -108,9 +108,11 @@ says it next to the question:
 
 * **Opinions and differing figures** (`local_ai_search/source_conflicts.py`):
   "what is the best pie" gets every main view and opens by saying it is a
-  matter of opinion. For "best X", numbered lists on the pages found are read
-  (`local_search/ranked_lists.py`) and their first three names are repeated
-  next to the question. `answer_tidy.py` then merges repeated list items and
+  matter of opinion. For a question that asks for a list ("best X", "books
+  written in the 21st century"), the lists on up to three pages whose title
+  announces one are read (`local_search/ranked_lists.py`: numbered headings,
+  tables) and put first in the excerpt. Their first names are repeated next to
+  the question, as finished lines with source numbers. `answer_tidy.py` then merges repeated list items and
   removes claims of a consensus. For "how many" questions whose sites give different
   figures, each source's sentence is quoted next to the question.
 * **Weather for one day**: only sources giving that day's date are used;

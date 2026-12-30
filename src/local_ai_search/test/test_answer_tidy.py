@@ -64,3 +64,36 @@ def test_pie_keeps_the_ranking_the_answer_left_out():
 def test_factual_answers_may_report_a_consensus():
     answer = "The scientific consensus is that the climate is warming."
     assert answer_tidy("what do scientists say about climate change", [], answer) == answer
+
+
+LISTS = [
+    {"rank": 1, "url": "https://a.test/", "snippet": "[Numbered list on this page: 1. The Road, Ann, 2006; "
+     "2. Gilead by Bo (2004); 3. Autumn; 4. Atonement; 5. Austerlitz; 6. Sixth] Text."},
+    {"rank": 2, "url": "https://b.test/", "snippet": "[List on this page: Venus; Mars] Text."},
+]
+BOOKS = "how about books written in the 21st century"
+
+
+def test_a_short_list_gets_more_names_from_the_list_it_used():
+    assert answer_tidy(BOOKS, LISTS, "- Gilead by Bo, 2004 [1][2]") == (
+        "- Gilead by Bo, 2004 [1][2]\n\nMore from the same list:\n\n"
+        "- The Road, Ann, 2006 [1]\n- Autumn [1]\n- Atonement [1]\n- Austerlitz [1]"
+    )
+
+
+def test_a_list_is_left_alone_when_long_enough_or_not_used():
+    full = "- The Road [1]\n- Gilead [1]\n- Autumn [1]\n- Atonement [1]\n- Austerlitz [1]"
+    assert answer_tidy(BOOKS, LISTS, full) == full
+    # No name of the list in the answer: it did not fit the question.
+    assert answer_tidy(BOOKS, LISTS, "None of them [1].") == "None of them [1]."
+    assert answer_tidy("which books have a road in them", LISTS, "- The Road [1]") == "- The Road [1]"
+
+
+def test_an_uncited_remark_after_a_list_goes():
+    full = "Books:\n\n- The Road [1]\n- Gilead [1]\n- Autumn [1]\n- Atonement [1]\n- Austerlitz [1]\n  a novel"
+    assert answer_tidy(BOOKS, LISTS, f"{full}\n\nSome are from earlier centuries.") == full
+    cited = f"{full}\n\nThe Road won a prize [1]."
+    assert answer_tidy(BOOKS, LISTS, cited) == cited
+    # Without a list from the pages, answers keep their last words.
+    plain = "- Gilead [1]\n\nThat is all."
+    assert answer_tidy(BOOKS, [{"rank": 1, "url": "", "snippet": "Text."}], plain) == plain

@@ -197,11 +197,13 @@ def different_figures(query: str, results: list[dict[str, Any]]) -> list[tuple[i
 
 
 # Written by local_search/ranked_lists.py at the start of a source's text.
-_NUMBERED_LIST = re.compile(r"^\[Numbered list on this page: ([^\]]+)\]")
+_PAGE_LIST = re.compile(r"^\[(Numbered list|List) on this page: ([^\]]+)\]")
 
 
-def list_lines(results: list[dict[str, Any]]) -> list[str]:
+def list_lines(results: list[dict[str, Any]], *, unnumbered: bool = False) -> list[str]:
     """Each source's numbered list, for next to the question.
+
+    ``unnumbered`` adds the lists that do not rank their names.
 
     In the source's text alone it was passed over: a page calling sweet
     potato "the unarguable best pie" was cited for its number three.
@@ -209,14 +211,42 @@ def list_lines(results: list[dict[str, Any]]) -> list[str]:
     lines = []
 
     for result in results:
-        match = _NUMBERED_LIST.match(str(result.get("snippet") or ""))
+        match = _PAGE_LIST.match(str(result.get("snippet") or ""))
 
-        if match:
+        if match and (unnumbered or match.group(1) == "Numbered list"):
             # All ten names crowded out the views of the other sources.
-            first = "; ".join(match.group(1).split("; ")[:3])
+            first = "; ".join(match.group(2).split("; ")[:3])
             lines.append(f"- [{result['rank']}] lists: {first}")
 
     return lines
+
+
+_LISTED_NAMES = 10
+
+
+def list_names(results: list[dict[str, Any]]) -> list[str]:
+    """The first names of the sources' lists, as the lines of an answer.
+
+    The model copies such a note: "[1] lists: 1. ..." came back as written.
+    So this one reads as an answer: "- Wolf Hall, Hilary Mantel, 2009 [3]".
+    """
+    lists = [
+        (int(result["rank"]), match.group(2).split("; "))
+        for result in results
+        if (match := _PAGE_LIST.match(str(result.get("snippet") or "")))
+    ]
+    named: dict[str, tuple[str, list[int]]] = {}
+
+    for rank, names in lists:
+        for name in names[: max(3, _LISTED_NAMES // len(lists))]:
+            name = re.sub(r"^\d{1,3}\. ", "", name)
+            key = " ".join(re.findall(r"\w+", name.lower()))
+            named.setdefault(key, (name, []))[1].append(rank)
+
+    return [
+        f"- {name} {''.join(f'[{rank}]' for rank in dict.fromkeys(ranks))}"
+        for name, ranks in named.values()
+    ]
 
 
 _RECORD_QUESTION = re.compile(r"\b(fastest|quickest|records?|highest|longest|farthest)\b", re.IGNORECASE)
@@ -263,10 +293,17 @@ def conflict_notes(query: str, results: list[dict[str, Any]]) -> list[str]:
         ]
 
     # "What are some popular Skyrim mods?": popularity is no matter of taste.
-    lists = list_lines(results)
+    # Asked for books, the model described the lists ("voted on by 503
+    # novelists") and named two books (2026-12-30).
+    names = list_names(results)
 
-    if lists:
-        return ["Numbered lists on the sources' pages. Name each choice once:", *lists]
+    if names:
+        return [
+            "Answer with a list of all the names below that fit the question, one per line "
+            "starting with a dash (-), each with its source number. Do not describe the sources "
+            "or how their lists were made. From the sources' pages:",
+            *names,
+        ]
 
     ranks = separate_records(query, results)
 

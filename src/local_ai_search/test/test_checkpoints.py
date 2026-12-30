@@ -52,6 +52,14 @@ def test_little_source_text_is_the_likely_cause(data, monkeypatch):
     assert records(data)[0]["likely_step"] == "page text"
 
 
+def test_a_list_question_without_a_list_blames_the_page_text(data, monkeypatch):
+    question = "what are some popular books?"
+    ask(monkeypatch, "Try Matt Haig [1].", question=question)
+    listed = f"[List on this page: Wolf Hall; Gilead] {LONG}"
+    ask(monkeypatch, "Try Matt Haig [1].", question=question, text=listed)
+    assert sorted(record["likely_step"] for record in records(data)) == ["model", "page text"]
+
+
 def test_what_only_a_correction_added_is_blamed_on_it(data):
     steps = checkpoints.Checkpoints("q", "q", None)
     steps.step("model", "Nothing.")

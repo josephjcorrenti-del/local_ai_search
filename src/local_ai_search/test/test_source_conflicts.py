@@ -116,3 +116,17 @@ def test_mens_and_womens_records_are_both_asked_for():
     assert conflict_notes(question, sources("The men's record is 22:01.")) == []
     assert conflict_notes("who holds the men's marathon record", sources(page)) == []
     assert conflict_notes("what is the fastest animal", sources("Men and women run slower.")) == []
+
+
+def test_a_list_question_gets_the_names_as_lines_of_an_answer():
+    from local_ai_search.source_conflicts import conflict_notes
+
+    results = [
+        {"rank": 1, "url": "https://a.test/", "snippet": "[Numbered list on this page: "
+         + "; ".join(f"{n}. Book {n}, Ann" for n in range(1, 10)) + "] Text."},
+        {"rank": 2, "url": "https://b.test/", "snippet": "No list."},
+        {"rank": 3, "url": "https://c.test/", "snippet": "[List on this page: Gilead; book 1, Ann] Text."},
+    ]
+    note, *names = conflict_notes("how about books written in 2000", results)
+    assert "Answer with a list of all the names" in note
+    assert names == ["- Book 1, Ann [1][3]", *(f"- Book {n}, Ann [1]" for n in range(2, 6)), "- Gilead [3]"]

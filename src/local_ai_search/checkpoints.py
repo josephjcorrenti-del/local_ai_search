@@ -21,7 +21,9 @@ from local_ai_search.config import EVIDENCE_MAX_CHARS
 from local_ai_search.logging import log_event, run_log_path
 from local_ai_search.paths import get_paths
 from local_ai_search.source_check import source_check
+from local_ai_search.source_conflicts import list_lines
 from local_ai_search.timing import events_get
+from local_search.ranked_lists import asks_for_list
 
 EVENT = "answer.check"
 MODEL_STEP = "model"
@@ -38,12 +40,16 @@ def checkpoints_dir() -> Path:
 
 
 def likely_step(
-    results: list[dict[str, Any]], written: dict[str, Any], final: dict[str, Any]
+    question: str,
+    results: list[dict[str, Any]],
+    written: dict[str, Any],
+    final: dict[str, Any],
 ) -> str | None:
     """The step that most likely put unsupported claims in an answer.
 
     A guess, for adding up: with little source text the model had to fill in
-    from memory, which better page text can help.
+    from memory, which better page text can help. So it had when the question
+    asks for a list and no list was read from the pages.
     """
     if not final["unsupported"]:
         return None
@@ -52,7 +58,8 @@ def likely_step(
         return "corrections"
 
     chars = sum(len(str(result.get("snippet") or "")) for result in results)
-    return "page text" if chars < EVIDENCE_MAX_CHARS / 2 else "model"
+    listless = asks_for_list(question) and not list_lines(results, unnumbered=True)
+    return "page text" if listless or chars < EVIDENCE_MAX_CHARS / 2 else "model"
 
 
 class Checkpoints:
@@ -99,7 +106,7 @@ class Checkpoints:
             "steps": self.steps,
             "check": final,
             "model_check": written,
-            "likely_step": likely_step(results, written, final),
+            "likely_step": likely_step(self.question, results, written, final),
         }
         directory = checkpoints_dir()
         directory.mkdir(parents=True, exist_ok=True)

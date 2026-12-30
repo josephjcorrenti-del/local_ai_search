@@ -2317,3 +2317,39 @@ Limits: a real name used for the wrong thing passes. General knowledge
 missing from the sources ("Trojan War") is reported. Citation marks that
 `local_ai` removes as invalid are gone before the model's words are kept.
 Follow-up remarks and answers written by code are not checked.
+
+## 2026-12-30 - The list itself, for a question that asks for one
+
+The books answer above had the right four pages and only their introductions.
+The saved search files stay as they are: they keep searches from being paid
+twice, and the model still reads short excerpts, never whole pages. What
+changes is what goes into the excerpt.
+
+- **More questions count as asking for a list**: "books written in the 21st
+  century", "which mods add ...", "the tallest mountains", not only "best" and
+  "popular" (`ranked_lists.asks_for_list`).
+- **More lists can be read**: tables with column names, "1" and "Wolf Hall" in
+  separate headings, "#1 The Specials", and as many headings as the title
+  announces. At most three pages, at the same time, robots.txt followed, 5 s
+  each instead of 8.
+- **The names stand next to the question as finished lines** ("- Wolf Hall by
+  Hilary Mantel (2009) [3]"). With "[3] lists: ..." the model described the
+  lists or copied that line as it was. Opinion questions keep their old note.
+- **Code completes a short list.** With every wording tried, one try in four or
+  so named a single book. An answer that names fewer than five gets more names
+  from the list it used, under "More from the same list:", but not for
+  "which ..." questions, which may have one answer. An uncited remark after
+  the list is removed: it said that some books were from earlier centuries.
+- **Measured** on the same search results, two answers each, books, mountains,
+  rivers and operas: 14 of 78 names, quotes and numbers were in no source
+  before, 1 of 118 after. With the finished lines (books, ska bands, mountains,
+  rivers): 0 of 95, and the answers are lists. Reading pages took 0.3 to 2.5 s,
+  and nothing for other questions.
+- **Not done**: keeping the full pages, and a summary of each site. A summary
+  would be written by the same small model, before the answer starts.
+
+Limits: sites that refuse programs (nytimes.com) keep their excerpt. Plain
+headings on a page that announces no number are not read as a list. A table
+about something near the question can be taken (mountains of the solar
+system). A question answered from evidence saved in the last 24 hours gets
+the list only after that.
