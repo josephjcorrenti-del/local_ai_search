@@ -121,6 +121,8 @@ says it next to the question:
   (paid); then the fullest source is quoted. The model writes no recipe.
 * **"Before or after", "should i ... X or Y"**: one sentence by the model, then
   the sentences of up to three sources that answer it, quoted by code.
+* **Follow-ups** (`local_ai_search/last_sources.py`): the last answer's sources
+  come first when a sentence there gives the figure or date asked for.
 * **Weather for one day**: only sources giving that day's date are used;
   without one, the app says so and points to a weather service.
 * **Questions about now** ("latest", "current", "price", "today"): sources

@@ -23,7 +23,9 @@ from local_ai_search.config import (
     SUB_QUESTIONS,
 )
 from local_ai_search.intent_gate import IntentDecision
+from local_ai_search.last_sources import last_answer_evidence
 from local_ai_search.logging import log_event
+from local_ai_search.remarks import last_sources_get
 from local_ai_search.session_evidence import build_session_evidence
 from local_ai_search.source_dates import outdated_dropped
 from local_ai_search.spelling import spelling_correct
@@ -270,6 +272,9 @@ def resolve_evidence(
     ``asked`` is what the user typed, for the log, when ``query`` was
     completed from the conversation.
 
+    A follow-up that the last answer's sources already answer is not
+    searched (last_sources.py).
+
     With ``paid`` False, a web search makes no new paid (Tavily) search.
 
     Web evidence carries a ``web_retrieval`` description. When web
@@ -277,6 +282,13 @@ def resolve_evidence(
     returned so callers can still report why and answer without it.
     """
     if decision.needs_retrieval:
+        if asked is not None and asked != query:
+            evidence = last_answer_evidence(query, last_sources_get(session_name))
+
+            if evidence is not None:
+                evidence_log(query, decision, evidence, asked=asked)
+                return evidence
+
         evidence = _web_evidence_resolve(
             query,
             limit=limit,

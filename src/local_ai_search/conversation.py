@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from local_ai_search.adapters import local_ai
 from local_ai_search.intent_gate import IntentDecision, decide_intent
+from local_ai_search.last_sources import answering_passages, kind_added
 from local_ai_search.logging import log_event
 from local_ai_search.remarks import last_sources_get
 from local_ai_search.safety import temperature_named
@@ -102,5 +103,8 @@ def question_resolve(
 
     if resolved == query:
         return query, decision
+
+    if last and not answering_passages(resolved, last["results"]):
+        resolved = kind_added(resolved, last)
 
     return resolved, decide_intent(resolved, session_name=session_name)

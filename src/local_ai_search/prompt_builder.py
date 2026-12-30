@@ -14,6 +14,7 @@ from local_ai_search.checkpoints import MODEL_STEP, Checkpoints
 from local_ai_search.config import EVIDENCE_LIMIT, EVIDENCE_MAX_CHARS
 from local_ai_search.conversation import REMARK_PROMPT, follow_up_notes
 from local_ai_search.evidence import load_evidence_from_local_search
+from local_ai_search.last_sources import passage_notes
 from local_ai_search.pictures import (
     PictureLookup,
     model_pictures_removed,
@@ -364,7 +365,7 @@ def build_prompt(
     parts.extend(_time_notes(query, results, today))
 
     if web:
-        parts.extend(conflict_notes(query, results))
+        parts.extend(passage_notes(evidence) or conflict_notes(query, results))
         parts.extend(figure_notes(query, results))
 
         if is_hazard(query) and not sources_say_safe(results):

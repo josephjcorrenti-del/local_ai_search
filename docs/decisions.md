@@ -2465,3 +2465,21 @@ behind each temperature, worked out by code in 0.1 s (`temperatures.py`).
 
 Limits: temperatures only, since how many grams a cup is depends on what is in
 it; and the choice is not remembered for the next answer.
+
+## 2026-12-30 - A follow-up looks in the last sources first
+
+"How many of them are out there?", after how someone gets an Iron Cross, was
+searched, found wall decor and pipe fittings, and got "no count exists". A
+source of the answer before said 5 million were issued in the First World War.
+
+- **A follow-up with a figure or date as answer** (how many, how long, how high,
+  when) is answered from the last sources when a sentence there has it: a count
+  right before the thing counted, or a duration, length or year in a sentence
+  with the question's words. That sentence goes beside the question
+  (`last_sources.py`). No search is made or paid.
+- **Anything else is searched as before**, as is a question about now. Of 20
+  saved follow-ups two match, both rightly: the crosses, and how long
+  Bannister's record stood.
+- **A name gets what it is**, when it must be searched: "who designed the Iron
+  Cross? (about: military decoration)", from the encyclopedia page of the last
+  answer. Not for people and pictures.

@@ -91,7 +91,7 @@ def _cells(row: str) -> list[str]:
     return [cell.strip() for cell in row.strip().strip("|").split("|")]
 
 
-def _pieces(text: str) -> list[str]:
+def source_pieces(text: str) -> list[str]:
     """Sentences and table rows, each row with its column names."""
     pieces: list[str] = []
     header: list[str] = []
@@ -167,7 +167,7 @@ def closest_figures(query: str, results: list[dict[str, Any]]) -> list[Figure]:
     figures = [
         Figure(int(result["rank"]), value, _quote(piece))
         for result in results
-        for piece in _pieces(str(result.get("snippet") or ""))
+        for piece in source_pieces(str(result.get("snippet") or ""))
         for value in read(piece)
         if near(value)
     ]

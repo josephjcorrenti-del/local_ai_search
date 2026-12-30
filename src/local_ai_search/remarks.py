@@ -91,7 +91,7 @@ def last_sources_save(
                 {
                     "question": question,
                     "answer": answer,
-                    "results": evidence.get("results") or [],
+                    "results": evidence.get("last_results") or evidence.get("results") or [],
                     "web_retrieval": evidence.get("web_retrieval"),
                 }
             ),
