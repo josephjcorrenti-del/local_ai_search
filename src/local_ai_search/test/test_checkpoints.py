@@ -92,7 +92,7 @@ def test_trace_and_checks_show_it(data, monkeypatch):
 
 
 def test_an_answer_that_cites_nothing_and_a_gap_in_a_recipe_are_shown(data, monkeypatch):
-    ask(monkeypatch, "### Ingredients\n- 1 egg\n### Steps\n1. Beat the butter.")
+    ask(monkeypatch, "### Ingredients\n- egg\n### Steps\n1. Beat the butter.")
     monkeypatch.setattr(trace.local_search, "trace", lambda query: "the search")
     text = trace.trace_text("who wrote it")
     assert "cites none of its sources" in text

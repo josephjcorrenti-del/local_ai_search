@@ -1,0 +1,73 @@
+from datetime import date
+
+import pytest
+
+from local_ai_search.answer_repair import answer_repaired
+
+ENGINEERS = "how many engineers are in the US?"
+SOURCES = [
+    {"rank": 1, "title": "Engineer", "snippet": "An engineer practises engineering."},
+    {"rank": 3, "title": "List", "snippet": "There are 15685 companies, 13% in Texas. Median pay is $184,300."},
+    {"rank": 5, "title": "How many", "snippet": "Employers reported 1,800,740 jobs in May 2025. In all 2.7 million."},
+]
+DAY = date(2026, 12, 30)
+
+
+def repaired(answer, question=ENGINEERS):
+    return answer_repaired(question, SOURCES, answer, today=DAY)
+
+
+@pytest.mark.parametrize(
+    ("written", "right"),
+    [
+        ("[1] There were 1,800,740 jobs.", "[5] There were 1,800,740 jobs."),
+        ("There were 1,800,740 jobs [1][3].", "There were 1,800,740 jobs [5]."),
+        ("There were 1,800,740 jobs. [1] More follow.", "There were 1,800,740 jobs [5]. More follow."),
+        # Each number has its own statement.
+        ("- 15,685 firms [1] and 2.7 million people [5].", "- 15,685 firms [3] and 2.7 million people [5]."),
+        # One of the two is right, the other half is missing.
+        ("Of 15,685 firms, 2.7 million people [3].", "Of 15,685 firms, 2.7 million people [3][5]."),
+    ],
+)
+def test_a_wrong_source_number_is_corrected(written, right):
+    assert repaired(written) == right
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "There were 1,800,740 jobs [5].",
+        "Engineers build things [3].",
+        "About 1.8 million work there [5].",
+        "Today is 30 December 2026, tomorrow December 31.",
+        "In the 21st century, 100% of them count.",
+        "```\nx = 98765 [1]\n```",
+        "| Texas | 98,765 |",
+    ],
+)
+def test_what_is_right_or_in_doubt_stays(answer):
+    assert repaired(answer) == answer
+
+
+def test_a_made_up_number_goes_with_its_heading():
+    answer = "## Jobs\nThere were 1,800,740 jobs [5]. Pay is over $180,000.\n\n## Pay\n- It is $99,123 a year.\n\nThe end."
+    assert repaired(answer) == "## Jobs\nThere were 1,800,740 jobs [5].\n\nThe end."
+
+
+def test_an_answer_is_not_emptied():
+    assert repaired("It is 98,765.") == "It is 98,765."
+
+
+def test_examples_and_calculations_stay():
+    example = "Move the beads. Add 283 and 157."
+    assert repaired(example, "how do i use an abacus?") == example
+    assert repaired("Rest. Bake at 375\u00b0F.", "how do i use an oven?") == "Rest."
+    owed = "Pay first. That leaves 3,350."
+    assert repaired(owed, "i owe 5,000 at 24% and pay 1,650. what is left?") == owed
+
+
+def test_only_the_made_up_end_goes_when_the_rest_is_right():
+    assert repaired("There are 1,800,740 jobs, 13% in Texas and 6.53% in Maine [5].") == (
+        "There are 1,800,740 jobs, 13% in Texas [3][5]."
+    )
+    assert repaired("Texas has 98,765 of the 1,800,740 jobs. Yes.") == "Yes."

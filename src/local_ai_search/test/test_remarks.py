@@ -198,7 +198,8 @@ def test_that_is_the_temperature_of_the_last_answer(model) -> None:
     assert temperature_named("will that burn my skin?", "Coffee is hot.") is None
 
     model.reply = coffee
-    prompt_builder.run_query("best coffee temperature?", dict(WEB), session_name="s")
+    found = {**WEB, "results": [{**BURNS[0], "snippet": "Best at 136 degrees F (57.8 degrees C)."}]}
+    prompt_builder.run_query("best coffee temperature?", found, session_name="s")
     asked = "will that burn my skin?"
     question, decision = question_resolve(asked, decide_intent(asked), "s")
     assert question == QUESTION and decision.route == "retrieve"

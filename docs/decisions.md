@@ -2420,3 +2420,23 @@ packet of active dry yeast [5]" to a page that has none. Changed:
 - **Names of sections are kept**: stove, oven and microwave were one method.
 
 The model still answers when no source tells how to make it.
+
+## 2026-12-30 - Code corrects source numbers and removes made-up figures
+
+"How many engineers are in the US?" gave the figures of source [5] and cited
+[1] and [3]. "How much do they make?" added "to over $180,000", which no
+source has. The check saw both; now `answer_repair.py` acts on it, sentence by
+sentence, for web answers:
+
+- a cited source with none of the statement's names and numbers is replaced by
+  the one source that has them. Several candidates: left alone.
+- a sentence with a number in no source is removed; only its last part when
+  the rest is right ("$49,782, up 1.04% today ~~and up 6.53% this week~~").
+
+On 302 saved answers: wrong source numbers 77 to 11, claims in no source 58 to
+48. The names among those stay: a name may be common knowledge. Kept too:
+rounded figures (within 2%), dates next to today, calculations that the
+question asks for, and example numbers in a how-to. Without these exceptions
+the abacus and credit card answers lost their steps.
+
+Limit: a number that is in a source but means something else is not seen.

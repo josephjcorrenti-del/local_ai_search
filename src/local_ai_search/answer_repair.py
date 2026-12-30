@@ -1,0 +1,255 @@
+"""Corrections that follow from comparing an answer with its sources.
+
+"How many engineers are in the US?" gave the right figures of source [5] and
+cited [1] and [3]; "how much do they make?" added a range "to over $180,000"
+that no source has (2026-12-30). For each sentence:
+
+* a source number that has none of its names and numbers is replaced by the one
+  source that has them
+* a sentence with a number that is in no source is removed
+
+Any doubt leaves the sentence as it is: claims in several other sources, a
+number that is a source's figure rounded, tables and code. A question with
+numbers of its own ("$5,000 at 24% and $3,500 at 18%") asks for a calculation,
+and "how do i use an abacus?" for examples: 283 + 157 is not made up.
+"""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+import itertools
+import re
+from typing import Any
+
+from local_ai_search.source_check import (
+    CITED,
+    CITED_AFTER_STOP,
+    SENTENCE_END,
+    SourceText,
+    claims_get,
+    is_heading,
+    question_text,
+    source_text,
+)
+
+_GROUP = r"\[\d+(?:\s*,\s*\d+)*\]"
+_GROUPS = re.compile(rf"{_GROUP}(?:\s*(?:,|and|&)?\s*{_GROUP})*")
+_ITEM = re.compile(r"^(\s*(?:[-*\u2022]\s+|\d{1,3}[.)]\s+)?)(.*)$", re.DOTALL)
+_FIGURE = re.compile(r"(?<![\w.])(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|m|million|bn|billion|trillion)?\b", re.IGNORECASE)
+_SCALE = {"k": 1e3, "thousand": 1e3, "m": 1e6, "million": 1e6, "bn": 1e9, "billion": 1e9, "trillion": 1e12}
+# "The 21st century" is worked out from a date, "100%" and "24/7" are ways of speaking.
+_PART_END = re.compile(r",?\s+(?:and|but|while|which|with)\s+|[,;]\s+", re.IGNORECASE)
+_HOW_TO = re.compile(r"\bhow (?:do|can|would|should|to)\b", re.IGNORECASE)
+_MEASURED = r"\s*(?:%|percent|\u00b0|degrees|[FC]\b)"
+_NO_FIGURE = re.compile(r"\b\d+(?:st|nd|rd|th)\b|\b100\s*(?:%|percent)|\b24/7\b|\b24 hours\b", re.IGNORECASE)
+
+
+def _figures(text: str) -> set[float]:
+    """Each number, and what it stands for with its scale: 1.8 and 1,800,000."""
+    found = set()
+
+    for number, scale in _FIGURE.findall(text):
+        value = float(number.replace(",", ""))
+        found.update({value, value * _SCALE.get(scale.lower(), 1)})
+
+    return found
+
+
+def _rounded_from(value: float, figures: set[float]) -> bool:
+    """True when a figure, rounded as far as ``value`` is, gives it."""
+    if value in figures:
+        return True
+
+    digits = len(f"{value:.6g}".replace(".", "").strip("0").split("e")[0]) if value else 0
+    return digits >= 2 and any(
+        # 184,300 is no "180,000".
+        abs(figure - value) <= 0.02 * value and float(f"{figure:.{digits}g}") == value
+        for figure in figures
+        if figure
+    )
+
+
+def _ranks(text: str) -> list[int]:
+    return [int(rank) for group in CITED.findall(text) for rank in re.findall(r"\d+", group)]
+
+
+class _Sources:
+    def __init__(self, question: str, results: list[dict[str, Any]], today: date) -> None:
+        # Tomorrow and yesterday follow from today.
+        days = [today + timedelta(days=number) for number in (-1, 0, 1)]
+        given = "\n".join(question_text(question, day) for day in days)
+        self.given = SourceText(given)
+        texts = {int(result["rank"]): source_text(result) for result in results}
+        self.texts = {rank: SourceText(text) for rank, text in texts.items()}
+        self.calculates = len(_FIGURE.findall(question)) > 1
+        self.how_to = bool(_HOW_TO.search(question))
+        self.figures = _figures("\n".join([given, *texts.values()]))
+
+    def found_in(self, sentence: str) -> list[set[int]]:
+        """For each claim of the sentence that a source has: which ones."""
+        found = []
+
+        for kind, claim in claims_get(CITED.sub(" ", sentence)):
+            if not self.given.has(kind, claim):
+                ranks = {rank for rank, text in self.texts.items() if text.has(kind, claim)}
+                found.extend([ranks] if ranks else [])
+
+        return found
+
+    def made_up(self, sentence: str) -> bool:
+        """True when the sentence has a number that is in no source."""
+        if self.calculates:
+            return False
+
+        text = _NO_FIGURE.sub(" ", CITED.sub(" ", sentence))
+        return any(
+            (kind == "amount" or kind == "number" and (not self.how_to or _is_measured(text, claim)))
+            and not self.given.has(kind, claim)
+            and not any(source.has(kind, claim) for source in self.texts.values())
+            and not all(
+                _rounded_from(float(number.replace(",", "")) * _SCALE.get(scale.lower(), 1), self.figures)
+                for number, scale in _FIGURE.findall(_claim_with_scale(text, claim))
+            )
+            for kind, claim in claims_get(text)
+        )
+
+
+def _is_measured(text: str, number: str) -> bool:
+    plain = re.sub(r"(?<=\d),(?=\d{3})", "", text)
+    return bool(re.search(rf"\$\s*{re.escape(number)}\b|(?<![\w.]){re.escape(number)}{_MEASURED}", plain))
+
+
+def _claim_with_scale(text: str, claim: str) -> str:
+    """The number with the word after it: "1.8 million"."""
+    match = re.search(rf"(?<![\w.]){re.escape(claim)}\b(?:\s*\w+)?", re.sub(r"(?<=\d),(?=\d{3})", "", text))
+    return match.group(0) if match else claim
+
+
+def _without_made_up_end(sentence: str, sources: _Sources) -> str | None:
+    """The sentence without a last part that has the made-up number, or None.
+
+    "The price is $49,782, up 1.04% today and up 6.53% this week [1]." loses
+    the week, and keeps the price.
+    """
+    match = re.fullmatch(rf"(.*?)((?:\s*{_GROUP})*)([.!?]?)", sentence.strip(), re.DOTALL)
+    text, cited, stop = match.groups()  # type: ignore[union-attr]
+
+    for cut in reversed(list(_PART_END.finditer(text))):
+        left = text[: cut.start()]
+
+        if not sources.made_up(left):
+            figures = [claim for claim in claims_get(CITED.sub(" ", left)) if claim[0] in ("number", "amount")]
+            # Not "(about 5" nor "**5".
+            whole = left.count("(") == left.count(")") and left.count("**") % 2 == 0
+            return f"{left}{cited}{stop or '.'}" if figures and whole else None
+
+    return None
+
+
+def _recited(part: str, sources: _Sources) -> str:
+    """One statement and its source numbers, with the right ones."""
+    cited = _ranks(part)
+    found = sources.found_in(part)
+    wrong = [ranks for ranks in found if not ranks & set(cited)]
+
+    if not cited or not wrong:
+        return part
+
+    kept = [rank for rank in cited if any(rank in ranks for ranks in found)]
+    only = sorted({rank for ranks in wrong if len(ranks) == 1 for rank in ranks})
+    right = sorted({*kept, *only})
+
+    if not only or not all(ranks & set(right) for ranks in wrong):
+        return part
+
+    return _GROUPS.sub("".join(f"[{rank}]" for rank in right), part, count=1)
+
+
+def _sentence_recited(sentence: str, sources: _Sources) -> str:
+    groups = list(_GROUPS.finditer(sentence))
+
+    if not groups:
+        return sentence
+
+    # "[1] According to ...": the number is for what follows.
+    leading = not re.search(r"\w", sentence[: groups[0].start()])
+    cuts = [group.start() for group in groups[1:]] if leading else [group.end() for group in groups[:-1]]
+    edges = [0, *cuts, len(sentence)]
+    return "".join(_recited(sentence[start:end], sources) for start, end in zip(edges, edges[1:]))
+
+
+def answer_repaired(
+    question: str, results: list[dict[str, Any]], answer: str, *, today: date | None = None
+) -> str:
+    """The answer with right source numbers and without made-up figures.
+
+    Unchanged when nothing would be left.
+    """
+    sources = _Sources(question, results, today or date.today())
+    lines = answer.split("\n")
+    # None where a line was removed.
+    kept: list[str | None] = []
+    code = False
+    removed = False
+
+    for index, line in enumerate(lines):
+        if line.lstrip().startswith("```"):
+            code = not code
+
+        if code or not line.strip() or line.lstrip().startswith(("|", "```", ">")) or is_heading(line):
+            kept.append(line)
+            continue
+
+        start, body = _ITEM.match(line).groups()  # type: ignore[union-attr]
+        following = next((item for item in lines[index + 1 :] if item.strip()), "")
+        # What is indented under an item needs it.
+        has_children = len(following) - len(following.lstrip()) > len(line) - len(line.lstrip())
+        sentences = SENTENCE_END.split(CITED_AFTER_STOP.sub(r" \2\1 ", body).replace("  ", " "))
+        sentences = [item.replace("] .", "].").strip() for item in sentences]
+        left = [
+            part
+            for item in sentences
+            if item
+            and (
+                part := item
+                if has_children or not sources.made_up(item)
+                else _without_made_up_end(item, sources)
+            )
+        ]
+        new = [_sentence_recited(item, sources) for item in left]
+
+        if new == [item for item in sentences if item]:
+            kept.append(line)
+        elif new and re.search(r"\w", CITED.sub("", " ".join(new))):
+            kept.append(start + " ".join(new))
+            removed = removed or len(left) < len(sentences)
+        else:
+            kept.append(None)
+            removed = True
+
+    if not removed:
+        return "\n".join(line for line in kept if line is not None)
+
+    text = _without_empty_parts(kept)
+    return text if any(not is_heading(line) for line in text.split("\n") if line.strip()) else answer
+
+
+def _without_empty_parts(lines: list[str | None]) -> str:
+    """The lines without headings that have lost all that was under them."""
+    kept: list[str] = []
+
+    for index, line in enumerate(lines):
+        if line is None:
+            continue
+
+        if line.strip() and is_heading(line):
+            # The lines right under it, up to an empty one.
+            under = itertools.dropwhile(lambda item: item == "", lines[index + 1 :])
+            block = list(itertools.takewhile(lambda item: item is None or item.strip(), under))
+
+            if block and not any(block):
+                continue
+
+        kept.append(line)
+
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()

@@ -16,11 +16,11 @@ import re
 from typing import Any
 import unicodedata
 
-_CITED = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
+CITED = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
 # "... in 1938. [2] It" and "... in 1938.[2] It": the number belongs to 1938.
-_CITED_AFTER_STOP = re.compile(r"([.!?])\s*((?:\[\d+(?:\s*,\s*\d+)*\]\s*)+)")
+CITED_AFTER_STOP = re.compile(r"([.!?])\s*((?:\[\d+(?:\s*,\s*\d+)*\]\s*)+)")
 # Not after an initial, a list number or a short title: "J. K.", "1. Pecan", "St. Louis".
-_SENTENCE_END = re.compile(
+SENTENCE_END = re.compile(
     r"(?<=[.!?])(?<!\b[A-Z]\.)(?<!\b\d\.)(?<!\b\d\d\.)(?<!\b(?:St|Dr|Mr|Ms|Jr|Sr|vs|No)\.)(?<!\bMrs\.)\s+"
 )
 _NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?")
@@ -87,7 +87,7 @@ def _amounts(text: str) -> dict[str, set[tuple[float, str]]]:
     }
 
 
-def _claims(sentence: str) -> list[tuple[str, str]]:
+def claims_get(sentence: str) -> list[tuple[str, str]]:
     """(kind, text) of each quote, name, amount and number, without the citations."""
     found: list[tuple[str, str]] = []
 
@@ -125,7 +125,7 @@ def _claims(sentence: str) -> list[tuple[str, str]]:
     return list(dict.fromkeys(found))
 
 
-class _Text:
+class SourceText:
     """One source, or the question, to look claims up in."""
 
     def __init__(self, text: str) -> None:
@@ -153,7 +153,7 @@ class _Text:
         } <= self.words
 
 
-def _source_text(result: dict[str, Any]) -> str:
+def source_text(result: dict[str, Any]) -> str:
     parts = [str(result.get("title") or ""), str(result.get("snippet") or "")]
 
     try:
@@ -165,10 +165,15 @@ def _source_text(result: dict[str, Any]) -> str:
     return "\n".join(parts)
 
 
-def _is_heading(line: str) -> bool:
+def question_text(question: str, today: date) -> str:
+    """What the model was told besides the sources: its prompt has the date."""
+    return f"{question}\n{today:%B} {today.day}, {today.year}"
+
+
+def is_heading(line: str) -> bool:
     text = line.strip()
     return text.startswith("#") or (
-        not _CITED.search(text) and (text.rstrip("*").endswith(":") or bool(re.fullmatch(r"\*\*[^*]+\*\*", text)))
+        not CITED.search(text) and (text.rstrip("*").endswith(":") or bool(re.fullmatch(r"\*\*[^*]+\*\*", text)))
     )
 
 
@@ -182,12 +187,12 @@ def _sentences(answer: str) -> list[str]:
             code = not code
             continue
 
-        if code or not line.strip() or _is_heading(line):
+        if code or not line.strip() or is_heading(line):
             continue
 
         line = re.sub(r"^\s*(?:[-*\u2022]\s+|\d{1,3}[.)]\s+)", "", line).replace("**", "")
         line = re.sub(r"https?://\S+", " ", line)
-        found.extend(_SENTENCE_END.split(_CITED_AFTER_STOP.sub(r" \2\1 ", line)))
+        found.extend(SENTENCE_END.split(CITED_AFTER_STOP.sub(r" \2\1 ", line)))
 
     return [sentence for sentence in found if sentence.strip()]
 
@@ -238,17 +243,16 @@ def source_check(
     steps use and its ingredients lack.
     """
     today = today or date.today()
-    # The prompt gives the model the date.
-    given = _Text(f"{question}\n{today:%B} {today.day}, {today.year}")
-    sources = {int(result["rank"]): _Text(_source_text(result)) for result in results}
+    given = SourceText(question_text(question, today))
+    sources = {int(result["rank"]): SourceText(source_text(result)) for result in results}
     claims = uncited = 0
     unsupported: list[str] = []
     wrong_source: list[dict[str, Any]] = []
 
     for sentence in _sentences(answer):
-        cited = [int(rank) for group in _CITED.findall(sentence) for rank in re.findall(r"\d+", group)]
+        cited = [int(rank) for group in CITED.findall(sentence) for rank in re.findall(r"\d+", group)]
 
-        for kind, claim in _claims(_CITED.sub(" ", sentence)):
+        for kind, claim in claims_get(CITED.sub(" ", sentence)):
             if given.has(kind, claim):
                 continue
 
@@ -266,6 +270,6 @@ def source_check(
         "unsupported": list(dict.fromkeys(unsupported)),
         "wrong_source": wrong_source,
         "uncited": uncited,
-        "cites_nothing": bool(results) and not _CITED.search(answer),
+        "cites_nothing": bool(results) and not CITED.search(answer),
         "missing": missing_ingredients(answer),
     }
