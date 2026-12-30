@@ -18,11 +18,11 @@ The short list, reviewed 2026-12-28. Details are in the sections below.
 
 Accuracy, started 2026-12-30: checkpoints for every answer, the lists on pages
 for questions that ask for one, whole recipes, amounts in the check, and direct
-answers to a choice (all done). Next, an answer that cites none of its sources
-should say so ("what if i would like to run on my hands?"); a list written
-inside a page's text (seven running shoes, one named); then acting on the check:
-move a citation to the source that has the claim, drop list items found in no
-source.
+answers to a choice, corrected source numbers, made-up figures removed, and a
+notice on answers that cite nothing (all done). Next: a list written inside a
+page's text (seven running shoes, one named); names in lists that no source has;
+a right number said of the wrong thing ("engineers in general" with the figure
+for electrical and electronics engineers).
 
 Tabled 2026-12-28: validation. That is confirming the six new evaluation
 questions, and checking answers against the sources they cite. Example to

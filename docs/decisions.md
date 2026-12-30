@@ -2440,3 +2440,18 @@ question asks for, and example numbers in a how-to. Without these exceptions
 the abacus and credit card answers lost their steps.
 
 Limit: a number that is in a source but means something else is not seen.
+
+## 2026-12-30 - An answer that cites nothing says so
+
+"What if i would like to run on my hands?" found a rock band and a slang word;
+the model wrote a training plan of its own, with nothing to tell the reader.
+
+- **A sentence that a source also has gets that source's number**: three
+  quarters of its words in one sentence of the source, with its numbers and
+  names, or a quote. "The capital is Canberra" was only missing its number.
+- **When none has, the answer opens with a notice** that no page backs it up
+  directly. Of 1,002 saved answers 34 cited nothing, and few get the notice.
+
+With both corrections 432 saved answers keep 706 of 707 expected facts.
+
+Limit: one stray citation is enough to go without the notice.

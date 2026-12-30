@@ -50,7 +50,7 @@ def test_run_query_calls_local_ai(monkeypatch):
                 citation_ranks,
             )
         )
-        return "answer text"
+        return "answer text [1]"
 
     monkeypatch.setattr(
         prompt_builder.local_ai,
@@ -72,7 +72,7 @@ def test_run_query_calls_local_ai(monkeypatch):
         },
     )
 
-    assert answer == "answer text"
+    assert answer == "answer text [1]"
     assert len(calls) == 1
 
     (
@@ -479,7 +479,7 @@ def test_weather_is_answered_only_from_sources_for_that_day(monkeypatch):
     from local_ai_search import prompt_builder
 
     calls = []
-    monkeypatch.setattr(prompt_builder.local_ai, "chat", lambda *a, **k: calls.append(k) or "model")
+    monkeypatch.setattr(prompt_builder.local_ai, "chat", lambda *a, **k: calls.append(k) or "model [2]")
 
     def ask(*snippets, **fields):
         results = [
@@ -492,11 +492,11 @@ def test_weather_is_answered_only_from_sources_for_that_day(monkeypatch):
 
     assert "no weather information dated 28 December 2026" in ask("Rain tomorrow", "Dry tomorrow")
     assert calls == []
-    assert ask("Rain tomorrow", "December 28: dry") == "model"
+    assert ask("Rain tomorrow", "December 28: dry") == "model [2]"
     assert calls[0]["citation_ranks"] == (2,)
     assert "https://1.test/" not in calls[0]["orchestrator_context"]
     # The user's own notes are not a forecast.
-    assert ask("I plan for rain tomorrow", artifact_type="session_context") == "model"
+    assert ask("I plan for rain tomorrow", artifact_type="session_context") == "model [2]"
 
 
 def test_opinions_and_conflicts_are_noted_next_to_the_question():

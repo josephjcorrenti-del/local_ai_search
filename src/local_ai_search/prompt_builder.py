@@ -7,7 +7,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from local_ai_search.adapters import local_ai
-from local_ai_search.answer_repair import answer_repaired
+from local_ai_search.answer_repair import answer_repaired, uncited_answer_marked
 from local_ai_search.answer_record import answer_record, fixed_answer_record
 from local_ai_search.answer_tidy import answer_tidy
 from local_ai_search.checkpoints import MODEL_STEP, Checkpoints
@@ -600,6 +600,14 @@ def run_query(
         answer = steps.step("safety", hazard_answer(query, evidence.get("results", []), answer))
 
     answer = steps.step("made-up pictures", model_pictures_removed(answer))
+
+    if web:
+        answer = steps.step(
+            "no citation",
+            uncited_answer_marked(
+                query, evidence.get("results", []), answer, **({"today": today} if today else {})
+            ),
+        )
 
     if lookup is not None:
         found = lookup.chosen(query, answer)

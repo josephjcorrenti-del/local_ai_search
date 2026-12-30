@@ -31,6 +31,7 @@ from local_ai_search.source_check import (
     question_text,
     source_text,
 )
+from local_search.query_relevance import IGNORED_WORDS, text_words, word_normalize
 
 _GROUP = r"\[\d+(?:\s*,\s*\d+)*\]"
 _GROUPS = re.compile(rf"{_GROUP}(?:\s*(?:,|and|&)?\s*{_GROUP})*")
@@ -253,3 +254,92 @@ def _without_empty_parts(lines: list[str | None]) -> str:
         kept.append(line)
 
     return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+
+
+# Not "it cites none", which the reader of a chat may not follow.
+UNCITED_NOTE = (
+    "None of the pages I found backs this up directly, so take it as the model's own knowledge:"
+)
+_SAYS_SO = re.compile(
+    r"\b(?:sources?|pages?|results?|evidence)\b[^.]{0,60}\b(?:not|n't|no|none|unrelated|irrelevant)\b"
+    r"|\b(?:not|none|no)\b[^.]{0,40}\b(?:sources?|pages?)\b",
+    re.IGNORECASE,
+)
+_MIN_SHARED = 3
+
+
+def _content(text: str) -> set[str]:
+    return {word_normalize(word) for word in text_words(text) if len(word) > 2 and word not in IGNORED_WORDS}
+
+
+def _source_of(sentence: str, question: str, sources: _Sources, said: dict[int, list[set[str]]]) -> int | None:
+    """The first source with a sentence that says nearly the same."""
+    words = _content(sentence)
+    # Something new must be shared, not only the question's words.
+    new = words - _content(question)
+
+    if len(words) < _MIN_SHARED or not new:
+        return None
+
+    claims = sources.found_in(sentence)
+    quotes = [claim for claim in claims_get(sentence) if claim[0] == "quote" and len(claim[1].split()) > 4]
+
+    for rank, text in sources.texts.items():
+        if any(text.has(*quote) for quote in quotes):
+            return rank
+
+    for rank, sentences in said.items():
+        if all(rank in ranks for ranks in claims) and any(
+            len(words & other) >= max(_MIN_SHARED, 0.75 * len(words)) and new & other for other in sentences
+        ):
+            return rank
+
+    return None
+
+
+def uncited_answer_marked(
+    question: str, results: list[dict[str, Any]], answer: str, *, today: date | None = None
+) -> str:
+    """An answer that cites nothing, with its sources added or a word that it has none.
+
+    "What if i would like to run on my hands?" found a rock band and a slang
+    word; the model wrote a training plan of its own, and nothing told the
+    reader (2026-12-30).
+    """
+    if not results or not answer.strip() or CITED.search(answer):
+        return answer
+
+    sources = _Sources(question, results, today or date.today())
+    said = {
+        int(result["rank"]): [
+            _content(sentence) for sentence in re.split(r"(?<=[.!?])\s+|\n+", source_text(result))
+        ]
+        for result in results
+    }
+    lines = []
+    code = False
+
+    for line in answer.split("\n"):
+        if line.lstrip().startswith("```"):
+            code = not code
+
+        if not code and line.strip() and not is_heading(line) and not line.lstrip().startswith(("|", "```")):
+            parts = SENTENCE_END.split(line)
+
+            for index, part in enumerate(parts):
+                rank = _source_of(part, question, sources, said)
+
+                if rank is not None:
+                    match = re.fullmatch(r"(.*?)([.!?]?)(\s*)", part, re.DOTALL)
+                    parts[index] = "{0} [{3}]{1}{2}".format(*match.groups(), rank)  # type: ignore[union-attr]
+
+            line = " ".join(parts)
+
+        lines.append(line)
+
+    marked = "\n".join(lines)
+
+    if CITED.search(marked) or _SAYS_SO.search(answer):
+        return marked
+
+    return f"{UNCITED_NOTE}\n\n{answer}"

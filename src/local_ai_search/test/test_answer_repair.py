@@ -71,3 +71,20 @@ def test_only_the_made_up_end_goes_when_the_rest_is_right():
         "There are 1,800,740 jobs, 13% in Texas [3][5]."
     )
     assert repaired("Texas has 98,765 of the 1,800,740 jobs. Yes.") == "Yes."
+
+
+def test_an_uncited_answer_gets_its_source_or_a_note():
+    from local_ai_search.answer_repair import UNCITED_NOTE, uncited_answer_marked
+
+    def marked(answer):
+        return uncited_answer_marked(ENGINEERS, SOURCES, answer, today=DAY)
+
+    assert marked("Employers reported 1,800,740 jobs in May. Nice.") == (
+        "Employers reported 1,800,740 jobs in May [5]. Nice."
+    )
+    assert marked("It is \"median pay is $184,300\" now, as they write.") .endswith("[3].")
+    assert marked("Walk on your hands every day.") == f"{UNCITED_NOTE}\n\nWalk on your hands every day."
+    # Only the question's own words are shared.
+    assert marked("Many engineers are in the US.").startswith(UNCITED_NOTE)
+    for same in ("Yes [1].", "The sources do not say how many."):
+        assert marked(same) == same
