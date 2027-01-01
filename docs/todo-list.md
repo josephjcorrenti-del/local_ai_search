@@ -58,8 +58,9 @@ answers better has not been measured.
 - [x] keep the chat model loaded between questions, and load it when the page opens (done: 2027-01-01, `chat_keep_alive = 30m`; it cost about 7 s on a first question)
 - [x] correct a typo without the model when the question has the word spelled right (done: 2027-01-01)
 - [x] show the answer while it is written, marked as a draft (done: 2027-01-01)
-- [ ] a sentence that starts with a source's number loses its subject when the number is taken out: "provides additional context about the presidency" (seen 2027-01-01)
-- [ ] a statement without a number can still be false: "the only person who has been both Vice President and President" (2027-01-01)
+- [x] a sentence that starts with a source's number loses its subject when the number is taken out: "provides additional context about the presidency" (seen and done: 2027-01-01)
+- [x] "the only" and "the first" that no source says like that (done: 2027-01-01, `record_claims.py`)
+- [ ] other statements without a number can still be false: "the largest", "the most", or something said of the wrong person
 
 The table is from before fast mode. With it, a new search takes 1.1 s at the
 median, and writing the answer (about 11 s) is now the slow part.

@@ -2606,3 +2606,40 @@ In a real browser, five such questions, four of them new: four got the new style
 
 Limits: a less reliable page can lead ("70 percent of the human body", with the USGS's
 60 quoted below it). "Real estate" is not read as "property".
+
+## 2027-01-01 - "The only" and "the first" need a source that says so
+
+"He is the only person who has been both Vice President and President": fifteen
+people have. The source says "elected twice as" both; the model left the
+condition out. No name or number was wrong, so no check noticed.
+
+`record_claims.py` looks at "is the only ..." and "became the first ...". A source must
+say "only" or "first" of the same thing, of the same person, and without a condition that
+the answer lacks ("twice", "sitting", "American"). Otherwise:
+
+- a claim at the end of a sentence (", making him the only ...") is cut off
+- or the source's own sentence on the same person takes its place: According to [1]: "..."
+- or the sentence goes, but never the whole answer. "He ..." after it gets the name; when
+  that cannot be done, the sentence stays with "(none of the pages I found says so)"
+
+The first version quoted a sentence on John Tyler in place of one on George Bush, and so
+made the next one, "He presided over the vote count", false. Only a run in the browser
+showed it.
+
+Not checked when the question asks for the first or the only one: sources say that
+in many ways. **Tried and dropped: "always", "never", "no one", "unique".** In the
+answers they are ways of speaking ("UDP headers are always 8 bytes").
+
+Measured on 2,198 answers: 2,129 saved ones, and 69 written for this from saved sources.
+Of 55 different such statements 47 stay. Of the 8 changed, four were false: twice the one
+above, "John Adams ... after the death of his predecessor" (John Tyler in the source), and
+Bush as the first sitting vice president elected president (the first since Van Buren).
+Three true ones were replaced by the source's sentence, and one probably true remark
+was cut ("the only black driver to achieve this feat"). The rule was adjusted on these
+answers, so the next ones may differ.
+
+Limits: "the largest", "the most" and false statements without such a word pass, and a
+source that is wrong is believed.
+
+**A source's number that starts a sentence stays there**: "[2] provides additional
+context" had lost its subject. In the saved answers this concerns 26 lines.

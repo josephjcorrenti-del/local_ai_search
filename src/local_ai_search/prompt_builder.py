@@ -23,6 +23,7 @@ from local_ai_search.pictures import (
 )
 from local_ai_search.intent_gate import is_closing
 from local_ai_search.recipe_answer import recipe_answer
+from local_ai_search.record_claims import records_repaired
 from local_ai_search.remarks import (
     CLOSING_PROMPT,
     conclusion_question,
@@ -624,6 +625,7 @@ def run_query(
                 query, evidence.get("results", []), answer, **({"today": today} if today else {})
             ),
         )
+        answer = steps.step("records", records_repaired(query, evidence.get("results", []), answer))
         answer = steps.step("safety", hazard_answer(query, evidence.get("results", []), answer))
 
     answer = steps.step("made-up pictures", model_pictures_removed(answer))

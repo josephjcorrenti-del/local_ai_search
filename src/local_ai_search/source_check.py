@@ -18,7 +18,8 @@ import unicodedata
 
 CITED = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
 # "... in 1938. [2] It" and "... in 1938.[2] It": the number belongs to 1938.
-CITED_AFTER_STOP = re.compile(r"([.!?])\s*((?:\[\d+(?:\s*,\s*\d+)*\]\s*)+)")
+# Not in "... States. [2] provides context": there it is the next sentence's subject.
+CITED_AFTER_STOP = re.compile(r"([.!?])\s*((?:\[\d+(?:\s*,\s*\d+)*\]\s*)+)(?![a-z\s\[])")
 # Not after an initial, a list number or a short title: "J. K.", "1. Pecan", "St. Louis".
 SENTENCE_END = re.compile(
     r"(?<=[.!?])(?<!\b[A-Z]\.)(?<!\b\d\.)(?<!\b\d\d\.)(?<!\b(?:St|Dr|Mr|Ms|Jr|Sr|vs|No)\.)(?<!\bMrs\.)\s+"

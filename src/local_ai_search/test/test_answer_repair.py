@@ -140,3 +140,14 @@ def test_one_stray_citation_does_not_hide_an_answer_from_memory():
     assert uncited_answer_marked(question, backed, own, today=DAY) == own
     short = "This needs strong shoulders, flexible wrists and patience [1]."
     assert uncited_answer_marked(question, hands, short, today=DAY) == short
+
+
+def test_a_source_number_that_is_the_subject_stays_with_its_sentence():
+    results = [
+        {"rank": 1, "title": "A", "url": "https://a.test", "snippet": "Nixon was elected in 1968."},
+        {"rank": 2, "title": "B", "url": "https://b.test", "snippet": "The office dates from 1789."},
+    ]
+    answer = "Nixon was elected in 1968 [1]. He cost $7,700 in all. [2] provides the history of the office since 1789."
+    assert answer_repaired("tell me about nixon", results, answer) == (
+        "Nixon was elected in 1968 [1]. [2] provides the history of the office since 1789."
+    )
