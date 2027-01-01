@@ -112,13 +112,17 @@ export function runQuery(
   });
 }
 
-/** Answered as soon as the question is no longer at the stage ``after``. */
+/**
+ * Answered as soon as the question is no longer at the stage ``after``, or has
+ * more than ``drafted`` characters of its answer.
+ */
 export function loadProgress(
   queryId: string,
   after: string | null,
+  drafted: number,
 ): Promise<QueryProgress> {
   return requestJson<QueryProgress>(
-    `/api/v1/queries/${queryId}${after ? `?after=${after}` : ""}`,
+    `/api/v1/queries/${queryId}?drafted=${drafted}${after ? `&after=${after}` : ""}`,
   );
 }
 

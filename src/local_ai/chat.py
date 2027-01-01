@@ -114,6 +114,7 @@ def chat_answer_get(
     history: str = "include",
     seed: int | None = None,
     saved_prompt: str | None = None,
+    draft_handler: Callable[[str], None] | None = None,
 ) -> str:
     """Run a session-aware chat request and return the answer.
 
@@ -131,6 +132,10 @@ def chat_answer_get(
     ``citation_ranks`` lists the evidence ranks the answer may cite; any
     other [n] is removed. An empty tuple removes every [n] (the answer had
     no evidence). None leaves the answer as written.
+
+    ``draft_handler`` gets the answer piece by piece while the model writes,
+    before its citations are checked. The answer returned and saved is the same
+    as without it.
 
     With ``orchestrator_context`` (an evidence-backed answer) that context
     is the only system message, and the answer uses the lower
@@ -183,7 +188,7 @@ def chat_answer_get(
     if stream:
         parts: list[str] = []
 
-        for chunk in ollama_chat_stream(payload):
+        for chunk in ollama_chat_stream(payload, task="answer"):
             if stream_chunk_handler is not None:
                 stream_chunk_handler(chunk)
 
@@ -191,8 +196,17 @@ def chat_answer_get(
 
         answer = "".join(parts)
     else:
-        result = ollama_chat(payload, task="answer")
-        answer = result["message"]["content"]
+        if draft_handler is not None:
+            pieces: list[str] = []
+
+            for chunk in ollama_chat_stream(payload, task="answer"):
+                pieces.append(chunk)
+                draft_handler(chunk)
+
+            answer = "".join(pieces)
+        else:
+            result = ollama_chat(payload, task="answer")
+            answer = result["message"]["content"]
 
         if citation_ranks is not None:
             validation = citation_validation_get(

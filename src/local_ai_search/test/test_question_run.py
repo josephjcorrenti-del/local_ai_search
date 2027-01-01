@@ -1,5 +1,6 @@
 """Progress of a question, and stopping it, with real subprocesses."""
 
+import subprocess
 import sys
 import threading
 import time
@@ -8,6 +9,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from local_ai_search import answer_record, question_run
+from local_ai_search.adapters import local_ai
 from local_ai_search.api import routes
 from local_ai_search.api.app import create_app
 
@@ -34,7 +36,7 @@ def stopped_after(call) -> float:
             result["stopped"] = time.monotonic()
 
     thread = in_background(ask)
-    assert question_run.progress(ID, after=None) == {"stage": "answer", "sources": 2}
+    assert question_run.progress(ID, after=None) == {"stage": "answer", "sources": 2, "draft": ""}
     time.sleep(0.2)
     asked = time.monotonic()
     assert question_run.cancel(ID)
@@ -125,6 +127,89 @@ def test_the_api_stops_a_question(monkeypatch) -> None:
     thread.join(5)
     assert answers[0].status_code == 409
     assert answers[0].json()["error"]["type"] == "cancelled"
+
+
+def prints(*items, then="") -> list[str]:
+    """A program in place of local-ai that writes these JSON lines."""
+    lines = "".join(f"print(json.dumps({item!r}), flush=True)\n" for item in items)
+    return [sys.executable, "-c", f"import json, sys, time\n{lines}{then}"]
+
+
+def test_the_page_sees_the_draft_grow(monkeypatch) -> None:
+    command = prints({"draft": "Nixon"}, {"draft": " was"}, then="time.sleep(1); print(json.dumps({'answer': 'Nixon was [1]'}))")
+    asked = []
+    started = question_run.QuestionRun.model_call
+
+    def model_call(self, given, **options):
+        asked.append(given)
+        return started(self, command, **options)
+
+    monkeypatch.setattr(question_run.QuestionRun, "model_call", model_call)
+    answers = []
+
+    def ask():
+        with question_run.question_run(ID):
+            question_run.stage("answer", sources=1)
+            answers.append(local_ai.chat("q"))
+
+    thread = in_background(ask)
+    seen, until = "", time.monotonic() + 5
+
+    while seen != "Nixon was" and time.monotonic() < until:
+        seen = question_run.progress(ID, after="answer", drafted=len(seen))["draft"]
+
+    assert seen == "Nixon was"
+    assert answers == []
+    # Without more to show, and for a page that does not ask for the draft, it waits.
+    begun = time.monotonic()
+    question_run.progress(ID, after="answer", drafted=len(seen), timeout=0.2)
+    question_run.progress(ID, after="answer", timeout=0.2)
+    assert time.monotonic() - begun >= 0.35
+    thread.join(5)
+    assert answers == ["Nixon was [1]"] and "--drafts" in asked[0]
+
+
+def test_no_draft_when_it_must_be_checked_first_or_nobody_looks(monkeypatch) -> None:
+    asked = []
+
+    def model_call(command, **options):
+        asked.append((command, options))
+        return subprocess.CompletedProcess(command, 0, "fine\n", "")
+
+    monkeypatch.setattr(question_run, "model_call", model_call)
+    assert local_ai.chat("q") == "fine"
+
+    with question_run.question_run(ID):
+        assert local_ai.chat("q", drafts=False) == "fine"
+
+    assert all("--drafts" not in command and "on_line" not in options for command, options in asked)
+
+
+def test_a_failure_while_writing_is_no_answer(monkeypatch) -> None:
+    started = question_run.QuestionRun.model_call
+    # More errors than fit in a pipe, which must not block it.
+    broken = prints({"draft": "Nixon"}, then="sys.stderr.write('x' * 200000 + 'broke'); sys.exit(1)")
+    silent = prints({"draft": "Nixon"}, "no answer")
+    commands = iter([broken, silent])
+    monkeypatch.setattr(
+        question_run.QuestionRun, "model_call", lambda self, given, **options: started(self, next(commands), **options)
+    )
+
+    for message in ("broke", "no answer"):
+        with question_run.question_run(ID), pytest.raises(RuntimeError, match=message):
+            local_ai.chat("q")
+
+
+def test_a_draft_ends_with_its_stage_and_when_stopped() -> None:
+    with question_run.question_run(ID):
+        question_run.stage("answer")
+        question_run.draft_add("Nixon")
+        assert question_run.progress(ID)["draft"] == "Nixon"
+        question_run.stage("search")
+        assert question_run.progress(ID)["draft"] == ""
+
+    writing = prints({"draft": "Nixon"}, then="time.sleep(30)")
+    assert stopped_after(lambda: question_run.model_call(writing, saves=True, on_line=lambda line: None)) < 2
 
 
 def test_the_id_must_be_one() -> None:

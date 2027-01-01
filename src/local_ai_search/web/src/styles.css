@@ -208,6 +208,23 @@ button {
   cursor: default;
 }
 
+.draft {
+  padding: 1rem 1.25rem;
+  border: 1px dashed rgba(111, 127, 163, 0.6);
+  border-radius: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.draft[hidden] {
+  display: none;
+}
+
+.draft-note {
+  margin: 0 0 0.6rem;
+  color: #aeb8c9;
+  font-size: 0.9rem;
+}
+
 .stopped-note {
   margin: 0;
   padding: 0.4rem 1.25rem;

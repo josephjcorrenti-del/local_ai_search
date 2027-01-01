@@ -10,6 +10,7 @@ import {
   type ChatTurn,
 } from "./render-chat";
 import { renderSearch } from "./render-search";
+import { renderDraft } from "./render-utils";
 import type {
   AppState,
   ResourceSelection,
@@ -33,6 +34,8 @@ export interface QueryController {
   stop(): Promise<boolean>;
 }
 
+const DRAFT_PAUSE_MS = 150;
+
 export function createQueryController(
   options: QueryControllerOptions,
 ): QueryController {
@@ -49,6 +52,25 @@ export function createQueryController(
   } = options;
   let busy = false;
   let runningId: string | null = null;
+
+  function showDraft(draft: string): void {
+    const element = output.querySelector<HTMLElement>(".draft");
+    const scroller = output.parentElement;
+
+    if (!element || !scroller) {
+      return;
+    }
+
+    // Goes along with the text, unless the person has scrolled up.
+    const atEnd =
+      scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
+    element.hidden = !draft;
+    element.innerHTML = draft ? renderDraft(draft) : "";
+
+    if (atEnd) {
+      scroller.scrollTop = scroller.scrollHeight;
+    }
+  }
 
   /** Keeps the stage and the seconds up to date until the answer is there. */
   async function showProgress(queryId: string): Promise<void> {
@@ -70,10 +92,11 @@ export function createQueryController(
     }, 1000);
 
     let stage: string | null = null;
+    let draft = "";
 
     while (runningId === queryId) {
       try {
-        const progress = await loadProgress(queryId, stage);
+        const progress = await loadProgress(queryId, stage, draft.length);
 
         if (runningId !== queryId || progress.stage === "done") {
           return;
@@ -81,6 +104,13 @@ export function createQueryController(
 
         stage = progress.stage;
         show(".loading-stage", progressText(progress));
+
+        if (progress.draft !== draft) {
+          draft = progress.draft;
+          showDraft(draft);
+          // A few times a second is as smooth as it needs to be.
+          await new Promise((resolve) => window.setTimeout(resolve, DRAFT_PAUSE_MS));
+        }
       } catch {
         // Progress is an extra: the answer comes without it.
         return;

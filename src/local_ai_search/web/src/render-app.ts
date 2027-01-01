@@ -105,6 +105,7 @@ function renderWorkspaceNodes(workspaces: WorkspaceNode[]): string {
 export function renderLoading(query: string): string {
   return `
     <p class="pending-question">${escapeHtml(query)}</p>
+    <section class="draft" aria-live="off" hidden></section>
     <section class="loading">
       <div class="spinner"></div>
       <p><span class="loading-stage">Working...</span> <span class="loading-time" aria-hidden="true"></span></p>

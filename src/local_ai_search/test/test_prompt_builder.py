@@ -503,3 +503,19 @@ def test_opinions_and_conflicts_are_noted_next_to_the_question():
     prompt = dated_prompt("what is the best pie?", {})
     assert prompt.index("matter of opinion") > prompt.index("https://1.test/")
     assert "matter of opinion" not in dated_prompt("how many sides does a square have?", {})
+
+
+def test_a_question_about_harm_shows_no_draft(monkeypatch):
+    from local_ai_search import prompt_builder
+
+    shown = []
+    monkeypatch.setattr(
+        prompt_builder.local_ai,
+        "chat",
+        lambda query, *, drafts=True, **options: shown.append(drafts) or "It can hurt [1].",
+    )
+    evidence = {"results": [{"rank": 1, "title": "Bleach", "url": "https://e.test", "snippet": "Bleach hurts eyes."}]}
+
+    prompt_builder.run_query("is it safe to drink bleach?", evidence, history="exclude")
+    prompt_builder.run_query("who invented bleach?", evidence, history="exclude")
+    assert shown == [False, True]

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 from local_ai import chat, cli
 
 
@@ -589,3 +591,16 @@ def test_chat_answer_get_sends_a_fixed_seed(monkeypatch) -> None:
     }
     assert payloads[1]["options"] == {"seed": 1, "num_gpu": layers}
     assert "options" not in payloads[2]
+
+
+def test_drafts_come_first_and_the_answer_is_the_checked_one(monkeypatch, capsys) -> None:
+    saved = []
+    monkeypatch.setattr(chat, "ollama_ensure_running", lambda: None)
+    monkeypatch.setattr(chat, "ollama_chat_stream", lambda payload, task: iter(["Nixon [1]", "[9]."]))
+    monkeypatch.setattr(chat, "session_append", lambda role, text, session: saved.append(text))
+
+    cli.chat_run("q", citation_ranks=(1,), orchestrator_context="sources", history="exclude", drafts=True)
+
+    lines = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert lines == [{"draft": "Nixon [1]"}, {"draft": "[9]."}, {"answer": "Nixon [1]."}]
+    assert saved == ["q", "Nixon [1]."]

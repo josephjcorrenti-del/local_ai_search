@@ -111,6 +111,8 @@ export type QueryProgress = {
   // followup, search, answer or done; null before the first one.
   stage: string | null;
   sources: number;
+  // What the model has written so far, before it is checked.
+  draft: string;
 };
 
 export type SessionMessage = {

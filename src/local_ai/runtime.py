@@ -615,8 +615,11 @@ def ollama_generate(prompt: str, model_name: str | None = None) -> str:
     return response
 
 
-def ollama_chat_stream(payload: dict[str, Any]):
-    """Send a streaming chat request to Ollama and yield content chunks."""
+def ollama_chat_stream(payload: dict[str, Any], *, task: str = "other"):
+    """Send a streaming chat request to Ollama and yield content chunks.
+
+    Raises RuntimeError when the answer breaks off: a part of it is no answer.
+    """
     started_at = time.perf_counter()
 
     model_name = payload.get("model")
@@ -652,6 +655,8 @@ def ollama_chat_stream(payload: dict[str, Any]):
             _gpu_pause(model, exc.read().decode("utf-8", errors="replace"))
             response = request_open(rest[0])
 
+        last: dict[str, Any] = {}
+
         with response as resp:
             for raw_line in resp:
                 line = raw_line.decode("utf-8").strip()
@@ -660,6 +665,9 @@ def ollama_chat_stream(payload: dict[str, Any]):
 
                 chunk = json.loads(line)
 
+                if chunk.get("error"):
+                    raise RuntimeError(f"Ollama stopped writing: {chunk['error']}")
+
                 message = chunk.get("message", {})
                 if isinstance(message, dict):
                     content = message.get("content", "")
@@ -667,14 +675,22 @@ def ollama_chat_stream(payload: dict[str, Any]):
                         yield content
 
                 if chunk.get("done") is True:
+                    last = chunk
                     break
 
+        if not last:
+            raise RuntimeError("Ollama stopped writing before the answer was complete")
+
+        # The name of a request in one piece, so that ``timings`` counts both.
         log_event(
-            "ollama.chat.stream.ready",
+            "ollama.chat.ready",
             model=model,
             path="/api/chat",
             event_outcome="success",
             elapsed_ms=_elapsed_ms_get(started_at),
+            details=model_timing(
+                last, task=task, seeded="seed" in (payload.get("options") or {})
+            ),
         )
 
     except urllib.error.HTTPError as exc:
@@ -691,3 +707,17 @@ def ollama_chat_stream(payload: dict[str, Any]):
             elapsed_ms=_elapsed_ms_get(started_at),
         )
         raise RuntimeError(f"Ollama HTTP error {exc.code}: {body}") from exc
+
+    except OSError as exc:
+        # No connection, or one that broke or took too long.
+        log_event(
+            "ollama.chat.stream.error",
+            level="ERROR",
+            model=model,
+            path="/api/chat",
+            event_outcome="failure",
+            error_message=str(getattr(exc, "reason", exc)),
+            error_type=type(exc).__name__,
+            elapsed_ms=_elapsed_ms_get(started_at),
+        )
+        raise RuntimeError(f"Failed to connect to Ollama at {CONFIG.ollama_base_url}") from exc

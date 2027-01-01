@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   formatText,
   formatTextWithEvidenceReferences,
+  renderDraft,
   renderPictures,
   webUrl,
 } from "../src/render-utils.ts";
@@ -32,9 +33,9 @@ const response = (more = {}): any => ({
 
 test("progress in words", () => {
   assert.equal(progressText(null), "Working...");
-  assert.equal(progressText({ stage: "search", sources: 0 }), "Searching the web...");
-  assert.equal(progressText({ stage: "answer", sources: 1 }), "Writing an answer from 1 source...");
-  assert.equal(progressText({ stage: "answer", sources: 0 }), "Writing an answer...");
+  assert.equal(progressText({ stage: "search", sources: 0, draft: "" }), "Searching the web...");
+  assert.equal(progressText({ stage: "answer", sources: 1, draft: "" }), "Writing an answer from 1 source...");
+  assert.equal(progressText({ stage: "answer", sources: 0, draft: "" }), "Writing an answer...");
   assert.match(newQueryId(), /^[0-9a-f]{32}$/);
 });
 
@@ -122,4 +123,10 @@ test("a saved answer is shown like a new one", () => {
 
   const followUp = savedResponse(message({ sources: [source(2)], understood_as: "how long did the parrot live?" }), "s")!;
   assert.deepEqual(trustWarnings(followUp), ["Understood as: how long did the parrot live?"]);
+});
+
+test("a draft is marked as one, and its text is not run as a page", () => {
+  const html = renderDraft("Nixon <img src=x onerror=alert(1)> **was");
+  assert.match(html, /Draft\./);
+  assert.ok(!html.includes("<img"));
 });

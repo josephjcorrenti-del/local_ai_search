@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import subprocess
 
 from local_ai_search import question_run
@@ -59,8 +60,18 @@ def chat(
     model: str | None = None,
     seed: int | None = None,
     saved_prompt: str | None = None,
+    drafts: bool = True,
 ) -> str:
+    """Ask the chat model; the answer is saved in the session.
+
+    While it writes, a page that follows the question sees the draft, unless
+    ``drafts`` is off: for an answer that must be checked before it is read.
+    """
     command = ["local-ai", "chat", user_prompt]
+    drafts = drafts and question_run.watched()
+
+    if drafts:
+        command.append("--drafts")
 
     if saved_prompt is not None:
         command.extend(["--saved-prompt", saved_prompt])
@@ -94,13 +105,33 @@ def chat(
             ]
         )
 
-    result = question_run.model_call(command, saves=True)
+    answers: list[str] = []
+
+    def line_read(line: str) -> None:
+        try:
+            item = json.loads(line)
+        except ValueError:
+            return  # a message of the program itself
+
+        if isinstance(item, dict):
+            question_run.draft_add(str(item.get("draft") or ""))
+
+            if "answer" in item:
+                answers.append(str(item["answer"]))
+
+    result = question_run.model_call(command, saves=True, **({"on_line": line_read} if drafts else {}))
 
     if result.returncode != 0:
         raise RuntimeError(
             result.stderr.strip()
             or "local-ai chat failed"
         )
+
+    if drafts:
+        if not answers:
+            raise RuntimeError("local-ai chat returned no answer")
+
+        return answers[-1].strip()
 
     return result.stdout.strip()
 
@@ -110,8 +141,6 @@ def spelling_choose(
     words: list[tuple[str, list[str]]],
 ) -> list[str]:
     """Ask local-ai which spelling the writer meant for each word."""
-    import json
-
     result = question_run.model_call(["local-ai", "spell", question, "--words", json.dumps(words)])
 
     if result.returncode != 0:
@@ -130,8 +159,6 @@ def spelling_choose(
 
 def search_plan(question: str) -> list[str]:
     """Ask local-ai for web searches that together answer ``question``."""
-    import json
-
     result = question_run.model_call(["local-ai", "plan", question])
 
     if result.returncode != 0:
@@ -150,8 +177,6 @@ def search_plan(question: str) -> list[str]:
 
 def followup_resolve(question: str, session_name: str | None) -> str:
     """Ask local-ai to complete a follow-up question from its session."""
-    import json
-
     command = ["local-ai", "followup", question]
 
     if session_name is not None:
@@ -183,8 +208,6 @@ def model_load() -> None:
 
 def about() -> dict[str, str]:
     """The chat model and runtime local-ai answers with (``local-ai about``)."""
-    import json
-
     result = question_run.model_call(["local-ai", "about"])
 
     if result.returncode != 0:

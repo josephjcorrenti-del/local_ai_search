@@ -404,6 +404,8 @@ def _remark_answer(
             orchestrator_context=CLOSING_PROMPT,
             history="exclude",
             citation_ranks=(),
+            # Part of it may be taken out again.
+            drafts=False,
             **options,
         )
         answer = questions_removed(written)
@@ -414,6 +416,9 @@ def _remark_answer(
     question = str(last["question"]) if last else ""
     results = last["results"] if last else []
     unsafe = bool(results) and is_hazard(question) and not sources_say_safe(results)
+
+    # It may call something safe that no source does.
+    checked_first = {"drafts": False} if unsafe else {}
 
     def sources_shown() -> None:
         shown["results"] = results
@@ -448,6 +453,7 @@ def _remark_answer(
             history="exclude",
             saved_prompt=remark,
             citation_ranks=tuple(int(result["rank"]) for result in results),
+            **checked_first,
             **options,
         )
     else:
@@ -458,6 +464,7 @@ def _remark_answer(
             # A remark is about what was just said, whatever words it uses.
             history="followup",
             citation_ranks=(),
+            **checked_first,
             **options,
         )
 
@@ -601,6 +608,8 @@ def run_query(
         **({"seed": seed} if seed is not None else {}),
         **({"saved_prompt": asked} if asked is not None else {}),
         citation_ranks=citation_ranks,
+        # Someone may act on a draft that calls something safe.
+        **({"drafts": False} if is_hazard(query) or is_hazard(typed) else {}),
     )
     steps = Checkpoints(typed, query, session_name)
     answer = steps.step(MODEL_STEP, written)

@@ -2570,3 +2570,21 @@ searches followed, about 7 s.
 Code decides it, without the model. Not for words under six letters, for another
 ending ("boomers", "boomer"), or when two words are as close. In 295 saved
 questions with 37 unknown words it changes this one only.
+
+## 2027-01-01 - The answer is shown while it is written, as a draft
+
+Changes "Not chosen" of 2026-12-29 (Progress and Stop). Nothing was shown until the
+answer was complete, so the whole wait felt slow. Code still corrects the answer
+afterwards, so the text is marked as a draft that may change, in a dashed box, and is
+replaced by the checked answer.
+
+- **Questions about harm show no draft**, nor do short replies that may lose a
+  sentence: someone may act on a draft that wrongly calls something safe.
+- **What is saved and checked is the same as before.** `local-ai chat --drafts`
+  prints each piece as a JSON line, then the checked answer. `GET /queries/{id}`
+  gives the draft to a page that asks for it (`drafted`). The command line and the
+  evaluation do not use it.
+- **An answer that breaks off is an error**, not a short answer.
+
+In a real browser, with saved sources: the first words after 4.7 s, the checked answer
+after 7.2 s.

@@ -246,6 +246,7 @@ def chat_run(
     history: str = "include",
     seed: int | None = None,
     saved_prompt: str | None = None,
+    drafts: bool = False,
 ) -> None:
     """Run chat through the reusable chat operation and print its output."""
     citation_options = (
@@ -277,6 +278,12 @@ def chat_run(
         print()
         return
 
+    if drafts:
+        def print_draft(chunk: str) -> None:
+            print(json.dumps({"draft": chunk}), flush=True)
+
+        citation_options["draft_handler"] = print_draft
+
     answer = chat_answer_get(
         user_prompt,
         session_name=session_name,
@@ -285,7 +292,7 @@ def chat_run(
         history=history,
         **citation_options,
     )
-    print(answer)
+    print(json.dumps({"answer": answer}) if drafts else answer)
 
 def clear_run(session_name: str | None = None) -> None:
     """Clear stored messages for a session."""
@@ -377,6 +384,7 @@ def chat_command_run(args: argparse.Namespace) -> None:
             model_name=getattr(args, "model", None),
             seed=getattr(args, "seed", None),
             saved_prompt=getattr(args, "saved_prompt", None),
+            **({"drafts": True} if getattr(args, "drafts", False) else {}),
         )
 
 
@@ -1096,6 +1104,15 @@ def parser_build() -> argparse.ArgumentParser:
         "--saved-prompt",
         default=None,
         help="Save this in the session as the user's message instead of the text",
+    )
+
+    p_chat.add_argument(
+        "--drafts",
+        action="store_true",
+        help=(
+            'Print JSON lines: {"draft": ...} for each piece as it is written, '
+            'then {"answer": ...} with the checked answer'
+        ),
     )
 
     p_clear = subparsers.add_parser("clear", help="Clear session memory")

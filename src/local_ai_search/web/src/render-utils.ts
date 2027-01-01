@@ -183,3 +183,11 @@ export function formatTextWithEvidenceReferences(
     }),
   );
 }
+
+/** The answer as far as it is written: nothing in it is checked yet. */
+export function renderDraft(draft: string): string {
+  return `
+    <p class="draft-note">Draft. It may still change when it is checked.</p>
+    <div class="answer">${formatText(draft)}</div>
+  `;
+}

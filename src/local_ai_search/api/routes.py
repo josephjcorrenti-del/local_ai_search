@@ -204,9 +204,17 @@ def session_history(
 
 
 @router.get("/queries/{query_id}")
-def query_progress(query_id: str, after: str | None = Query(None, max_length=20)) -> dict:
-    """What a question is doing: answered when that is no longer ``after``."""
-    return question_run.progress(query_id, after=after)
+def query_progress(
+    query_id: str,
+    after: str | None = Query(None, max_length=20),
+    drafted: int | None = Query(None, ge=0),
+) -> dict:
+    """What a question is doing: answered when that is no longer ``after``.
+
+    With ``drafted``, the length of the draft the page has, also when there is
+    more of it.
+    """
+    return question_run.progress(query_id, after=after, drafted=drafted)
 
 
 @router.post("/queries/{query_id}/cancel")
