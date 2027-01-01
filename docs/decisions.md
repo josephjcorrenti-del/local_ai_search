@@ -2558,3 +2558,15 @@ failed to fit on the graphics card and was loaded again.
 Cost: the card of 4 GB is nearly full for as long (about 80 MB stay free).
 Another program that uses the same model without `keep_alive` sets the time
 back to 5 minutes.
+
+## 2027-01-01 - A typo of a word that is also spelled right
+
+"Was there a president that was elected president and vice presidemt?": the
+model was asked about "presidemt" and kept it. Every topic word must be on a
+page, so all five results of a paid search were dropped, and a plan with two more
+searches followed, about 7 s.
+
+**A word that is one letter away from another word of the question is that word.**
+Code decides it, without the model. Not for words under six letters, for another
+ending ("boomers", "boomer"), or when two words are as close. In 295 saved
+questions with 37 unknown words it changes this one only.

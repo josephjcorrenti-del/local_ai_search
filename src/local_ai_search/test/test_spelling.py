@@ -146,3 +146,43 @@ def test_only_words_the_user_typed_are_corrected(monkeypatch):
 
     assert corrected == "any with a baritone sax? (about: ska bands)"
     assert [word for word, _ in asked[0]] == ["baritne"]
+
+
+PRESIDENTS = Dictionary([*WORDS, "president", "preside", "elected", "ejected", "was", "vice", "and", "the", "boomer", "marian"])
+
+
+def test_a_slip_of_another_word_needs_no_model(monkeypatch):
+    monkeypatch.setattr(spelling, "dictionary_load", lambda: PRESIDENTS)
+    monkeypatch.setattr(spelling.local_ai, "spelling_choose", lambda *args: 1 / 0)
+
+    for slip in ("presidemt", "presdent", "pressident", "presidnet"):
+        assert spelling.spelling_correct(f"was the president elected vice {slip}?") == (
+            "was the president elected vice president?"
+        )
+
+    # Words completed from the conversation stay as they were.
+    question = "was the president elected vice presidemt"
+    assert spelling.spelling_correct(question, typed="was he elected") == question
+
+
+def test_what_is_no_slip_of_another_word():
+    def elsewhere(question, word):
+        return spelling.spelled_elsewhere(question, word, PRESIDENTS)
+
+    assert elsewhere("is a boomer one of the boomers", "boomers") is None
+    assert elsewhere("the president was presiding", "presiding") is None
+    # Two words it could be, and short words.
+    assert elsewhere("elected ejected emected", "emected") is None
+    assert elsewhere("can a cat catt", "catt") is None
+
+
+def test_the_model_is_asked_about_the_other_words(monkeypatch):
+    asked = []
+    monkeypatch.setattr(spelling, "dictionary_load", lambda: PRESIDENTS)
+    monkeypatch.setattr(
+        spelling.local_ai, "spelling_choose", lambda question, words: asked.append((question, words)) or ["franchise"]
+    )
+    assert spelling.spelling_correct("the president and presidemt of a frantise") == (
+        "the president and president of a franchise"
+    )
+    assert [word for word, _ in asked[0][1]] == ["frantise"] and "presidemt" not in asked[0][0]

@@ -1,7 +1,8 @@
 """Correct misspelled words in a question before it is searched.
 
 Every topic word must appear on a relevant page, so one typo ("what
-frantise is concerned about winter coming") rejects every result. Words
+frantise is concerned about winter coming") rejects every result. A word
+one letter away from another word of the question is that word. Other words
 not in the system dictionary are offered to the chat model with the
 dictionary's closest words; a change is kept only when the model picks
 one of those suggestions, so it cannot rewrite the question.
@@ -26,6 +27,8 @@ DICTIONARY_PATHS = (
 _TOKEN_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9'.+_:#/-]*")
 _SUGGESTION_LIMIT = 3
 _SUGGESTION_CUTOFF = 0.75
+# In shorter words one letter often makes another word.
+_SLIP_MIN_LENGTH = 6
 
 
 class Dictionary:
@@ -96,6 +99,49 @@ def spelling_candidates(
     return candidates
 
 
+def _one_slip(word: str, other: str) -> bool:
+    """True when one letter is wrong, missing, extra, or two are swapped."""
+    if abs(len(word) - len(other)) > 1 or word == other:
+        return False
+
+    start = 0
+
+    while start < min(len(word), len(other)) and word[start] == other[start]:
+        start += 1
+
+    rest, other_rest = word[start:], other[start:]
+    return (
+        rest[1:] == other_rest[1:]
+        or rest[1:] == other_rest
+        or rest == other_rest[1:]
+        or (rest[:2] == other_rest[:2][::-1] and rest[2:] == other_rest[2:])
+    )
+
+
+def spelled_elsewhere(question: str, word: str, dictionary: Dictionary) -> str | None:
+    """The word of the question that ``word`` is a slip of.
+
+    "was there a president that was elected president and vice presidemt?": the
+    model kept "presidemt", and the search found nothing (2026-12-31). A word
+    with another ending ("boomers", "boomer") is no slip.
+    """
+    lower = word.lower()
+
+    if len(lower) < _SLIP_MIN_LENGTH:
+        return None
+
+    meant = {
+        other
+        for match in _TOKEN_PATTERN.findall(question)
+        if (other := match.rstrip(".:/-'").lower()) in dictionary.known
+        and len(other) >= _SLIP_MIN_LENGTH
+        and not other.startswith(lower)
+        and not lower.startswith(other)
+        and _one_slip(lower, other)
+    }
+    return meant.pop() if len(meant) == 1 else None
+
+
 def corrections_apply(
     question: str,
     candidates: list[tuple[str, list[str]]],
@@ -146,6 +192,27 @@ def spelling_correct(question: str, *, typed: str | None = None) -> str:
     if typed is not None:
         own = {word.rstrip(".:/-'").lower() for word in _TOKEN_PATTERN.findall(typed)}
         candidates = [item for item in candidates if item[0].lower() in own]
+
+    typed_question = question
+
+    for word, _ in candidates:
+        meant = spelled_elsewhere(question, word, dictionary)
+
+        if meant is not None:
+            question = corrections_apply(question, [(word, [meant])], [meant])
+
+    if question != typed_question:
+        log_event(
+            "spelling.correct",
+            event_outcome="corrected",
+            details={
+                "question": typed_question,
+                "corrected": question,
+                "reason": "spelled right elsewhere in the question",
+            },
+        )
+        left = {word for word, _ in spelling_candidates(question, dictionary)}
+        candidates = [item for item in candidates if item[0] in left]
 
     if not candidates:
         return question
