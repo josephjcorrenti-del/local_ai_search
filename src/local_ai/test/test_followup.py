@@ -205,3 +205,35 @@ COOKIES = "Mix the dough. Chilling the dough for 2 hours helps. Drop balls onto 
 def test_a_question_about_the_last_answer_gets_its_subject(question, belongs):
     added = followup.subject_added(question, "how do i make chocolate chip cookies?", COOKIES)
     assert added == (f"{question} (about: chocolate chip cookies)" if belongs else question)
+
+
+@pytest.mark.parametrize(
+    ("question", "answer", "name"),
+    [
+        (
+            "any vp and president twice?",
+            "Based on the information from [1][5], Richard Nixon was elected Vice President in both 1952 and 1956.",
+            "Richard Nixon",
+        ),
+        ("who wrote Middlemarch?", "The novel **Middlemarch** was written by George Eliot [1].", "George Eliot"),
+        ("who is president?", "The president of the United States is Donald J. Trump [1].", "Donald J. Trump"),
+        ("who wrote Moby Dick?", "Herman Melville wrote Moby-Dick. [1]", "Herman Melville"),
+        ("who was the first president?", "President George Washington (1732) was the first.", "George Washington"),
+        # It has its subject already, or asks for no name.
+        ("who was kit Carson?", "Kit Carson was an officer of the army led by John Fremont.", None),
+        ("tell me about the abacus", "It was described by Robert Recorde.", None),
+        # Not said to be the answer, a body, the question's own name, a list.
+        ("who won World war 2?", "The Allied Powers, consisting of many countries, won it.", None),
+        ("who started it?", "The United States was attacked first.", None),
+        ("which Kit Carson books are good?", "Kit Carson is in many.", None),
+        ("who are the most famous horses?", "The most famous are:\n\n1. Man O War is one\n2. Sea Biscuit", None),
+    ],
+)
+def test_the_name_an_answer_gives(question, answer, name) -> None:
+    assert followup.name_answered(question, answer) == name
+
+
+def test_a_picture_is_of_the_person_just_named() -> None:
+    memory.session_append("user", "any vp and president twice?", "s")
+    memory.session_append("assistant", "Richard Nixon was elected twice as both [1].", "s")
+    assert followup.followup_resolve("can i get a picture?", "s") == "pictures of Richard Nixon"

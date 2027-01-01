@@ -2588,3 +2588,21 @@ replaced by the checked answer.
 
 In a real browser, with saved sources: the first words after 4.7 s, the checked answer
 after 7.2 s.
+
+## 2027-01-01 - Pictures of the name just given, and shares as quotes
+
+- **"Can I get a picture?" is about the name the last answer gave**, when the question
+  before it asked for one ("who", "which", "any", "was there a"). After "any vp and
+  president twice?" it searched for "president twice". The name must be said to be the
+  answer ("Richard Nixon was elected", "written by George Eliot"): the first
+  name alone gave "U.S. Army" and "Holy Roman Empire" on saved answers. Lists and
+  single names ("Cleopatra") go the old way.
+- **"What percent of ..." gets one sentence and the quotes**, like other figures. The
+  percentage must be of the thing asked about, and of the group: a first version
+  led with boomers' 51.7% of the nation's wealth for their share of property.
+
+In a real browser, five such questions, four of them new: four got the new style, in
+5.3 to 8.8 s. "What percentage of people are left-handed?" went the old way (10.9 s).
+
+Limits: a less reliable page can lead ("70 percent of the human body", with the USGS's
+60 quoted below it). "Real estate" is not read as "property".

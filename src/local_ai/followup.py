@@ -292,7 +292,69 @@ def _last_pictured(session_name: str | None) -> str | None:
     return None
 
 
-def pictures_completed(question: str, earlier: str, pictured: str | None = None) -> str | None:
+# A question whose answer is a name: the pictures wanted are of that. Not "who
+# was Kit Carson?", which has it already.
+_ASKS_FOR_A_NAME = re.compile(
+    r"^(?:(?:and|so|but|ok|okay)[, ]+)*(?:"
+    r"who(?! (?:is|was|are|were)\b)|who (?:is|was|are|were) (?:the|an?|president|king|queen|pope)\b"
+    r"|which\b|any(?:one|body)?\b|(?:was|were) there (?:an?|any)\b"
+    r"|(?:has|have|had|did|does|do) any(?:one|body)?\b)",
+    re.IGNORECASE,
+)
+_NAME_WORD = r"[A-Z](?:[^\W\d_]+(?:['\u2019-][A-Z][^\W\d_]+)*|\.)"
+# Said to have done or been it: "Richard Nixon was elected", "written by George Eliot".
+_NAMED_AS_ANSWER = re.compile(
+    rf"(?P<before>\b(?:by|is|was|were|named|called) )?(?P<name>\b{_NAME_WORD}"
+    rf"(?: (?:(?:de|da|van|von|der|la|del) )*{_NAME_WORD})+)"
+    r"(?P<after>(?= (?:\([^)]*\) )?(?:is|was|were|has|had|became|holds?|held|won|wrote|made|led|did|[a-z]+ed)\b))?"
+)
+_TITLES = frozenset(
+    "the president vice prime minister king queen prince princess emperor pope saint sir lord lady dr mr mrs ms "
+    "captain general senator governor professor former american british english french".split()
+)
+# Names of places and bodies, mostly mentioned beside the answer.
+_NO_ANSWER_NAME = frozenset(
+    "states kingdom empire war house senate congress court party union university office constitution amendment "
+    "cup series league association academy award awards prize army".split()
+)
+_NAME_WITHIN_CHARS = 300
+
+
+def name_answered(question: str, answer: str) -> str | None:
+    """The full name that an answer gives to a question asking for one.
+
+    "can i get a picture?" after "any vp and president twice?", answered with
+    Richard Nixon, looked for pictures of "president twice" (2026-12-31).
+    """
+    if not _ASKS_FOR_A_NAME.match(question.strip()):
+        return None
+
+    asked = set(text_words(question))
+    # An answer that lists several is not about the first of them.
+    start = " ".join(re.sub(r"\[\d+\]|[*_#]", "", re.split(r"\n\s*(?:[-*]|\d+[.)])\s", answer)[0]).split())
+
+    for match in _NAMED_AS_ANSWER.finditer(start[:_NAME_WITHIN_CHARS]):
+        words = match["name"].split()
+
+        while words and words[0].lower() in _TITLES:
+            words.pop(0)
+
+        name = set(text_words(" ".join(words)))
+
+        if (
+            (match["before"] is not None or match["after"] is not None)
+            and len(words) >= 2
+            and not name & _NO_ANSWER_NAME
+            and not name <= asked
+        ):
+            return " ".join(words)
+
+    return None
+
+
+def pictures_completed(
+    question: str, earlier: str, pictured: str | None = None, answer: str = ""
+) -> str | None:
     """A request for pictures that names nothing, about what was last asked.
 
     ``pictured`` is a better name for it, when the last answer had a picture:
@@ -301,8 +363,11 @@ def pictures_completed(question: str, earlier: str, pictured: str | None = None)
     if not _PICTURES_OF_IT.match(question.strip()):
         return None
 
-    if pictured:
-        return f"pictures of {pictured}"
+    # The name first: a picture can be of something else the answer cites.
+    named = name_answered(earlier, answer) or pictured
+
+    if named:
+        return f"pictures of {named}"
 
     about = _ABOUT.search(earlier)
     earlier = about[1] if about else earlier
@@ -337,7 +402,9 @@ def followup_resolve(
     if not questions:
         return question
 
-    pictures = pictures_completed(question, questions[-1], _last_pictured(session_name))
+    pictures = pictures_completed(
+        question, questions[-1], _last_pictured(session_name), _last_answer(session_name)
+    )
 
     if pictures:
         return pictures

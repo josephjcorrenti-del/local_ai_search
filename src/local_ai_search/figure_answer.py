@@ -49,12 +49,21 @@ class Kind(NamedTuple):
     figure: re.Pattern[str]
     about: re.Pattern[str] | None = None  # what the sentence must say it is
     rows: bool = True  # a table of them is worth quoting
+    share: bool = False  # of whom, and of what, must be in the sentence itself
 
     @property
     def changes(self) -> bool:
-        """Prices, pay and populations: the newest figure is the one to give."""
-        return bool(self.about and re.search(self.about, "price salary population"))
+        """Shares, prices, pay and populations: the newest figure is the one to give."""
+        return self.share or bool(self.about and re.search(self.about, "price salary population"))
 
+
+_SHARE = re.compile(
+    r"\bwhat(?:'s| is| was| are)?(?: the)? (?:approximate |average |total )?(?:percent(?:age)?|share|proportion) of\b",
+    re.IGNORECASE,
+)
+# "Half" and "one in five" are left out: they are also said of other things.
+_PERCENT = re.compile(r"(?<![\d.,])\d[\d,]*(?:\.\d+)?\s*(?:%|percent\b|per cent\b)", re.IGNORECASE)
+_SHARE_KIND = Kind(_PERCENT, rows=False, share=True)
 
 # How the question asks, and what its answer looks like. "Almost 700 km away"
 # is in a sentence on Mount Everest, and no answer to how tall it is.
@@ -93,7 +102,7 @@ _OWN = re.compile(r"\bmy\b|\b(?:did|have|had|am|was) i\b", re.IGNORECASE)
 _ASKING = frozenset(
     "how much many long tall high far deep wide fast heavy hot cold what does did was were are will would can has "
     "there out have get make earn cost take need someone people somebody person us today now ever the run "
-    "optimal ideal best right".split()
+    "optimal ideal best right percent percentage share proportion approximate average total".split()
 )
 _USUAL = re.compile(
     r"\b(?:average|median|mean|most|typical(?:ly)?|usual(?:ly)?|generally|approximately|about|around|"
@@ -122,6 +131,9 @@ def answer_kind(question: str) -> Kind | None:
     # One with a temperature asks what it does; safety has its own rules.
     if _MORE.search(question) or _OWN.search(question) or is_hazard(question) or temperature_text(question):
         return None
+
+    if _SHARE.search(question):
+        return _SHARE_KIND
 
     return next((kind for asked, kind in _KINDS if asked.search(question)), None)
 
@@ -155,6 +167,72 @@ def _counts(piece: str, thing: str) -> bool:
     )
 
 
+_SHARE_OF = re.compile(
+    r"\bof (?P<whole>.+?)(?:\s+(?P<verb>is|are|was|were|do|does|did|have|has|had|can|will)\s+(?P<rest>.+?))?\W*$",
+    re.IGNORECASE,
+)
+_CLAUSE_END = re.compile(r"(?<!\d),|[,;:()\u2013\u2014](?=\s)")
+
+
+def _topic(text: str) -> set[str]:
+    return {
+        word_normalize(word)
+        for word in text_words(_initials(text))
+        if len(word) > 1 and word not in IGNORED_WORDS and word not in _ASKING
+    }
+
+
+def _has_form(word: str, words: set[str]) -> bool:
+    """Like ``_has``, for a verb in any form: owned, own, owning."""
+    base = re.sub(r"(?:ed|ing)$", "", word)
+    base = base if len(base) >= 3 else word[:3]
+    return any(other.startswith(base) for other in words)
+
+
+def _share_said(piece: str, question: str) -> bool:
+    """True when a percentage in it is of the whole asked about, and of whose part.
+
+    Asked what percent of property boomers own: not "51.7% of the nation's
+    wealth", nor for millennials "boomers own 41% of property, double that of
+    millennials".
+    """
+    asked = _SHARE_OF.search(question[_SHARE.search(question).end() - 3 :])
+
+    if asked is None:
+        return False
+
+    whole, rest = _topic(asked["whole"]), asked["rest"] or ""
+
+    if asked["verb"] and asked["verb"].lower() in ("do", "does", "did"):
+        part = _topic(" ".join(rest.split()[:-1]))  # without "own"
+    elif re.search(r"\bby\b", rest):
+        part = _topic(rest.rsplit("by", 1)[1])
+    elif rest:
+        part = _topic(rest)
+    else:
+        # "of americans own a home": no word tells where the whole ends.
+        first = next((word for word in asked["whole"].split() if _topic(word)), "")
+        part, whole = whole - _topic(first), _topic(first)
+
+    if not whole or not part:
+        return False
+
+    subject = _stems(" ".join(re.split(r"\s[\u2013\u2014-]\s", piece)[-1].split()[:4]))
+
+    for clause in _CLAUSE_END.split(piece):
+        for match in _PERCENT.finditer(clause):
+            of = re.match(r"\s+of\s+((?:\S+\s*){1,7})", clause[match.end() :])
+            words = _stems(_initials(of[1])) if of else set()
+
+            if all(_has(word, words) for word in whole) and (
+                all(_has(word, _stems(_initials(clause))) for word in part)
+                or all(_has(word, subject) for word in part)
+            ):
+                return True
+
+    return False
+
+
 def _said_together(piece: str, question: str, many: re.Match[str]) -> bool:
     """True for "43 of 46 presidents have had pets", for how many "had pets".
 
@@ -171,6 +249,8 @@ def _said_together(piece: str, question: str, many: re.Match[str]) -> bool:
 
 def _clean(piece: str) -> str:
     piece = re.sub(r"\\?\[\\?\[?\d*\\?\]?\\?\]\(\)|\[(?:citation needed|\d+)\]|\*\*", "", piece)
+    # Where a news report was written: "WASHINGTON \u2014 Baby boomers ...".
+    piece = re.sub(r"^[A-Z]{4,}(?: [A-Z]{3,})*(?:, [A-Z][\w.]*)? (?:\u2014|\u2013|--?) (?=[A-Z])", "", piece)
     # Headings run into the text: "Pay The median annual wage", "... make? $93K".
     piece = re.split(r"\[\.\.\.\]\s*(?=\S)|#+ |(?<=[a-z]) (?=The [a-z])|\?\s+", piece)[-1]
     return re.sub(r"\s*\[?\.\.\.\]?\s*$", "", piece).strip(" ,").lstrip("-#*\u2022 ").strip()
@@ -231,11 +311,7 @@ def figure_quotes(question: str, results: list[dict[str, Any]]) -> list[Quote]:
 
     many = _HOW_MANY.search(question)
     counted = many["what"] if many and kind.figure.pattern == _COUNT else ""
-    topic = {
-        word_normalize(word)
-        for word in text_words(_initials(question))
-        if len(word) > 1 and word not in IGNORED_WORDS and word not in _ASKING
-    }
+    topic = _topic(question)
 
     if not topic:
         return []
@@ -266,7 +342,11 @@ def figure_quotes(question: str, results: list[dict[str, Any]]) -> list[Quote]:
                 or not kind.figure.search(piece)
                 or (kind.about and not kind.about.search(piece))
                 or (counted and not _counts(piece, counted))
-                or not all(_has(word, words | title) for word in topic)
+                or (kind.share and not _share_said(piece, question))
+                # "The Silent Generation owned 65 percent", on a page about boomers.
+                or not all(
+                    _has_form(word, words) if kind.share else _has(word, words | title) for word in topic
+                )
             ):
                 continue
 

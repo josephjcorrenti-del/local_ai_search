@@ -183,3 +183,39 @@ def test_text_before_a_table_is_not_its_first_row():
     text = "Discover the tower and the long history behind all of its figures. Main figures: Height | 1,083 feet |\n| Old height | 1,024 feet |"
     (quote,) = figure_quotes("how tall is the Eiffel Tower?", [source(1, "Eiffel Tower", text)])
     assert quote.rows == ("Height: 1,083 feet", "Old height: 1,024 feet")
+
+
+BOOMERS = "what percent of property is owned by boomers?"
+
+
+def test_a_share_is_of_the_thing_and_of_the_group_asked_about():
+    results = [
+        source(1, "Baby Boomers Own Most Real Estate", "Back then, the Silent Generation owned 65 percent of property."),
+        source(2, "Boomers", "Boomers own little property but hold 51.7% of the nation's total wealth."),
+        source(
+            3,
+            "Boomers",
+            "WASHINGTON \u2014 Baby boomers go on, owning nearly 41% of all property, almost double that of millennials.",
+        ),
+    ]
+    assert figure_quotes(BOOMERS, results) == [
+        Quote(3, "Baby boomers go on, owning nearly 41% of all property, almost double that of millennials.")
+    ]
+    assert figure_quotes("what share of property do millennials own?", results) == []
+
+
+@pytest.mark.parametrize(
+    ("question", "text", "fits"),
+    [
+        ("what percent of the population is left-handed?", "About 10% of the population is left-handed.", True),
+        ("what percentage of the earth is water?", "About 71 percent of the Earth's surface is water.", True),
+        ("what percentage of americans own a home?", "In 2024, 65.6% of Americans own a home.", True),
+        ("what percentage of americans own a home?", "In 2024, 65.6% of Americans rent, and few own a home.", False),
+        ("what percent of water is used by farms?", "Farms use 70% of water.", True),
+        ("what percentage of the human body is water?", "The human brain in the body is 73% water.", False),
+        ("boomers, what percent of?", "Boomers own 41% of property.", False),
+        ("what percent of\nproperty do boomers own?", "Boomers own 41% of property.", False),
+    ],
+)
+def test_which_sentences_state_a_share(question, text, fits):
+    assert bool(figure_quotes(question, [source(1, "A page", text)])) is fits
