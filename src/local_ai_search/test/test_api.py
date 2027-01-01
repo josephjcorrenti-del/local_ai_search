@@ -1237,3 +1237,29 @@ def test_api_requests_are_logged_with_an_id(monkeypatch):
     assert event == "api.request.done"
     assert fields["path"] == "/api/v1/status"
     assert fields["details"] == {"request_id": request_id, "method": "GET", "status": 200}
+
+
+def test_the_page_has_the_model_loaded_once_at_a_time(monkeypatch) -> None:
+    import threading
+
+    from local_ai_search.api import routes
+
+    begun, finish, calls = threading.Event(), threading.Event(), []
+
+    def load():
+        calls.append(1)
+        begun.set()
+        finish.wait(5)
+        raise RuntimeError("Failed to connect to Ollama")
+
+    monkeypatch.setattr(routes.local_ai, "model_load", load)
+    client = TestClient(create_app())
+    first = client.post("/api/v1/model/load")
+    assert first.status_code == 202 and first.json() == {"ok": True, "started": True}
+    assert begun.wait(5)
+    assert client.post("/api/v1/model/load").json()["started"] is False
+    finish.set()
+    # A failure is logged, and the next page may try again.
+    assert routes._MODEL_LOADING.acquire(timeout=5)
+    routes._MODEL_LOADING.release()
+    assert calls == [1]

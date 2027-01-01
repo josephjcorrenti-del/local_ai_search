@@ -2540,3 +2540,21 @@ this, seven got such an answer; "how many teeth" went the old way.
 Cost: less around the answer (why, by age) unless a source has it in the quoted
 sentence or table, and a page about something else with the same name is quoted
 faithfully (wrought-iron crosses).
+
+## 2027-01-01 - The chat model stays loaded
+
+Four questions of 2026-12-31 took 11 to 29 s. In two of them about 7 s went to
+loading the model: Ollama unloads it after 5 minutes, and both times it first
+failed to fit on the graphics card and was loaded again.
+
+- **It stays for 30 minutes** after each request (`[ai] chat_keep_alive`).
+- **The page has it loaded when it opens** and when the question box is used
+  after 5 minutes (`POST /model/load`, `local-ai load`). A load that fails does
+  so before the question, not during it.
+- **All layers or Ollama's choice, nothing between.** Measured again: 37 layers
+  write 30 tokens/s, 35 write 21 to 23, and Ollama's choice 19 to 20, so a try with
+  a few layers fewer would gain little.
+
+Cost: the card of 4 GB is nearly full for as long (about 80 MB stay free).
+Another program that uses the same model without `keep_alive` sets the time
+back to 5 minutes.

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import subprocess
+
 from local_ai_search import question_run
 from local_ai_search.adapters.subprocesses import run_external_command
 
@@ -169,6 +171,14 @@ def followup_resolve(question: str, session_name: str | None) -> str:
         raise RuntimeError("local-ai followup returned an unexpected answer")
 
     return resolved
+
+
+def model_load() -> None:
+    """Have local-ai load the chat model. Not part of a question: nothing stops it."""
+    result = subprocess.run(["local-ai", "load"], check=False, capture_output=True, text=True)
+
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip() or "local-ai load failed")
 
 
 def about() -> dict[str, str]:

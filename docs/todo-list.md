@@ -55,6 +55,8 @@ answers better has not been measured.
 - [ ] find why some answers take 18 s and others 5 s to write: length of the sources, length of the answer, or loading the model
 - [x] log the time of each part per question (search, model load, reading, writing), so this table can be repeated (done: 2026-12-29, `local-ai-search timings`)
 
+- [x] keep the chat model loaded between questions, and load it when the page opens (done: 2027-01-01, `chat_keep_alive = 30m`; it cost about 7 s on a first question)
+
 The table is from before fast mode. With it, a new search takes 1.1 s at the
 median, and writing the answer (about 11 s) is now the slow part.
 

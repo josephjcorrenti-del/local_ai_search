@@ -85,6 +85,11 @@ export function loadNavigation(): Promise<NavigationTree> {
   return requestJson<NavigationTree>("/api/v1/navigation");
 }
 
+/** Has the server load the chat model; it answers before that is done. */
+export function loadModel(): Promise<unknown> {
+  return requestJson("/api/v1/model/load", { method: "POST" });
+}
+
 export function runQuery(
   query: string,
   mode: QueryMode,

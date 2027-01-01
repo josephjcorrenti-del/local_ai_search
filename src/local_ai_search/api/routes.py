@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 import time
 from collections.abc import Callable
 
@@ -117,6 +118,36 @@ def config() -> dict:
         "ok": True,
         "config": {},
     }
+
+
+_MODEL_LOADING = threading.Lock()
+
+
+def _model_load() -> None:
+    try:
+        local_ai.model_load()
+    except (RuntimeError, OSError) as exc:
+        # The question itself says what is wrong, if it still is then.
+        log_event(
+            "api.model.load",
+            level="WARNING",
+            event_outcome="failure",
+            error_message=str(exc)[-2000:],
+            error_type=type(exc).__name__,
+        )
+    finally:
+        _MODEL_LOADING.release()
+
+
+@router.post("/model/load", status_code=202)
+def model_load() -> dict:
+    """Start loading the chat model: a question is probably coming."""
+    started = _MODEL_LOADING.acquire(blocking=False)
+
+    if started:
+        threading.Thread(target=_model_load, daemon=True).start()
+
+    return {"ok": True, "started": started}
 
 
 @router.get("/navigation")

@@ -89,6 +89,8 @@ class AppConfig:
         if _AI_CONFIG.get("chat_gpu_layers", "").strip()
         else None
     )
+    # How long Ollama keeps the chat model loaded; empty: Ollama decides.
+    chat_keep_alive: str = _AI_CONFIG.get("chat_keep_alive", "").strip()
     # Fixed layers on the graphics card for seeded requests; None: Ollama decides.
     seeded_gpu_layers: int | None = (
         _AI_CONFIG.getint("seeded_gpu_layers")

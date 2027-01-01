@@ -483,12 +483,21 @@ def _gpu_pause(model: str | None, error: str) -> None:
         pass  # only saves the next request a failed try
 
 
+def _kept_loaded(payload: dict[str, Any]) -> dict[str, Any]:
+    """The request, with how long the chat model stays loaded after it."""
+    if not CONFIG.chat_keep_alive or payload.get("model") != CONFIG.chat_model_name:
+        return payload
+
+    return {"keep_alive": CONFIG.chat_keep_alive, **payload}
+
+
 def _payloads_to_try(payload: dict[str, Any]) -> list[dict[str, Any]]:
     """The request with the configured layers on the graphics card, then as it is.
 
     Every chat request gets the same number, or Ollama would load the model
     again between a follow-up check and its answer.
     """
+    payload = _kept_loaded(payload)
     options = payload.get("options") or {}
 
     if (
@@ -515,6 +524,14 @@ def _chat_post(payload: dict[str, Any]) -> dict[str, Any]:
         _gpu_pause(payload.get("model"), str(exc))
 
     return _ollama_post("/api/chat", rest[0])
+
+
+def chat_model_load() -> None:
+    """Load the chat model as the questions use it, so that the next need not wait.
+
+    Without messages Ollama only loads; a loaded model stays longer.
+    """
+    ollama_chat({"model": CONFIG.chat_model_name, "messages": [], "stream": False}, task="load")
 
 
 def ollama_chat(payload: dict[str, Any], *, task: str = "other") -> dict[str, Any]:
@@ -574,7 +591,7 @@ def ollama_generate(prompt: str, model_name: str | None = None) -> str:
         "stream": False,
     }
 
-    result = _ollama_post("/api/generate", payload)
+    result = _ollama_post("/api/generate", _kept_loaded(payload))
     response = result.get("response", "")
 
     if not isinstance(response, str):

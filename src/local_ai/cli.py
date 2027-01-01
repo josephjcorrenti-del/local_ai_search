@@ -348,6 +348,16 @@ def about_command_run(args: argparse.Namespace) -> None:
     )
 
 
+def load_command_run(args: argparse.Namespace) -> None:
+    """Load the chat model; Ollama is not started for it."""
+    from local_ai.runtime import chat_model_load
+
+    try:
+        chat_model_load()
+    except RuntimeError as exc:
+        raise SystemExit(str(exc))
+
+
 def json_command_run(args: argparse.Namespace) -> None:
     json_run()
 
@@ -934,6 +944,7 @@ COMMAND_HANDLERS: dict[str, Callable[[argparse.Namespace], None]] = {
     "plan": plan_command_run,
     "followup": followup_command_run,
     "about": about_command_run,
+    "load": load_command_run,
     "json": json_command_run,
     "tool": tool_command_run,
     "chat": chat_command_run,
@@ -1025,6 +1036,8 @@ def parser_build() -> argparse.ArgumentParser:
     p_followup.add_argument("--session", default=None, help="Session name")
 
     subparsers.add_parser("about", help="Print the chat model and runtime as JSON")
+
+    subparsers.add_parser("load", help="Load the chat model, so the next question need not wait")
 
     subparsers.add_parser("json", help="Run structured JSON test")
 

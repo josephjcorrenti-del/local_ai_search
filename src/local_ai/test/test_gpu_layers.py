@@ -97,3 +97,29 @@ def test_a_streamed_answer_has_the_same_way_back(ollama, monkeypatch) -> None:
     assert list(runtime.ollama_chat_stream(payload)) == ["hi"]
     assert asked == [37, None]
     assert runtime._gpu_paused()
+
+
+def test_the_chat_model_stays_loaded(ollama, monkeypatch) -> None:
+    sent = []
+    monkeypatch.setattr(runtime, "_ollama_post", lambda path, payload: sent.append((path, payload)) or {})
+    monkeypatch.setattr(runtime, "CONFIG", replace(runtime.CONFIG, chat_keep_alive="30m"))
+
+    runtime.chat_model_load()
+    ask(num_gpu=37, seed=1)
+    runtime.ollama_generate("hi")
+    ask(model="phi3:mini")
+
+    assert [payload.get("keep_alive") for _, payload in sent] == ["30m", "30m", "30m", None]
+    path, loading = sent[0]
+    # No message: nothing is written. The questions' layers, or it loads twice.
+    assert path == "/api/chat" and loading["messages"] == [] and loading["options"] == {"num_gpu": 37}
+
+    monkeypatch.setattr(runtime, "CONFIG", replace(runtime.CONFIG, chat_keep_alive=""))
+    ask()
+    assert "keep_alive" not in sent[-1][1]
+
+
+def test_a_model_that_does_not_fit_is_loaded_the_other_way(ollama) -> None:
+    ollama["fail"] = CRASH
+    runtime.chat_model_load()
+    assert ollama["asked"] == [37, None]

@@ -1,5 +1,6 @@
 import "./styles.css";
 
+import { loadModel } from "./api";
 import { createNavigationController } from "./navigation";
 import { createQueryController } from "./query-lifecycle";
 import type { ChatTurn } from "./render-chat";
@@ -226,3 +227,20 @@ if (
 
 navigationController.renderSelection(state.selection);
 void navigationController.refresh();
+
+// The model is loaded before the question is typed. It stays for 30 minutes
+// after a request, so a page left open asks again when it is used.
+const MODEL_LOAD_AGAIN_MS = 5 * 60 * 1000;
+let modelLoadedAt = -Infinity;
+
+function prepareModel(): void {
+  if (performance.now() - modelLoadedAt > MODEL_LOAD_AGAIN_MS) {
+    modelLoadedAt = performance.now();
+    // An extra: a question loads the model itself.
+    loadModel().catch(() => undefined);
+  }
+}
+
+prepareModel();
+queryInput.addEventListener("focus", prepareModel);
+queryInput.addEventListener("input", prepareModel);
