@@ -63,6 +63,8 @@ answers better has not been measured.
 - [ ] other statements without a number can still be false: "the largest", "the most", or something said of the wrong person
 - [x] yes or no first, with the sentence that shows it (done: 2027-01-02, `yes_no_answer.py`)
 - [ ] yes/no: half of those with an answer in the sources still get the long answer
+- [x] "how about X?" dropped good pages; a source's judgement first (done: 2027-01-02, `verdict.py`)
+- [ ] a feature that no source mentions: Tor Browser "provides end-to-end encryption" (seen 2027-01-02)
 
 The table is from before fast mode. With it, a new search takes 1.1 s at the
 median, and writing the answer (about 11 s) is now the slow part.

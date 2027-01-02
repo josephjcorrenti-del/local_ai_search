@@ -237,3 +237,24 @@ def test_a_picture_is_of_the_person_just_named() -> None:
     memory.session_append("user", "any vp and president twice?", "s")
     memory.session_append("assistant", "Richard Nixon was elected twice as both [1].", "s")
     assert followup.followup_resolve("can i get a picture?", "s") == "pictures of Richard Nixon"
+
+
+@pytest.mark.parametrize(
+    ("earlier", "question", "completed"),
+    [
+        (
+            "What are some good browsers for privacy?",
+            "how about chrome?",
+            "how about chrome? (about: good browsers privacy)",
+        ),
+        # The next one after that.
+        (
+            "how about chrome? (about: good browsers privacy)",
+            "and what about safari?",
+            "and what about safari? (about: good browsers privacy)",
+        ),
+        ("what is the TCP protocol?", "how about UDP?", "how about UDP? (about: TCP protocol)"),
+    ],
+)
+def test_another_one_after_good_ones_is_asked_as_a_good_one(earlier, question, completed):
+    assert followup.subject_added(question, earlier) == completed

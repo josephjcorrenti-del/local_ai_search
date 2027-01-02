@@ -313,15 +313,29 @@ def _chunks_split(words: list[str], breaks: frozenset[str]) -> list[tuple[str, .
 _ABOUT = re.compile(r"\s*\(about: ([^)]+)\)$")
 
 
+# "how about chrome?" asks the same of another one.
+_ANOTHER_ONE = re.compile(r"^\W*(?:(?:and|so|but|ok|okay)[, ]+)*(?:how|what) about\b", re.IGNORECASE)
+_ANOTHER_WORDS = 3
+
+
 def _topic_chunks(question: str, topic: str) -> QueryChunks:
     """A page must have the topic, and any one other part of the question.
 
     "mine has 2 and 5 on a row. is that base 16? (about: abacus)": the pages
     on the Chinese abacus lacked "row", and were dropped (2026-12-29).
+
+    Asked of another one, a page must have that and any word of the topic: for
+    "how about chrome? (about: good browsers privacy)" Google's page on privacy
+    in Chrome does not say "browser", and was dropped (2027-01-02).
     """
     about = tuple(dict.fromkeys(word for chunk in query_chunks(topic) for word in chunk))
     asked = query_chunks(question)
     others = [chunk for chunk in asked if not set(chunk) <= set(about)]
+    another = tuple(dict.fromkeys(word for chunk in others for word in chunk if word not in about))
+
+    if _ANOTHER_ONE.match(question) and 0 < len(another) <= _ANOTHER_WORDS:
+        return QueryChunks((another, *((word,) for word in about)), {0: frozenset(another)}, with_topic=True)
+
     keys = {
         index: asked.key_words[asked.index(chunk)]
         for index, chunk in enumerate(others)

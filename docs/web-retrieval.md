@@ -126,6 +126,8 @@ says it next to the question:
 * **Yes or no** (`local_ai_search/yes_no_answer.py`, `local_ai/yes_no.py`): "did ...", "is ...";
   decided twice from the closest sentences, answered as yes or no with the sentence. Undecided:
   the usual answer.
+* **"How about X?"** after a question for good ones (`local_ai_search/verdict.py`): the
+  sentence of a source that judges X comes first, when there is one.
 * **A figure** (`local_ai_search/figure_answer.py`): "how many", "how much sleep",
   "how tall", pay, prices, populations. Code picks each source's most direct
   sentence with such a figure, or its table. The model gets the first one only and

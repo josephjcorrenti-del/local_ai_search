@@ -2672,3 +2672,26 @@ it had not seen.
 Not for judgement ("bad for you"), safety, what changes ("still", "are people ..."), "or", or
 questions on the user. The question that started this gets no decision: no sentence found
 says "elected" of both offices.
+
+## 2027-01-02 - "How about X?" finds its pages, and a source's judgement comes first
+
+"What are some good browsers for privacy?", then "how about chrome?" took 45 s. A page had
+to have "chrome", "browser" and "privacy" in one passage: Google's page on privacy in Chrome
+was dropped with three others, and 15 s went to finding new ones. Now a page needs the thing
+asked about and any one word of the topic. Replayed: the search step took 1.3 s, not 17.5,
+and the answer 16 s (with the model less busy, so not all of that is the change).
+
+The answer also began with what Chrome does well, though a source ranked it least private.
+The completed question now keeps that a good one was asked for ("about: good browsers
+privacy"), and `verdict.py` puts a source's judging sentence first: According to [3]: "Safari is the most
+private of them, and Chrome the least."
+
+**Tried and dropped: asking the model for the verdict.** On six such questions it made up a
+warning about eggnog, ranked Safari among the least private, and said that Linux Mint was not recommended.
+
+Quotes were tried on 32 items with saved sources: 12 got one, each about the right item. The first version
+took praise of LibreWolf "for ditching Firefox's data collection" for Firefox. Without such a
+sentence nothing is added.
+
+Limit: in the replayed answer the model wrote that Tor Browser has "end-to-end encryption", which is in
+no source and false. No check looks at features.

@@ -504,3 +504,13 @@ def test_a_follow_up_with_its_topic_needs_the_topic_and_one_other_part() -> None
     assert not relevant("any with a baritone sax? (about: ska bands)", "Ska bands", "Madness and The Specials.")
     # Written by a user, not a topic: nothing changes.
     assert not getattr(query_chunks("what is a sonnet about"), "with_topic")
+
+
+def test_another_one_needs_any_word_of_the_topic():
+    query = "how about chrome? (about: good browsers privacy)"
+    assert text_relevant(query, "Chrome settings that enhance your online privacy")
+    assert text_relevant(query, "Chrome is a web browser")
+    assert not text_relevant(query, "Chrome plating protects steel")
+    assert not text_relevant(query, "Firefox is a browser with more privacy")
+    # Asked about the topic itself, all of it is still needed.
+    assert not text_relevant("does that have 2 rows? (about: iron cross)", "2 rows of iron nails")

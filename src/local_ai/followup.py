@@ -197,6 +197,8 @@ _LEFT_OUT = re.compile(
     r"|which of (?:them|those|these)|(?:what|how) about)\b",
     re.IGNORECASE,
 )
+_ANOTHER_ONE = re.compile(r"^\W*(?:(?:and|so|but|ok|okay)[, ]+)*(?:how|what) about\b", re.IGNORECASE)
+_ASKED_FOR_GOOD = re.compile(r"\b(?:good|best|better|recommend\w*|suggest\w*|should i)\b", re.IGNORECASE)
 _TOPIC_EXTRAS = frozenset({"popular", "famous", "top", "common", "known"})
 _ABOUT = re.compile(r"\(about: ([^)]+)\)$")
 _POSSESSIVE = re.compile(r"\b(?:their|its|his|her)\b", re.IGNORECASE)
@@ -259,6 +261,11 @@ def subject_added(question: str, earlier: str, answer: str = "") -> str:
         for word in query_search_text(earlier).split()
         if not word.isdigit() and word.lower() not in _TOPIC_EXTRAS
     )
+
+    # "how about chrome?" after good browsers for privacy: is it a good one?
+    if topic and _ANOTHER_ONE.search(question) and _ASKED_FOR_GOOD.search(earlier):
+        topic = f"good {topic}"
+
     return f"{question.rstrip()} (about: {topic})" if topic else question
 
 

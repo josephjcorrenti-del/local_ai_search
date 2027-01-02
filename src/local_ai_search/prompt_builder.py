@@ -54,6 +54,7 @@ from local_ai_search.source_dates import (
     source_date,
     weather_day,
 )
+from local_ai_search.verdict import verdict_first
 from local_ai_search.yes_no_answer import yes_no_answer
 
 # Given instead of a model answer when the web search found nothing. Asked
@@ -630,6 +631,7 @@ def run_query(
             ),
         )
         answer = steps.step("records", records_repaired(query, evidence.get("results", []), answer))
+        answer = steps.step("verdict", verdict_first(query, evidence.get("results", []), answer))
         answer = steps.step("safety", hazard_answer(query, evidence.get("results", []), answer))
 
     answer = steps.step("made-up pictures", model_pictures_removed(answer))
