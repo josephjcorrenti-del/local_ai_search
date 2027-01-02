@@ -54,6 +54,7 @@ from local_ai_search.source_dates import (
     source_date,
     weather_day,
 )
+from local_ai_search.yes_no_answer import yes_no_answer
 
 # Given instead of a model answer when the web search found nothing. Asked
 # to answer from its own knowledge, the 3B model described another game
@@ -565,6 +566,9 @@ def run_query(
 
     if web and settled is None:
         settled = recipe_answer(query, evidence.get("results") or [])
+
+    if web and settled is None:
+        settled = yes_no_answer(query, evidence.get("results") or [], model)
 
     if settled is not None:
         fixed_answer_record(session_name, asked or query, settled, evidence=evidence)

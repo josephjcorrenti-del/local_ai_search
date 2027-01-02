@@ -123,6 +123,9 @@ says it next to the question:
   the sentences of up to three sources that answer it, quoted by code.
 * **Follow-ups** (`local_ai_search/last_sources.py`): the last answer's sources
   come first when a sentence there gives the figure or date asked for.
+* **Yes or no** (`local_ai_search/yes_no_answer.py`, `local_ai/yes_no.py`): "did ...", "is ...";
+  decided twice from the closest sentences, answered as yes or no with the sentence. Undecided:
+  the usual answer.
 * **A figure** (`local_ai_search/figure_answer.py`): "how many", "how much sleep",
   "how tall", pay, prices, populations. Code picks each source's most direct
   sentence with such a figure, or its table. The model gets the first one only and

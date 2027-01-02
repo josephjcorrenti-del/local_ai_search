@@ -331,6 +331,20 @@ def plan_command_run(args: argparse.Namespace) -> None:
     print(json.dumps(search_plan(args.question)))
 
 
+def yes_no_command_run(args: argparse.Namespace) -> None:
+    """Print, as JSON, yes or no and the sentence that shows it, or null."""
+    import json
+
+    from local_ai.yes_no import yes_no_decide
+
+    try:
+        sentences = [(str(title), str(text)) for title, text in json.loads(args.sentences)]
+    except (TypeError, ValueError) as exc:
+        raise SystemExit(f"--sentences must be a JSON list of [title, sentence]: {exc}")
+
+    print(json.dumps(yes_no_decide(args.question, sentences, args.model)))
+
+
 def followup_command_run(args: argparse.Namespace) -> None:
     """Print, as a JSON string, the question completed from its conversation."""
     import json
@@ -951,6 +965,7 @@ COMMAND_HANDLERS: dict[str, Callable[[argparse.Namespace], None]] = {
     "spell": spell_command_run,
     "plan": plan_command_run,
     "followup": followup_command_run,
+    "yes-no": yes_no_command_run,
     "about": about_command_run,
     "load": load_command_run,
     "json": json_command_run,
@@ -1042,6 +1057,11 @@ def parser_build() -> argparse.ArgumentParser:
     )
     p_followup.add_argument("question", help="The question as the user wrote it")
     p_followup.add_argument("--session", default=None, help="Session name")
+
+    p_yes_no = subparsers.add_parser("yes-no", help="Decide a yes/no question from given sentences")
+    p_yes_no.add_argument("question", help="The question")
+    p_yes_no.add_argument("--sentences", required=True, help="JSON list of [page title, sentence]")
+    p_yes_no.add_argument("--model", default=None, help="Model name; default: the chat model")
 
     subparsers.add_parser("about", help="Print the chat model and runtime as JSON")
 

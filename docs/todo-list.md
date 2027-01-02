@@ -61,6 +61,8 @@ answers better has not been measured.
 - [x] a sentence that starts with a source's number loses its subject when the number is taken out: "provides additional context about the presidency" (seen and done: 2027-01-01)
 - [x] "the only" and "the first" that no source says like that (done: 2027-01-01, `record_claims.py`)
 - [ ] other statements without a number can still be false: "the largest", "the most", or something said of the wrong person
+- [x] yes or no first, with the sentence that shows it (done: 2027-01-02, `yes_no_answer.py`)
+- [ ] yes/no: half of those with an answer in the sources still get the long answer
 
 The table is from before fast mode. With it, a new search takes 1.1 s at the
 median, and writing the answer (about 11 s) is now the slow part.

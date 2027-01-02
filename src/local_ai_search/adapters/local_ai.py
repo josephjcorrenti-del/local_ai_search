@@ -175,6 +175,39 @@ def search_plan(question: str) -> list[str]:
     return searches
 
 
+def yes_no_decide(
+    question: str, sentences: list[tuple[str, str]], model: str | None = None
+) -> tuple[str, int] | None:
+    """("yes" or "no", index of the sentence that shows it), or None when they do not tell."""
+    command = ["local-ai", "yes-no", question, "--sentences", json.dumps(sentences)]
+
+    if model is not None:
+        command.extend(["--model", model])
+
+    result = question_run.model_call(command)
+
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip() or "local-ai yes-no failed")
+
+    try:
+        decided = json.loads(result.stdout)
+    except ValueError as exc:
+        raise RuntimeError(f"local-ai yes-no returned invalid JSON: {exc}") from exc
+
+    if decided is None:
+        return None
+
+    try:
+        answer, index = decided["answer"], decided["sentence"]
+    except (KeyError, TypeError) as exc:
+        raise RuntimeError("local-ai yes-no returned an unexpected answer") from exc
+
+    if answer not in ("yes", "no") or not isinstance(index, int) or not 0 <= index < len(sentences):
+        raise RuntimeError("local-ai yes-no returned an unexpected answer")
+
+    return answer, index
+
+
 def followup_resolve(question: str, session_name: str | None) -> str:
     """Ask local-ai to complete a follow-up question from its session."""
     command = ["local-ai", "followup", question]

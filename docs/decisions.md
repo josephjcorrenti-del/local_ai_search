@@ -2643,3 +2643,32 @@ source that is wrong is believed.
 
 **A source's number that starts a sentence stays there**: "[2] provides additional
 context" had lost its subject. In the saved answers this concerns 26 lines.
+
+## 2027-01-02 - A yes/no question gets yes or no first, when a sentence shows it
+
+"Was there a president that was elected president and vice president?" got
+paragraphs on one of them, and no yes. `yes_no_answer.py` takes the sentences of the
+sources that have at least three quarters of the question's words (with their page's
+title), and the model decides from those alone, twice: which sentence and yes, no or
+"not said", then that sentence by itself. Both the same: **Yes.** According to [1]: "..."
+Otherwise the question is answered as before.
+
+**Tried and dropped: telling the full prompt to begin with yes or no.** Of 31
+questions 8 were wrong; it wrote "No [1] The sources do not say" and "Yes, [3] Hicham El
+Guerrouj holds the record" for whether Roger Bannister still does.
+
+Measured on 118 questions written for saved sources: 53 got yes or no, all right; 47 that
+have an answer got none, and all 18 that the sources cannot answer got none. The rules
+were adjusted on these questions. An earlier version had 22 right and 0 wrong on 40 that
+it had not seen.
+
+- The second look is worded by the answer: loosely it says "no" too easily, strictly it
+  rejects "Ollama runs on llama.cpp" for a yes.
+- Without the rule on words it was right with quotes that show nothing: "Roger Bannister
+  thought otherwise", for whether he was British. A few weak quotes remain.
+- Time, with another program using the model: about 3 s, against 3 to 8 for a full answer. A question
+  that ends without a decision takes up to 3 s longer than before.
+
+Not for judgement ("bad for you"), safety, what changes ("still", "are people ..."), "or", or
+questions on the user. The question that started this gets no decision: no sentence found
+says "elected" of both offices.
